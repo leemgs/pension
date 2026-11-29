@@ -221,6 +221,16 @@
         <div id="mcBody" class="stress-body"><p class="hint">실행을 누르면 수익률을 무작위로 바꿔 여러 번 계산해 확률을 보여 줍니다(500회 약 3초).</p></div>
       </details>
 
+      <!-- 국민연금 손익분기 -->
+      <details class="chart-card" id="npPanel">
+        <summary class="stress-summary"><strong>📅 국민연금 언제 받을까? — 개시 나이별 손익분기</strong> <span class="hint">(눌러서 펼치기)</span></summary>
+        <div class="mc-controls">
+          <label>기준
+            <select id="npBasis" class="select-input"><option value="gross" selected>세전 수령액</option><option value="net">세후 실수령액</option></select></label>
+        </div>
+        <div id="npBody" class="stress-body">계산 중…</div>
+      </details>
+
       <!-- ISA 만기 자금 활용 비교 -->
       <details class="chart-card" id="isaPanel">
         <summary class="stress-summary"><strong>🧾 ISA 만기 자금, 어떻게 쓰는 게 유리할까?</strong> <span class="hint">(눌러서 펼치기)</span></summary>

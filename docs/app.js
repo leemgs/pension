@@ -3554,6 +3554,84 @@
       <p class="hint">수령 기간·월 인출액·인출 비율은 각 계좌에 입력한 값을 그대로 씁니다. 방식마다 값이 달라지면 결과가 달라지므로 우열은 입력값에 따라 바뀔 수 있습니다.</p>`;
   }
 
+  // ---- 국민연금 손익분기 ----
+  function fmtAgeYM(age) {
+    if (age === null || age === undefined) return "기간 내 없음";
+    let y = Math.floor(age + 1e-9), mo = Math.round((age - y) * 12);
+    if (mo >= 12) { y += 1; mo = 0; }
+    return mo ? `${y}세 ${mo}개월` : `${y}세`;
+  }
+
+  function npLineSvg(res, key, endAge) {
+    const W = 600, H = 280, L = 52, R = 12, T = 12, B = 28;
+    const show = [res.options[0].startAge, res.ref, 70].filter((v, i, arr) => arr.indexOf(v) === i && res.lines[key][v]);
+    const color = { [show[0]]: "#f59e0b", [res.ref]: "#38bdf8", 70: "#10b981" };
+    let xmin = Infinity, xmax = -Infinity, ymax = 0;
+    show.forEach((a) => res.lines[key][a].forEach((p) => { xmin = Math.min(xmin, p.age); xmax = Math.max(xmax, p.age); ymax = Math.max(ymax, p.v); }));
+    ymax *= 1.06;
+    const X = (v) => L + ((v - xmin) / (xmax - xmin || 1)) * (W - L - R);
+    const Y = (v) => T + (1 - v / ymax) * (H - T - B);
+    let g = "";
+    for (let i = 0; i <= 4; i++) {
+      const v = (ymax / 4) * i;
+      g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#334155"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="#94a3b8">${v.toFixed(0)}</text>`;
+    }
+    for (let ag = Math.ceil(xmin / 5) * 5; ag <= xmax; ag += 5) g += `<text x="${X(ag)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#94a3b8">${ag}세</text>`;
+    if (res.userEndAge >= xmin && res.userEndAge <= xmax) {
+      g += `<line x1="${X(res.userEndAge)}" x2="${X(res.userEndAge)}" y1="${T}" y2="${H - B}" stroke="#facc15" stroke-dasharray="5 4"/><text x="${X(res.userEndAge) - 4}" y="${T + 10}" text-anchor="end" font-size="11" fill="#facc15">종료 나이 ${res.userEndAge}세</text>`;
+    }
+    show.forEach((a) => {
+      g += `<polyline fill="none" stroke="${color[a]}" stroke-width="2.4" points="${res.lines[key][a].map((p) => `${X(p.age).toFixed(1)},${Y(p.v).toFixed(1)}`).join(" ")}"/>`;
+    });
+    // 손익분기 점
+    res.options.filter((o) => show.includes(o.startAge) && !o.isRef).forEach((o) => {
+      const be = key === "gross" ? o.breakEvenGross : o.breakEvenNet;
+      if (be === null) return;
+      const pts = res.lines[key][res.ref];
+      const near = pts.reduce((best, p) => (Math.abs(p.age - be) < Math.abs(best.age - be) ? p : best), pts[0]);
+      g += `<circle cx="${X(be)}" cy="${Y(near.v)}" r="5" fill="#fff" stroke="${color[o.startAge]}" stroke-width="2"/>`;
+    });
+    const legend = show.map((a) => `<span><i style="background:${color[a]}"></i>${a}세 개시${a === res.ref ? " (기준)" : a < res.ref ? " (조기)" : " (연기)"}</span>`).join("");
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="국민연금 누적 수령액">${g}</svg><div class="cmp-legend">${legend}<span>○ 손익분기</span></div>`;
+  }
+
+  function renderNpPanel() {
+    const out = document.getElementById("npBody");
+    if (!out || !window.SimulatorAnalysis) return;
+    const res = window.SimulatorAnalysis.npBreakeven(window.SimulatorEngine, currentState);
+    if (!res.ok) { out.innerHTML = `<p class="hint">${esc(res.reason)}</p>`; return; }
+    const key = document.getElementById("npBasis").value === "net" ? "net" : "gross";
+    const cum = key === "net" ? "cumNet" : "cumGross";
+    const be = key === "net" ? "breakEvenNet" : "breakEvenGross";
+    const ref = res.options.find((o) => o.isRef);
+    const early = res.options[0];
+    const late = res.options[res.options.length - 1];
+    const sentences = [];
+    if (early.startAge < res.ref) sentences.push(`${early.startAge}세 조기수령은 ${res.ref}세 기준수령보다 ${fmtAgeYM(early[be])}까지 누적 수령액이 앞서고, 그 뒤로는 기준수령이 따라잡습니다(월 수령액 ${Math.round((early.factor - 1) * 100)}%).`);
+    if (late.startAge > res.ref) sentences.push(`${late.startAge}세 연기수령은 ${res.ref}세 기준수령보다 ${fmtAgeYM(late[be])} 이후부터 누적 수령액이 앞섭니다(월 수령액 +${Math.round((late.factor - 1) * 100)}%).`);
+    const endKey = res.userEndAge >= 90 ? 90 : 85;
+    const ranked = [early, ref, late].filter((o, i, arr) => arr.indexOf(o) === i).sort((x, y) => y[cum][endKey] - x[cum][endKey]);
+    sentences.push(`${endKey}세까지 누적 수령액은 ${ranked.map((o) => `${o.startAge}세 개시 ${Math.round(o[cum][endKey])}백만원`).join(" > ")} 순입니다.`);
+    out.innerHTML = `
+      <p class="np-sum">${sentences.map(esc).join("<br/>")}</p>
+      <div class="np-chart">${npLineSvg(res, key, res.userEndAge)}</div>
+      <div class="table-wrapper"><table class="sim-table"><thead><tr>
+        <th>개시 나이</th><th>월 수령액</th><th>기준 대비</th><th>80세 누적</th><th>85세 누적</th><th>90세 누적</th><th>${res.ref}세 기준과 손익분기</th></tr></thead><tbody>
+        ${res.options.map((o) => `<tr${o.isRef ? ' class="np-ref"' : ""}><td><strong>${o.startAge}세</strong>${o.startAge < res.ref ? " 조기" : o.startAge > res.ref ? " 연기" : " 기준"}</td>
+          <td>${o.monthly.toFixed(2)}</td><td>${o.factor === null ? "-" : (o.factor >= 1 ? "+" : "") + Math.round((o.factor - 1) * 100) + "%"}</td>
+          <td>${o[cum][80].toFixed(0)}</td><td>${o[cum][85].toFixed(0)}</td><td>${o[cum][90].toFixed(0)}</td>
+          <td>${o.isRef ? "-" : fmtAgeYM(o[be])}</td></tr>`).join("")}
+      </tbody></table></div>
+      <p class="hint">단위: 백만원, 현재가치(물가 환산) 기준. 국민연금만 있는 상태로 계산하며, 세후는 국민연금 소득세와 건강보험료를 뺀 값입니다. 손익분기는 월 단위로 계산해 ±1개월 오차가 있고, 투자수익이나 할인(시간가치)은 반영하지 않았습니다. 연기수령은 연기한 기간의 생활비를 다른 소득으로 마련할 수 있어야 의미가 있습니다.</p>`;
+  }
+
+  function scheduleNp() {
+    const det = document.getElementById("npPanel");
+    if (!det || !det.open) return;
+    clearTimeout(scheduleNp.t);
+    scheduleNp.t = setTimeout(renderNpPanel, 500);
+  }
+
   // ---- ISA 만기 자금 활용 비교 ----
   let isaTimer = null;
   function scheduleIsaCompare() {
@@ -3770,6 +3848,7 @@
     renderPrintSummary();
     scheduleStrategies();
     scheduleIsaCompare();
+    scheduleNp();
     markMcStale();
     renderCaseBanner(latestSimResult);
     renderReplacement();
@@ -3972,6 +4051,19 @@
     if (rvi) rvi.addEventListener("input", () => { rvi.dataset.touched = "1"; });
     const mcb = document.getElementById("mcRun");
     if (mcb) mcb.addEventListener("click", runMonteCarloUi);
+    const npp = document.getElementById("npPanel");
+    if (npp) {
+      npp.addEventListener("toggle", () => { if (npp.open) renderNpPanel(); });
+      const nb = document.getElementById("npBasis");
+      if (nb) nb.addEventListener("change", renderNpPanel);
+    }
+    // 주소의 #패널id 로 분석 패널을 바로 열기 (예: index.html#npPanel)
+    const hid = location.hash.slice(1);
+    const hp = hid ? document.getElementById(hid) : null;
+    if (hp && hp.tagName === "DETAILS") {
+      hp.open = true;
+      setTimeout(() => hp.scrollIntoView({ behavior: "smooth", block: "start" }), 300);
+    }
     const isp = document.getElementById("isaPanel");
     if (isp) isp.addEventListener("toggle", () => { if (isp.open) renderIsaCompare(); });
     const stp = document.getElementById("strategyPanel");

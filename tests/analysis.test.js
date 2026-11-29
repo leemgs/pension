@@ -269,3 +269,39 @@ test("소득대체율: 근로소득이 없거나 끝나지 않으면 계산하�
   const r2 = A.incomeReplacement(E, never);
   assert.strictEqual(r2.ok, false);
 });
+
+test("국민연금 손익분기: 60세 조기·70세 연기 손익분기가 해석 해와 일치 (±1개월)", () => {
+  const st = sb.SimulatorCases.get("np-normal").build(E);
+  st.meta.currentAge = 55;
+  const before = JSON.stringify(st);
+  const r = A.npBreakeven(E, st);
+  assert.strictEqual(JSON.stringify(st), before, "원본 불변");
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(r.ref, 65);
+  assert.strictEqual(r.options.length, 11);
+  const o = (a) => r.options.find((x) => x.startAge === a);
+  // 월 수령액 비율 (−6%/년, +7.2%/년)
+  near0(o(60).factor, 0.7); near0(o(70).factor, 1.36); near0(o(65).factor, 1);
+  // 해석해: 조기 (1.65×65 − 1.155×60)/(1.65 − 1.155) = 76.67, 연기 (2.244×70 − 1.65×65)/(2.244 − 1.65) = 83.89
+  assert.ok(Math.abs(o(60).breakEvenGross - 76.67) < 0.1, `조기 ${o(60).breakEvenGross}`);
+  assert.ok(Math.abs(o(70).breakEvenGross - 83.89) < 0.1, `연기 ${o(70).breakEvenGross}`);
+  assert.ok(o(60).breakEvenNet >= o(60).breakEvenGross - 0.01, "세후는 같거나 늦음");
+  // 누적: 90세 시점에는 연기 > 기준 > 조기, 80세 시점에는 조기 > 연기
+  assert.ok(o(70).cumGross[90] > o(65).cumGross[90] && o(65).cumGross[90] > o(60).cumGross[90]);
+  assert.ok(o(60).cumGross[80] > o(70).cumGross[80]);
+  // 개시 나이가 늦을수록 손익분기도 늦다 (연기), 조기일수록 일찍 따라잡힌다
+  assert.ok(o(66).breakEvenGross < o(70).breakEvenGross && o(60).breakEvenGross < o(64).breakEvenGross);
+});
+
+test("국민연금 손익분기: 국민연금이 꺼져 있으면 안내", () => {
+  const st = E.createDefaultState(); st.assets.nationalPension.enabled = false;
+  const r = A.npBreakeven(E, st);
+  assert.strictEqual(r.ok, false); assert.ok(r.reason.includes("국민연금"));
+});
+
+test("국민연금 손익분기: 현재 나이가 62세면 62세부터 비교한다", () => {
+  const st = sb.SimulatorCases.get("np-normal").build(E); st.meta.currentAge = 62;
+  const r = A.npBreakeven(E, st);
+  assert.strictEqual(r.options[0].startAge, 62);
+  assert.strictEqual(r.first, 62);
+});

@@ -521,5 +521,75 @@
     };
   }
 
-  global.SimulatorAnalysis = { incomeReplacement, replacementFromRecords, runIsaStrategies, analyzeThresholds, solveReverse, runMonteCarlo, runWithdrawalStrategies, analyzeInputs, analyzeWarnings, summarizeScenario, runStress, runSensitivity };
+  // ---- 국민연금 손익분기 ----
+  /**
+   * 국민연금 개시 나이(60~70세)별 누적 수령액과 손익분기 나이를 계산합니다.
+   * 국민연금만 있는 상태로 나머지 자산은 모두 끄고, 현재가치(물가 환산) 기준 월별 수령액을 누적합니다.
+   * - 기준(ref): 국민연금 카드의 '기준 개시 나이'(보통 65세). 다른 개시 나이를 이 기준과 비교합니다.
+   * - 조기(ref보다 빠름): 기준 수령이 누적에서 따라잡는 나이 / 연기(ref보다 늦음): 연기 수령이 앞서는 나이
+   * - 세전은 수령액, 세후는 국민연금 소득세·건강보험료를 뺀 실수령액 기준입니다.
+   */
+  function npBreakeven(E, state) {
+    const np = state.assets && state.assets.nationalPension;
+    if (!np || !np.enabled) return { ok: false, reason: "국민연금 자산이 꺼져 있습니다. 자산 카드 '1. 국민연금'을 켜세요." };
+    const first = Math.max(60, Math.min(70, Math.ceil(state.meta.currentAge)));
+    if (state.meta.currentAge > 70) return { ok: false, reason: "현재 나이가 70세를 넘어 개시 나이를 비교할 수 없습니다." };
+    const ref = Math.max(60, Math.min(70, Math.round(np.baseAge || 65)));
+    const endAge = Math.min(110, Math.max(state.meta.endAge, 90));
+    const startsAll = [];
+    for (let a = first; a <= 70; a++) startsAll.push(a);
+
+    const runFor = (startAge) => {
+      const st = clone(state);
+      Object.keys(st.assets).forEach((k) => { st.assets[k].enabled = false; });
+      Object.assign(st.assets.nationalPension, { enabled: true, startAge });
+      st.target.enabled = false;
+      st.meta.currentAge = first;
+      st.meta.endAge = endAge;
+      st.meta.valueMode = "real";
+      const sim = E.runSimulation(st);
+      const m = sim.monthlyRecords;
+      const grossCum = [], netCum = [], monthly = [];
+      let g = 0, n = 0;
+      for (const r of m) { g += r.np; n += r.netCif; grossCum.push(g); netCum.push(n); monthly.push(r.np); }
+      const firstPay = monthly.find((v) => v > 1e-9) || 0;
+      return { startAge, ages: m.map((r) => r.age + (r.month - 1) / 12), grossCum, netCum, monthly: firstPay };
+    };
+
+    const runs = {};
+    startsAll.forEach((a) => { runs[a] = runFor(a); });
+    if (!runs[ref]) runs[ref] = runFor(ref); // 현재 나이가 기준 개시 나이보다 많은 경우에도 기준을 계산
+    const R = runs[ref];
+    const idxOfAge = (age) => { const i = R.ages.findIndex((x) => x >= age - 1e-9); return i < 0 ? R.ages.length - 1 : i; };
+
+    const breakEven = (B, key) => {
+      const rb = runs[B.startAge][key], rr = R[key];
+      const early = B.startAge < ref;
+      const from = idxOfAge(Math.max(B.startAge, ref));
+      for (let i = from; i < rb.length; i++) {
+        if (early ? rr[i] >= rb[i] && rr[i] > 0 : rb[i] >= rr[i] && rb[i] > 0) return R.ages[i];
+      }
+      return null;
+    };
+
+    const options = Object.keys(runs).map(Number).sort((a, b) => a - b).map((a) => {
+      const r = runs[a];
+      const at = (age, key) => { const i = idxOfAge(age); return i >= 0 ? r[key][i] : 0; };
+      return {
+        startAge: a,
+        isRef: a === ref,
+        monthly: r.monthly,
+        factor: R.monthly > 0 ? r.monthly / R.monthly : null,
+        cumGross: { 80: at(80, "grossCum"), 85: at(85, "grossCum"), 90: at(90, "grossCum"), end: r.grossCum[r.grossCum.length - 1] },
+        cumNet: { 80: at(80, "netCum"), 85: at(85, "netCum"), 90: at(90, "netCum"), end: r.netCum[r.netCum.length - 1] },
+        breakEvenGross: a === ref ? null : breakEven({ startAge: a }, "grossCum"),
+        breakEvenNet: a === ref ? null : breakEven({ startAge: a }, "netCum"),
+      };
+    });
+    // 차트용: 연 단위(12개월마다) 누적선
+    const lineOf = (a, key) => runs[a].ages.map((age, i) => ({ age, v: runs[a][key][i] })).filter((p, i) => i % 3 === 0 || i === runs[a].ages.length - 1);
+    return { ok: true, ref, first, endAge, userEndAge: state.meta.endAge, options, lines: { gross: Object.fromEntries(Object.keys(runs).map((a) => [a, lineOf(a, "grossCum")])), net: Object.fromEntries(Object.keys(runs).map((a) => [a, lineOf(a, "netCum")])) } };
+  }
+
+  global.SimulatorAnalysis = { npBreakeven, incomeReplacement, replacementFromRecords, runIsaStrategies, analyzeThresholds, solveReverse, runMonteCarlo, runWithdrawalStrategies, analyzeInputs, analyzeWarnings, summarizeScenario, runStress, runSensitivity };
 })(typeof window !== "undefined" ? window : globalThis);

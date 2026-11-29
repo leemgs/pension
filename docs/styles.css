@@ -1004,3 +1004,13 @@ html { scroll-behavior: smooth; }
 .kpi-wide .kpi-value { font-size: 22px; }
 .kpi-wide .help-btn { margin-left: 4px; vertical-align: middle; }
 @media print { .kpi-wide .help-btn, #kpiReplacementPop { display: none !important; } }
+
+/* 국민연금 손익분기 */
+.np-sum { font-size: 13.5px; line-height: 1.8; margin: 6px 0 10px; }
+.np-chart svg { width: 100%; height: auto; display: block; }
+.np-ref td { background: rgba(56,189,248,.12); }
+@media print { #npPanel { display: none; } }
+
+/* 범례(비교 페이지와 분석 패널 공용) */
+.cmp-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; margin-top: 6px; }
+.cmp-legend i { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 5px; }
