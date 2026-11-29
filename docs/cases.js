@@ -127,6 +127,36 @@
   };
   const won = (v) => Math.round(v * 100).toLocaleString("ko-KR") + "만원";
 
+  /** 건강보험료 절감 사례 (가이드 3-7): 60세 은퇴 후 지역가입자가 3억원을 굴려 연 약 1,000만~1,350만원의 배당·분배금을 받는 경우.
+   *  kind: "general"(일반 주식계좌 배당 4.5%) | "pension"(연금저축에서 같은 4.5% 수익만 인출) | "below"(일반 계좌 연 950만원) | "over"(일반 계좌 연 1,050만원)
+   *  단순화: 국민연금·주택(재산 보험료)·물가는 제외해 계좌 종류와 배당 규모의 영향만 봅니다. */
+  function nhisCase(E, kind, title) {
+    const st = E.createDefaultState();
+    st.meta.title = title;
+    st.meta.currentAge = 60; st.meta.endAge = 80; st.meta.inflationRate = 0; st.meta.valueMode = "nominal";
+    st.target.enabled = false; st.target.startAge = 60;
+    Object.keys(st.assets).forEach((k) => { st.assets[k].enabled = false; });
+    if (kind === "pension") {
+      Object.assign(st.assets.pensionSavings, {
+        enabled: true, currentBalance: 300, growthRatio: 0, dividendRatio: 100, growthReturnRate: 0, dividendReturnRate: 4.5,
+        returnRate: 0, dividendRate: 4.5, monthlyContrib: 0, contribEndAge: 0, withdrawalMode: "income_only",
+        nonTaxablePrincipalRatio: 0, capAnnualLimit: false, startAge: 60,
+      });
+      st.assets.irp.capAnnualLimit = false;
+    } else {
+      const rate = kind === "below" ? 3.1667 : kind === "over" ? 3.5 : 4.5; // 연 950만 / 1,050만 / 1,350만원
+      Object.assign(st.assets.stockPortfolio, {
+        enabled: true, currentBalance: 300, currentPrincipalRatio: 100, priceReturnRate: 0, dividendRate: rate,
+        monthlyContrib: 0, contribEndAge: 0, principalWithdrawalMode: "none", startAge: 60,
+      });
+    }
+    return st;
+  }
+
+  const avgRec = (sim, key) => sim.yearlyRecords.reduce((a, r) => a + r[key], 0) / sim.yearlyRecords.length;
+  const nhisText = (sim) =>
+    `월평균 건강보험료 ${won(avgRec(sim, "nhis"))} · 세금 ${won(avgRec(sim, "tax"))} · 세후 실수령 ${won(avgRec(sim, "netCif"))}`;
+
   const firstActive = (sim, key) => (sim.yearlyRecords.find((r) => r[key] > 1e-9) || {})[key] || 0;
   const npCheck = (ratio, label) => (sim) => {
     const m = firstActive(sim, "np");
@@ -271,6 +301,42 @@
         const dep = depletionAge(sim);
         return { text: `목표 미달 ${sim.summary.shortfallYears}년${sim.summary.firstShortfallAge ? ` (${sim.summary.firstShortfallAge}세부터)` : ""} · ${dep ? dep + "세에 금융자산 소진" : "금융자산 유지"}`, ok: sim.summary.shortfallYears > 0 };
       },
+    },
+    {
+      id: "nhis-general",
+      title: "건보료 · 일반 계좌 배당 연 1,350만원 (3억 × 4.5%)",
+      desc: "가이드 3-7: 지역가입자가 일반 주식계좌에서 연 1,350만원의 배당을 받으면 배당이 연 1,000만원을 넘어 전액이 건강보험료 소득에 반영되고, 배당소득세 15.4%도 냅니다.",
+      guide: "learn-guide.html#s3-7",
+      compare: "nhis-general,nhis-pension",
+      build: (E) => nhisCase(E, "general", "가이드 사례: 건보료 · 일반 계좌 배당"),
+      check: (sim) => ({ text: nhisText(sim), ok: avgRec(sim, "nhis") > 0.08 }),
+    },
+    {
+      id: "nhis-pension",
+      title: "건보료 · 연금계좌에서 같은 수익만 인출 (3억 × 4.5%)",
+      desc: "가이드 3-7: 같은 3억원·같은 수익률이지만 연금저축에서 수익만 인출하면 사적연금소득으로 분류되어 건강보험료 소득에 반영되지 않고(이 시뮬레이터 기본 설정), 세금도 연금소득세(5.5%)로 줄어듭니다.",
+      guide: "learn-guide.html#s3-7",
+      compare: "nhis-general,nhis-pension",
+      build: (E) => nhisCase(E, "pension", "가이드 사례: 건보료 · 연금계좌 인출"),
+      check: (sim) => ({ text: nhisText(sim), ok: avgRec(sim, "nhis") < 0.03 }),
+    },
+    {
+      id: "nhis-div-below",
+      title: "건보료 · 배당 연 950만원 (1,000만원 선 아래)",
+      desc: "가이드 3-7: 이자·배당 규모 관리. 일반 계좌 배당이 연 1,000만원 이하이면 건강보험료 소득에 반영되지 않아 최저 보험료만 냅니다.",
+      guide: "learn-guide.html#s3-7",
+      compare: "nhis-div-below,nhis-div-over",
+      build: (E) => nhisCase(E, "below", "가이드 사례: 건보료 · 배당 950만원"),
+      check: (sim) => ({ text: nhisText(sim), ok: avgRec(sim, "nhis") < 0.03 }),
+    },
+    {
+      id: "nhis-div-over",
+      title: "건보료 · 배당 연 1,050만원 (1,000만원 선 위)",
+      desc: "가이드 3-7: 배당이 연 1,000만원을 100만원만 넘어도 배당 전액이 건강보험료 소득에 반영되어 월 보험료가 약 5만원 뛰어오릅니다. 기준선을 넘지 않게 규모와 시기를 조절하는 이유입니다.",
+      guide: "learn-guide.html#s3-7",
+      compare: "nhis-div-below,nhis-div-over",
+      build: (E) => nhisCase(E, "over", "가이드 사례: 건보료 · 배당 1,050만원"),
+      check: (sim) => ({ text: nhisText(sim), ok: avgRec(sim, "nhis") > 0.06 }),
     },
   ];
 

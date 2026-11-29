@@ -101,6 +101,8 @@
       totalTax: rec.reduce((a, r) => a + r.tax * 12, 0),
       totalGross: rec.reduce((a, r) => a + r.grossCif * 12, 0),
       replacement: replacementFromRecords(rec),
+      avgNhis: rec.reduce((x, r) => x + r.nhis, 0) / rec.length,
+      avgTaxMonthly: rec.reduce((x, r) => x + r.tax, 0) / rec.length,
       isaCreditTotal: rec.reduce((a, r) => a + (r.isaCredit || 0), 0),
       isaTaxTotal: rec.reduce((a, r) => a + (r.isaTax || 0), 0),
       effRate: s.effectiveDeductionRate,
