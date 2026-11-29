@@ -77,6 +77,7 @@
     def.target.priorityOrder = window.SimulatorEngine.normalizeOrder(
       def.target.priorityOrder
     );
+    if (Array.isArray(target.events)) def.events = deepClone(target.events);
     if (target.taxConfig) {
       // 예전 저장본(rateYear 없음)은 당시 요율로 고정해 결과가 달라지지 않게 함
       window.SimulatorEngine.migrateTaxConfig(target.taxConfig);
@@ -2425,6 +2426,7 @@
   function rebuildAllControls() {
     renderPresetList();
     renderTargetPanel();
+    renderEventsPanel();
     renderGlobalConfig();
     renderAssetCards();
     syncTopSegmentButtons();
@@ -2546,6 +2548,7 @@
           : `${fmtMillion(r.target)}${r.shortfall > 0.005 ? ` / -${fmtMillion(r.shortfall)}` : " ✓"}`
         }</td>
         <td style="text-align: left; color: #fde68a;">${r.fillDesc || "-"}</td>
+        <td style="text-align: left; color: #f9a8d4;">${(r.eventItems || []).map((it) => `${it.kind === "in" ? "＋" : "－"}${esc(it.label)} ${fmtMillion(it.amount, 1)}${it.unfunded > 0.005 ? ` (부족 ${fmtMillion(it.unfunded, 1)})` : ""}`).join("<br/>") || "-"}</td>
         <td style="text-align: center;"><span class="tax-badge">${r.chosenTaxRule}</span></td>
         <td style="font-weight: 700; color: #38bdf8;">${fmtMillion(r.netCif * 12.0, 1)}</td>
         <td style="color: #fda4af;">-${fmtMillion(r.totalCost * 12.0, 1)}</td>
@@ -2865,6 +2868,23 @@
         }
       }
 
+      // 생애 이벤트 표시(▲ 수입 / ▼ 지출, 자금 부족이면 흰 테두리)
+      if (r.eventItems && r.eventItems.length) {
+        const hasOut = r.eventItems.some((it) => it.kind !== "in");
+        const hasIn = r.eventItems.some((it) => it.kind === "in");
+        const unf = r.eventItems.some((it) => it.unfunded > 0.005);
+        const ty = padTop + 2;
+        ctx.save();
+        ctx.fillStyle = hasOut ? "#fb7185" : "#34d399";
+        if (unf) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; }
+        ctx.beginPath();
+        if (hasOut) { ctx.moveTo(cx - 6, ty); ctx.lineTo(cx + 6, ty); ctx.lineTo(cx, ty + 10); }
+        else { ctx.moveTo(cx - 6, ty + 10); ctx.lineTo(cx + 6, ty + 10); ctx.lineTo(cx, ty); }
+        ctx.closePath(); ctx.fill(); if (unf) ctx.stroke();
+        if (hasOut && hasIn) { ctx.fillStyle = "#34d399"; ctx.beginPath(); ctx.arc(cx, ty + 16, 3, 0, Math.PI * 2); ctx.fill(); }
+        ctx.restore();
+      }
+
       balanceChartHitRegions.push({
         xLeft: padLeft + i * stepX,
         xRight: padLeft + (i + 1) * stepX,
@@ -2880,6 +2900,14 @@
         ctx.fillText(`${r.age}세 (${r.year})`, cx, padTop + plotH + 8);
       }
     }
+  }
+
+  // 생애 이벤트 툴팁 조각
+  function eventTipHtml(r) {
+    if (!r.eventItems || !r.eventItems.length) return "";
+    return `<div class="tt-divider"></div>` + r.eventItems.map((it) =>
+      `<div class="tt-row" style="color: ${it.kind === "in" ? "#34d399" : "#fda4af"};"><span>${it.kind === "in" ? "▲" : "▼"} ${esc(it.label)}:</span><strong>${it.kind === "in" ? "+" : "-"}${fmtKoreanMoneyHint(it.amount)}${it.unfunded > 0.005 ? ` (부족 ${fmtKoreanMoneyHint(it.unfunded)})` : ""}</strong></div>`
+    ).join("");
   }
 
   // 차트 마우스 호버 툴팁 바인딩
@@ -3094,6 +3122,7 @@
           ${houseLoanInfo}
           <div class="tt-divider"></div>
           <div class="tt-row" style="color: #38bdf8; font-weight: bold; font-size: 13px;"><span>순자산 (금융자산 + 주택순가치):</span><strong>${fmtKoreanMoneyHint(b.netWorth)}</strong></div>
+          ${eventTipHtml(r)}
         `;
         tooltip.style.display = "block";
         positionTooltip(e);
@@ -3150,6 +3179,7 @@
           ${houseLoanInfo}
           <div class="tt-divider"></div>
           <div class="tt-row" style="color: #38bdf8; font-weight: bold; font-size: 13px;"><span>순자산 (금융자산 + 주택순가치):</span><strong>${fmtKoreanMoneyHint(b.netWorth)}</strong></div>
+          ${eventTipHtml(r)}
         `;
         tooltip.style.display = "block";
         positionTooltip(e);
@@ -3460,6 +3490,87 @@
   // =========================================================================
 
   let renderRafId = null;
+  // ---- 생애 이벤트 패널 ----
+  const EVENT_PRESETS = [
+    { label: "자녀 결혼 지원", kind: "out", amount: 100, age: 60 },
+    { label: "자녀 교육·학자금", kind: "out", amount: 50, age: 55 },
+    { label: "주택 수리·리모델링", kind: "out", amount: 30, age: 65 },
+    { label: "자동차 교체", kind: "out", amount: 40, age: 62 },
+    { label: "큰 의료비(일시)", kind: "out", amount: 20, age: 78 },
+    { label: "퇴직금·보험 일시금", kind: "in", amount: 100, age: 60 },
+    { label: "상속·증여 수령", kind: "in", amount: 200, age: 65 },
+    { label: "주택 매각 순수령액", kind: "in", amount: 300, age: 75 },
+  ];
+
+  function renderEventsPanel() {
+    const box = document.getElementById("eventsContainer");
+    if (!box) return;
+    if (!Array.isArray(currentState.events)) currentState.events = [];
+    const evs = currentState.events;
+    box.innerHTML = "";
+    const done = () => { recalculateAndRender(); scheduleAutoSave(); };
+
+    const addRow = document.createElement("div");
+    addRow.className = "ev-add";
+    const sel = document.createElement("select");
+    sel.className = "select-input";
+    sel.setAttribute("aria-label", "생애 이벤트 추가");
+    sel.innerHTML = `<option value="">＋ 예시에서 추가…</option>` + EVENT_PRESETS.map((p, i) => `<option value="${i}">${p.kind === "in" ? "▲" : "▼"} ${p.label}</option>`).join("") + `<option value="custom">직접 입력(빈 항목)</option>`;
+    sel.addEventListener("change", () => {
+      if (sel.value === "") return;
+      const p = sel.value === "custom" ? { label: "새 이벤트", kind: "out", amount: 10, age: Math.max(currentState.meta.currentAge + 1, 60) } : EVENT_PRESETS[Number(sel.value)];
+      evs.push({ label: p.label, kind: p.kind, amount: p.amount, age: p.age });
+      renderEventsPanel();
+      done();
+    });
+    addRow.appendChild(sel);
+    box.appendChild(addRow);
+
+    if (!evs.length) {
+      const empty = document.createElement("div");
+      empty.className = "hint";
+      empty.style.margin = "6px 0 2px";
+      empty.textContent = "특정 나이에 한 번 나가거나 들어오는 돈(자녀 결혼, 수리비, 일시금, 상속 등)을 추가하면 자산 그래프에 표시되고 자금이 모자라면 경고합니다.";
+      box.appendChild(empty);
+      return;
+    }
+
+    const sorted = evs.map((e, i) => ({ e, i })).sort((x, y) => (Number(x.e.age) || 0) - (Number(y.e.age) || 0));
+    for (const { e, i } of sorted) {
+      const row = document.createElement("div");
+      row.className = "ev-row";
+      row.innerHTML = `
+        <input type="text" class="input-text ev-label" value="${esc(e.label || "")}" aria-label="이벤트 이름" />
+        <div class="ev-grid">
+          <label>나이<input type="number" class="num-input ev-age" min="${currentState.meta.currentAge}" max="${currentState.meta.endAge}" step="1" value="${Number(e.age) || 60}" /></label>
+          <label>금액(백만원)<input type="number" class="num-input ev-amt" min="0" step="1" value="${Number(e.amount) || 0}" /></label>
+          <label>구분<select class="select-input ev-kind"><option value="out"${e.kind !== "in" ? " selected" : ""}>지출 ▼</option><option value="in"${e.kind === "in" ? " selected" : ""}>수입 ▲</option></select></label>
+          <button type="button" class="btn btn-danger ev-del" title="삭제" aria-label="이벤트 삭제">✕</button>
+        </div>
+        <div class="range-msg ev-msg" hidden></div>`;
+      const msg = row.querySelector(".ev-msg");
+      const check = () => {
+        const age = Number(e.age), m = currentState.meta;
+        let t = "";
+        if (!(age >= m.currentAge && age <= m.endAge)) t = `⚠️ ${m.currentAge}~${m.endAge}세 범위 밖이라 계산에 반영되지 않습니다.`;
+        else if (Number(e.amount) >= 1000) t = "⚠️ 금액이 10억원 이상입니다. 단위(백만원)를 확인하세요.";
+        msg.hidden = !t; msg.textContent = t;
+      };
+      row.querySelector(".ev-label").addEventListener("input", (ev) => { e.label = ev.target.value; done(); });
+      row.querySelector(".ev-age").addEventListener("input", (ev) => { e.age = Number(ev.target.value); check(); done(); });
+      row.querySelector(".ev-amt").addEventListener("input", (ev) => { e.amount = Number(ev.target.value); check(); done(); });
+      row.querySelector(".ev-kind").addEventListener("change", (ev) => { e.kind = ev.target.value; done(); });
+      row.querySelector(".ev-del").addEventListener("click", () => { evs.splice(i, 1); renderEventsPanel(); done(); });
+      check();
+      box.appendChild(row);
+    }
+    const note = document.createElement("div");
+    note.className = "hint";
+    note.style.marginTop = "6px";
+    note.textContent = "금액은 현재가치(물가만큼 증액)이며 연초에 반영됩니다. 지출은 일반 투자 → ISA → 연금저축 → IRP → DC 순으로 인출하고(연금계좌는 55세 이후), 세금은 반영하지 않습니다.";
+    box.appendChild(note);
+  }
+
   // ---- 위험 신호 및 가정 흔들어 보기 (analysis.js) ----
   function esc(t) {
     return String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -3542,6 +3653,7 @@
         <tr><th>값 기준</th><td>${modeTxt}</td><th>보험료율 기준</th><td>${rateTxt} (건보 ${tx.nhisRate}%, 장기요양 ${tx.ltciRateOfNhis}%, 점수당 ${tx.nhisPointValue}원)</td></tr>
         <tr><th>목표 CIF</th><td>${t.enabled ? `월 ${t.netMonthly}백만원 (${t.measure === "net" ? "세후" : "세전"}, ${t.basis === "real" ? "현재가치" : "명목"}, ${t.startAge}세부터)` : "미설정"}</td><th>사적연금 과세</th><td>${esc(tx.privatePensionOver15MMode)}</td></tr>
       </tbody></table>
+      ${(currentState.events || []).length ? `<h3>생애 이벤트</h3><table class="ps-table"><tbody>${[...currentState.events].sort((x, y) => x.age - y.age).map((e) => `<tr><td>${esc(e.age)}세</td><td>${esc(e.label || "")}</td><td>${e.kind === "in" ? "수입 +" : "지출 -"}${esc(e.amount)}백만원(현재가치)</td></tr>`).join("")}</tbody></table>` : ""}
       <h3>자산별 입력 요약</h3>
       <table class="ps-table"><tbody>${rows}</tbody></table>`;
   }

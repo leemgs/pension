@@ -41,6 +41,17 @@
       });
     }
 
+    // 2-1) 생애 이벤트 지출을 자산으로 충당하지 못함
+    const unfunded = rec.filter((r) => (r.eventUnfunded || 0) > 0.005);
+    if (unfunded.length) {
+      const total = unfunded.reduce((a, r) => a + r.eventUnfunded, 0);
+      const labels = Array.from(new Set(unfunded.flatMap((r) => (r.eventItems || []).filter((it) => it.unfunded > 0.005).map((it) => it.label)))).join(", ");
+      list.push({
+        level: "danger",
+        text: `생애 이벤트 자금 부족: ${fmtAges(unfunded.map((r) => r.age))}의 지출(${labels})을 인출 가능한 자산으로 충당하지 못해 약 ${Math.round(total * 100).toLocaleString("ko-KR")}만원이 모자랍니다(55세 전에는 연금계좌를 쓸 수 없다고 가정). 지출 시기·금액을 조정하거나 자산을 늘려 보세요.`,
+      });
+    }
+
     // 3) 목표 CIF 미달
     const s = sim.summary;
     if (s.targetEnabled && s.shortfallYears > 0) {

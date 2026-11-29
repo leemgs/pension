@@ -1014,3 +1014,12 @@ html { scroll-behavior: smooth; }
 /* 범례(비교 페이지와 분석 패널 공용) */
 .cmp-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; margin-top: 6px; }
 .cmp-legend i { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 5px; }
+
+/* 생애 이벤트 패널 */
+.ev-add { margin-bottom: 8px; }
+.ev-row { border: 1px solid var(--border-color); border-radius: 8px; padding: 8px; margin-top: 8px; background: var(--bg-card); }
+.ev-row .ev-label { width: 100%; margin-bottom: 6px; box-sizing: border-box; }
+.ev-grid { display: grid; grid-template-columns: 1fr 1.2fr 1fr auto; gap: 6px; align-items: end; }
+.ev-grid label { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--text-muted); }
+.ev-grid .num-input, .ev-grid .select-input { width: 100%; box-sizing: border-box; }
+.ev-del { padding: 6px 9px; }

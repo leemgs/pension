@@ -56,6 +56,9 @@
           healthExtraGrowth: 1.5, // 일반 물가 대비 추가 상승률 (%/년)
         },
       },
+      // 생애 이벤트: 특정 나이에 한 번 들어오거나(in) 나가는(out) 돈. amount는 현재가치 백만원(물가만큼 증액)
+      // { label, age, amount, kind: "out" | "in" }
+      events: [],
       taxConfig: {
         // 사적연금 1,500만원 초과 시 과세 방식: 'auto'(유리한 쪽 자동선택) | 'separate_165'(16.5% 분리과세 고정) | 'comprehensive'(종합과세 고정)
         privatePensionOver15MMode: "auto",
@@ -903,6 +906,50 @@
   const ISA_TRANSFER_CREDIT_RATE = 0.1;
   const ISA_TRANSFER_CREDIT_CAP = 3.0;
 
+  // 생애 이벤트 지출 시 자금 출처 순서(일반 투자 → ISA → 연금저축 → IRP → DC). 연금계좌는 55세 이후에만 사용.
+  const EVENT_FUNDING_ORDER = ["stock", "isa", "pensionSavings", "irp", "dcPension"];
+  const EVENT_PENSION_MIN_AGE = 55;
+
+  /**
+   * 해당 나이의 이벤트를 상태 s에 적용합니다. (세금·수수료는 반영하지 않는 단순 모델)
+   * - in: 일반 투자 계좌(꺼져 있으면 현금처럼 잔액만 보유)에 입금
+   * - out: 출처 순서대로 인출, 모자라면 unfunded로 기록
+   * infl: 해당 시점 물가 배율(현재가치 금액을 명목으로 환산)
+   */
+  function applyEvents(events, s, age, infl) {
+    const res = { inNominal: 0, outNominal: 0, unfunded: 0, items: [] };
+    if (!events || !events.length) return res;
+    for (const ev of events) {
+      if (!ev || Math.round(num(ev.age)) !== age) continue;
+      const amt = Math.max(0, num(ev.amount)) * infl;
+      if (amt <= 0) continue;
+      if (ev.kind === "in") {
+        s.stock.bal += amt;
+        s.stock.principal += amt;
+        res.inNominal += amt;
+        res.items.push({ label: ev.label || "수입", kind: "in", amount: amt });
+      } else {
+        let remain = amt;
+        for (const src of EVENT_FUNDING_ORDER) {
+          if (remain <= 1e-9) break;
+          const box = src === "stock" ? s.stock : src === "isa" ? s.isa : s.acc[src];
+          if (!box) continue;
+          if ((src === "pensionSavings" || src === "irp" || src === "dcPension") && age < EVENT_PENSION_MIN_AGE) continue;
+          const take = Math.min(remain, Math.max(0, box.bal));
+          if (take <= 0) continue;
+          const ratio = box.bal > 0 ? (box.bal - take) / box.bal : 0;
+          if (box.principal !== undefined) box.principal *= ratio;
+          box.bal -= take;
+          remain -= take;
+        }
+        res.outNominal += amt - remain;
+        res.unfunded += remain;
+        res.items.push({ label: ev.label || "지출", kind: "out", amount: amt, unfunded: remain });
+      }
+    }
+    return res;
+  }
+
   const ACCOUNT_KEYS = ["dcPension", "irp", "pensionSavings", "privatePension"];
   const SHORT = {
     dcPension: "dc",
@@ -1186,10 +1233,14 @@ function simulateYear(ctx, s, yIdx, fill) {
     }
 
     const months = [];
+    let eventRes = null;
 
     for (let m = 0; m < 12; m++) {
       const monthIndex = yIdx * 12 + m;
       const infl = Math.pow(1 + inflationRate, monthIndex / 12.0);
+
+      // 0) 생애 이벤트(연초): 일시 수입/지출을 자산 잔액에 반영
+      if (m === 0) eventRes = applyEvents(ctx.events, s, age, infl);
 
       // 1) 국민연금
       let mNp = 0;
@@ -1553,7 +1604,7 @@ function simulateYear(ctx, s, yIdx, fill) {
     const avgGross = annualGross / 12.0;
     const avgNet = avgGross - taxAndNhis.totalMonthlyCost;
 
-    return { age, calendarYear, months, sums, taxAndNhis, avgGross, avgNet, fillTotals, manualTotals, limits, dcOver, irpOver, psOver, dcStartBal, irpStartBal, psStartBal, isEmployed, salaryCalcResult };
+    return { age, calendarYear, months, sums, taxAndNhis, avgGross, avgNet, eventRes, fillTotals, manualTotals, limits, dcOver, irpOver, psOver, dcStartBal, irpStartBal, psStartBal, isEmployed, salaryCalcResult };
   }
 function solveYearForTarget(ctx, s0, yIdx, order, targetNominal, measure) {
     const trial = (G) => {
@@ -1626,6 +1677,7 @@ function solveYearForTarget(ctx, s0, yIdx, order, targetNominal, measure) {
       inflationRate,
       targetEnabled: Boolean(target.enabled),
       shocks: opts.shocks || null,
+      events: Array.isArray(state.events) ? state.events : [],
     };
 
     const autoOrder = target.enabled
@@ -1827,6 +1879,10 @@ function solveYearForTarget(ctx, s0, yIdx, order, targetNominal, measure) {
         stockDiv: conv(yr.sums.stockDiv / 12, yf),
         stockSell: conv(yr.sums.stockSell / 12, yf),
         housingRm: conv(yr.sums.rm / 12, yf),
+        eventIn: conv(yr.eventRes.inNominal, yf),
+        eventOut: conv(yr.eventRes.outNominal, yf),
+        eventUnfunded: conv(yr.eventRes.unfunded, yf),
+        eventItems: yr.eventRes.items.map((it) => ({ label: it.label, kind: it.kind, amount: conv(it.amount, yf), unfunded: conv(it.unfunded || 0, yf) })),
         isa: conv(yr.sums.isa / 12, yf),
         isaTax: conv(yr.sums.isaTax, yf),
         isaTransfer: conv(yr.sums.isaTransfer, yf),
@@ -1992,6 +2048,8 @@ function solveYearForTarget(ctx, s0, yIdx, order, targetNominal, measure) {
         shortfallYears,
         firstShortfallAge,
         totalShortfallAnnual,
+        eventUnfundedTotal: yearlyRecords.reduce((a, r) => a + r.eventUnfunded, 0),
+        firstEventUnfundedAge: (yearlyRecords.find((r) => r.eventUnfunded > 0.005) || {}).age || null,
       },
     };
   }

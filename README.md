@@ -14,6 +14,7 @@
 ├── tests/
 │   ├── engine.test.js           # 계산 엔진 단위 테스트
 │   ├── analysis.test.js         # 경고·스트레스·비교·인출방식·몬테카를로 테스트
+│   ├── events.test.js           # 생애 이벤트(일시 수입·지출) 검증
 │   ├── spending.test.js         # 생활비 곡선(지출 모델) 검증
 │   ├── wizard.test.js           # 시작 마법사 검증
 │   ├── fincome.test.js          # 금융소득 계산 검증
