@@ -14,6 +14,7 @@
 ├── tests/
 │   ├── engine.test.js           # 계산 엔진 단위 테스트
 │   ├── analysis.test.js         # 경고·스트레스·비교·인출방식·몬테카를로 테스트
+│   ├── wizard.test.js           # 시작 마법사 검증
 │   ├── fincome.test.js          # 금융소득 계산 검증
 │   ├── taxcredit.test.js        # 세액공제 계산기 검증
 │   ├── access.test.js           # 접속 코드 게이트 검증
@@ -24,6 +25,8 @@
     ├── robots.txt               # 검색엔진 색인 차단 (모든 페이지에 noindex 메타도 포함)
     ├── assets/site.js           # 접속 코드 게이트 (initAuth / unlock)
     ├── config/access.json       # 접속 코드의 SHA-256 해시 (평문 저장 안 함)
+    ├── wizard.html              # 시작 마법사 (질문 → 초기값, 보기 전용으로 열림)
+    ├── wizard.js                # 마법사 로직(답변 → 상태 변환·검증)
     ├── index.html               # 시뮬레이터 (진입점)
     ├── scenarios.html           # 시나리오 소개 (?preset=1~3 딥링크)
     ├── compare.html             # 저장 시나리오 나란히 비교
@@ -102,6 +105,7 @@
 
 | 메뉴 | 주소 |
 |------|------|
+| 시작 마법사 | `docs/wizard.html` |
 | 시뮬레이터 | `docs/index.html` |
 | 시나리오 | `docs/scenarios.html` |
 | 시나리오 비교 | `docs/compare.html` |

@@ -1,6 +1,7 @@
 /* 공통 상단 메뉴: 모든 페이지에서 <nav id="siteNav"></nav> 자리에 삽입됩니다. */
 (function () {
   var items = [
+    { href: "wizard.html", label: "🚀 시작 마법사" },
     { href: "index.html", label: "📊 시뮬레이터" },
     { href: "scenarios.html", label: "🗂️ 시나리오" },
     { href: "compare.html", label: "⚖️ 비교" },

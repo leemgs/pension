@@ -3796,9 +3796,34 @@
 
   // ---- 가이드 사례 배너 ----
   let activeCase = null;
+  let activeWizard = false;
+  function renderWizardBanner(box) {
+    box.hidden = false;
+    box.innerHTML = `<div><strong>🚀 시작 마법사 결과</strong>
+      <p>입력하신 답으로 채운 화면입니다. 값은 자유롭게 바꿔 볼 수 있고, <b>내 기존 작업 상태는 보존</b>됩니다(아직 저장되지 않았습니다).</p>
+      <p><button type="button" class="btn btn-primary" id="wzUse">이 설정을 내 작업으로 사용</button>
+         <button type="button" class="btn" id="wzSaveScn">시나리오로 저장</button>
+         <a href="wizard.html">답변 수정</a></p></div>
+      <button type="button" class="btn" id="wzClose" aria-label="안내 닫기">✕</button>`;
+    document.getElementById("wzClose").addEventListener("click", () => { box.hidden = true; });
+    document.getElementById("wzSaveScn").addEventListener("click", () => {
+      const inp = document.getElementById("presetNameInput");
+      if (inp) { inp.value = "시작 마법사 결과"; document.getElementById("btnSavePreset").click(); }
+    });
+    document.getElementById("wzUse").addEventListener("click", () => {
+      if (!window.confirm("현재 저장된 작업 상태를 이 설정으로 바꿉니다. 계속할까요?\n(기존 작업을 남기려면 먼저 상단 '상태 파일 내보내기'로 백업하거나, '시나리오로 저장'을 누르세요.)")) return;
+      ephemeralView = false;
+      activeWizard = false;
+      scheduleAutoSave();
+      box.hidden = true;
+      setSaveStatus("시작 마법사 설정을 내 작업으로 저장했습니다");
+    });
+  }
+
   function renderCaseBanner(sim) {
     const box = document.getElementById("caseBanner");
     if (!box) return;
+    if (activeWizard) { if (box.dataset.wz !== "1") { box.dataset.wz = "1"; renderWizardBanner(box); } return; }
     if (!activeCase) { box.hidden = true; return; }
     const total = sim.yearlyRecords.reduce((a, r) => a + r.tax * 12, 0);
     const match = activeCase.expectTotalTax !== undefined && Math.abs(total - activeCase.expectTotalTax) < 0.005;
@@ -4079,6 +4104,21 @@
     rebuildAllControls();
     initEventListeners();
     recalculateAndRender();
+
+    // 시작 마법사 결과: index.html?wizard=1 → 마법사가 만든 상태를 보기 전용으로 열기(내 작업 상태는 보존)
+    try {
+      if (new URLSearchParams(location.search).get("wizard") === "1") {
+        const raw = localStorage.getItem("fi_cif_wizard_state_v1");
+        if (raw) {
+          currentState = mergeWithDefaultState(deepClone(JSON.parse(raw)));
+          activeWizard = true;
+          ephemeralView = true;
+          rebuildAllControls();
+          recalculateAndRender(true);
+          setSaveStatus("시작 마법사 결과 (보기 전용 · 내 작업 상태는 보존됨)");
+        }
+      }
+    } catch (_) {}
 
     // 딥링크: index.html?case=pension-55 → 학습 자료의 사례를 시뮬레이터로 재현
     try {
