@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <script src="assets/site.js"></script>
+  <title>소득 공백 브리지 | 노후 현금흐름(CIF) 시뮬레이터</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="learn.css" />
+  <style>
+    .fi-wrap { display: grid; grid-template-columns: 340px 1fr; gap: 18px; align-items: start; margin-top: 14px; }
+    .fi-wrap > * { min-width: 0; }
+    .fi-form, .fi-result { background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 14px; padding: 16px; }
+    .fi-form label { display: block; font-size: 12.5px; color: var(--text-secondary); margin: 12px 0 4px; }
+    .fi-form label:first-child { margin-top: 0; }
+    .fi-form input, .fi-form select { width: 100%; box-sizing: border-box; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 15px; }
+    .fi-help { font-size: 11.5px; color: var(--text-muted); margin-top: 3px; }
+    .fi-big { font-size: 36px; font-weight: 800; line-height: 1.1; }
+    .fi-big.pos { color: var(--accent-emerald); } .fi-big.warn { color: var(--accent-amber); } .fi-big.neg { color: var(--accent-rose); }
+    .fi-sub { font-size: 13px; color: var(--text-secondary); margin-top: 4px; line-height: 1.55; }
+    .fi-barwrap { position: relative; height: 14px; background: var(--bg-input); border-radius: 999px; overflow: hidden; margin-top: 12px; }
+    .fi-bar { height: 100%; background: linear-gradient(90deg, #38bdf8, #10b981); width: 0; transition: width .2s; }
+    .fi-bar.warn { background: linear-gradient(90deg, #f59e0b, #fbbf24); } .fi-bar.neg { background: linear-gradient(90deg, #f43f5e, #fb7185); }
+    .fi-taxline { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-color); }
+    .fi-tax { font-size: 26px; font-weight: 800; }
+    .fi-result td:nth-child(n+2), .fi-result th:nth-child(n+2) { text-align: right; }
+    .fi-cur td { background: rgba(56,189,248,.14); font-weight: 700; }
+    .fi-note { padding: 8px 12px; border-radius: 8px; margin-top: 8px; font-size: 13px; line-height: 1.55; border-left: 4px solid var(--accent-blue); background: rgba(56,189,248,.08); }
+    .fi-note.fi-warn { border-color: var(--accent-amber); background: rgba(245,158,11,.1); }
+    .fi-load { margin-top: 14px; padding: 10px 12px; border: 1px dashed var(--border-color); border-radius: 10px; }
+    .fi-load[hidden] { display: none; }
+    .fi-load button { margin-top: 8px; width: 100%; padding: 9px; border-radius: 8px; border: 0; background: var(--accent-blue); color: #07131f; font-weight: 700; cursor: pointer; }
+    @media (max-width: 800px) { .fi-wrap { grid-template-columns: minmax(0, 1fr); } .fi-big { font-size: 28px; } }
+    .br-short td { background: rgba(244,63,94,.14); }
+    .br-phase-gap { color: var(--accent-amber); } .br-phase-account { color: var(--accent-blue); } .br-phase-np { color: var(--accent-emerald); }
+    .fi-result td:nth-child(2), .fi-result th:nth-child(2) { text-align: left; }
+  </style>
+</head>
+<body>
+  <nav id="siteNav"></nav>
+  <main class="doc-page learn">
+    <h1>🌉 소득 공백 브리지 플래너</h1>
+    <p class="lead">퇴직한 뒤 연금계좌(IRP·연금저축)는 55세부터, 국민연금은 65세부터 받습니다. 그 사이 소득이 없는 구간을 일반 자산과 재취업 소득으로 버틸 수 있는지, 얼마가 필요한지 계산합니다. 모든 금액은 오늘 돈의 가치(현재가치)입니다.</p>
+
+    <div class="fi-wrap">
+      <form class="fi-form" id="brForm" onsubmit="return false" autocomplete="off">
+        <label for="br_retireAge">퇴직 나이</label>
+        <input id="br_retireAge" type="number" inputmode="decimal" min="0" step="1" value="51" />
+        <label for="br_endAge">계산 종료 나이</label>
+        <input id="br_endAge" type="number" inputmode="decimal" min="0" step="1" value="95" />
+        <label for="br_monthlyLiving">월 생활비 (만원, 건강보험료·세금 포함)</label>
+        <input id="br_monthlyLiving" type="number" inputmode="decimal" min="0" step="10" value="300" />
+        <label for="br_liquid">일반·현금성 자산 (만원)</label>
+        <input id="br_liquid" type="number" inputmode="decimal" min="0" step="500" value="30000" />
+        <div class="fi-help">예금·ISA·주식 등 연금계좌 밖에서 자유롭게 쓸 수 있는 돈</div>
+        <label for="br_liquidReturn">일반 자산 세후 수익률 (%/년, 명목)</label>
+        <input id="br_liquidReturn" type="number" inputmode="decimal" min="0" step="0.5" value="4" />
+        <label for="br_inflation">물가상승률 (%/년)</label>
+        <input id="br_inflation" type="number" inputmode="decimal" min="0" step="0.1" value="2.2" />
+        <label for="br_workMonthly">재취업 월 세후 소득 (만원)</label>
+        <input id="br_workMonthly" type="number" inputmode="decimal" min="0" step="10" value="0" />
+        <div class="fi-help">없으면 0</div>
+        <label for="br_workStartAge">재취업 시작 나이</label>
+        <input id="br_workStartAge" type="number" inputmode="decimal" min="0" step="1" value="52" />
+        <label for="br_workYears">재취업 기간 (년)</label>
+        <input id="br_workYears" type="number" inputmode="decimal" min="0" step="1" value="0" />
+        <label for="br_accountMonthly">연금계좌 월 수령액 (만원, 55세부터)</label>
+        <input id="br_accountMonthly" type="number" inputmode="decimal" min="0" step="10" value="150" />
+        <div class="fi-help">IRP·연금저축·DC에서 매달 받기로 한 금액(현재가치)</div>
+        <label for="br_accountYears">연금계좌 수령 기간 (년)</label>
+        <input id="br_accountYears" type="number" inputmode="decimal" min="0" step="1" value="20" />
+        <label for="br_npAge">국민연금 개시 나이</label>
+        <input id="br_npAge" type="number" inputmode="decimal" min="0" step="1" value="65" />
+        <label for="br_npMonthly">국민연금 월 수령액 (만원, 현재가치)</label>
+        <input id="br_npMonthly" type="number" inputmode="decimal" min="0" step="10" value="130" />
+        <div class="fi-help">국민연금공단 예상 연금액 조회값을 넣으세요</div>
+      </form>
+
+      <section class="fi-result" aria-live="polite">
+        <div class="fi-big pos" id="brBig">-</div>
+        <div class="fi-sub" id="brBigSub"></div>
+        <div id="brNotes"></div>
+        <h3>연도별 흐름 (만원/년, 현재가치)</h3>
+        <div class="tbl-wrap"><table><thead><tr><th>나이</th><th>단계</th><th>생활비</th><th>소득 합계</th><th>부족(+)/남음</th><th>일반 자산 잔액</th></tr></thead><tbody id="brRows"></tbody></table></div>
+      </section>
+    </div>
+
+    <h2>계산 기준</h2>
+    <ul>
+      <li>매년 생활비에서 재취업 소득·연금계좌 수령액·국민연금을 뺀 부족액을 일반 자산에서 채웁니다. 남는 해에는 일반 자산에 더합니다.</li>
+      <li>일반 자산은 명목 수익률에서 물가상승률을 뺀 실질수익률로 불어납니다(세후 수익률을 넣으세요).</li>
+      <li>필요한 일반 자산은 55세 전 부족액을 실질수익률로 할인한 현재가치의 합입니다.</li>
+      <li>연금계좌 수령은 55세부터로 가정합니다. 55세 전에 인출하면 세금 불이익이 생길 수 있어 이 도구는 인출하지 않는 것으로 계산합니다.</li>
+    </ul>
+    <div class="callout warn"><strong>반영하지 않은 것</strong><p>세금과 건강보험료의 변화(임의계속가입 종료 후 지역가입자 전환 포함), 자산 가격 변동, 퇴직금 수령 방식에 따른 세금, 대출 상환, 자녀 지출은 계산하지 않습니다. 건강보험료와 세금은 생활비에 넉넉히 포함해 입력하세요. 자세한 계산은 <a href="index.html?case=retire51-base">시뮬레이터의 51세 퇴직 사례</a>에서 확인할 수 있습니다.</p></div>
+
+    <p class="pager"><a href="scenarios.html">← 시나리오</a><a href="index.html">시뮬레이터 →</a></p>
+  </main>
+  <footer class="disclaimer">
+    ⚠️ 결과는 입력 가정에 따른 참고용 추정치이며 세무·재무·법률 자문이 아닙니다. 중요한 결정 전에는 공식 자료와 전문가를 통해 확인하세요.
+  </footer>
+  <script src="bridge.js"></script>
+  <script src="nav.js"></script>
+</body>
+</html>

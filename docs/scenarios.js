@@ -60,6 +60,7 @@
         const row = el("div", "scn-actions");
         if (g.compare) row.appendChild(link("나란히 비교", "compare.html?cases=" + g.compare, "btn btn-primary"));
         g.cases.forEach((c) => row.appendChild(link(c.short, "index.html?case=" + c.id)));
+        (g.links || []).forEach((l) => row.appendChild(link(l.text, l.href)));
         card.appendChild(row);
         sec.appendChild(card);
       });

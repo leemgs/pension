@@ -18,6 +18,7 @@
 │   ├── events.test.js           # 생애 이벤트(일시 수입·지출) 검증
 │   ├── spending.test.js         # 생활비 곡선(지출 모델) 검증
 │   ├── wizard.test.js           # 시작 마법사 검증
+│   ├── bridge.test.js           # 소득 공백 브리지 계산 검증
 │   ├── fincome.test.js          # 금융소득 계산 검증
 │   ├── taxcredit.test.js        # 세액공제 계산기 검증
 │   ├── access.test.js           # 접속 코드 게이트 검증
@@ -45,6 +46,7 @@
     ├── assumptions.html         # 가정·세법 기준
     ├── links.html               # 참고 링크 (공식 사이트 모음)
     ├── financial-income.html    # 금융소득 2,000만원 기준선 관리
+    ├── bridge.js                # 소득 공백 브리지 플래너(퇴직~연금 수령 전) 계산·화면
     ├── fincome.js               # 금융소득 계산 로직(비교과세)
     ├── tax-credit.html          # 연말정산 세액공제 계산기 (연금저축·IRP·ISA 이전)
     ├── taxcredit.js             # 세액공제 계산 로직
