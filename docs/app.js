@@ -1012,6 +1012,48 @@
       })
     );
 
+    // 생활비 곡선(지출 모델): 나이대별 생활비 비율 + 고령기 의료·돌봄비
+    if (!t.spending) t.spending = { ...window.SimulatorEngine.createDefaultState().target.spending };
+    const sp = t.spending;
+    container.appendChild(
+      createCheckboxRow({
+        label: "생활비 곡선 사용 (나이대별 생활비 + 고령기 의료·돌봄비)",
+        checked: sp.enabled,
+        onChange: (v) => {
+          sp.enabled = v;
+          renderTargetPanel();
+          onChangeRecalc();
+        },
+      })
+    );
+    if (sp.enabled) {
+      const spSlider = (label, key, min, max, step, unit, extra = {}) =>
+        container.appendChild(
+          createSliderNumberRow({
+            label, value: sp[key], min, max, step, unit, ...extra,
+            onChange: (v) => { sp[key] = v; updateSpendingPreview(); onChangeRecalc(); },
+          })
+        );
+      spSlider("생활비 활동기 종료 나이 (이후 생활비 감소)", "activeUntilAge", 60, 90, 1, "세");
+      spSlider("생활비 중간기 종료 나이", "midUntilAge", 65, 100, 1, "세");
+      spSlider("생활비 중간기 비율 (활동기 대비 %)", "midRatio", 40, 120, 1, "%");
+      spSlider("생활비 후기 비율 (활동기 대비 %)", "lateRatio", 40, 120, 1, "%");
+      spSlider("의료·돌봄비 시작 나이", "healthStartAge", 60, 95, 1, "세");
+      spSlider("의료·돌봄비 월 금액 (백만원, 시작 시점 현재가치)", "healthMonthly", 0, 10, 0.05, "백만", { isMoney: true });
+      spSlider("의료·돌봄비 추가 상승률 (일반 물가 대비 %/년)", "healthExtraGrowth", 0, 6, 0.1, "%");
+      const prev = document.createElement("div");
+      prev.id = "spendingPreview";
+      prev.style.cssText = "padding: 8px 10px; background: rgba(250, 204, 21, 0.08); border: 1px solid rgba(250, 204, 21, 0.3); border-radius: 6px; font-size: 11.5px; line-height: 1.6; color: #fde68a;";
+      container.appendChild(prev);
+      var updateSpendingPreview = () => {
+        const E = window.SimulatorEngine;
+        const ages = [t.startAge, 70, 75, 80, 85, 90].filter((v, i, arr) => v >= t.startAge && arr.indexOf(v) === i).sort((x, y) => x - y);
+        prev.innerHTML = "📉 연령별 목표 월 현금흐름(현재가치): " + ages.map((ag) => `<b>${ag}세</b> ${fmtKoreanMoneyHint(E.spendingReal(t, ag))}`).join(" · ") +
+          "<br/>기본 생활비는 위 '목표 월 현금흐름'이며, 목표 CIF 자동조절을 켜야 부족분이 계산됩니다.";
+      };
+      updateSpendingPreview();
+    }
+
     // 자동조절 자산 및 인출 우선순위
     const prTitle = document.createElement("div");
     prTitle.className = "control-label-line";

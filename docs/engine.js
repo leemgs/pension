@@ -44,6 +44,17 @@
         startAge: 60, // 목표 CIF 적용 시작 나이
         priorityOrder: ["stockPortfolio", "pensionSavings", "irp", "dcPension", "privatePension"],
         objective: "netWorth", // 최적화 목적: 'netWorth'(금융자산+주택순자산) | 'financial'(금융자산만)
+        // 생활비 곡선(지출 모델): 켜면 목표 월 금액이 연령에 따라 달라지고 의료·돌봄비가 더해집니다(현재가치 기준).
+        spending: {
+          enabled: false,
+          activeUntilAge: 74, // 이 나이까지는 기본 생활비 100%
+          midUntilAge: 84, // 이 나이까지는 midRatio
+          midRatio: 85, // 중간기 생활비 비율 (%)
+          lateRatio: 80, // 후기(midUntilAge 초과) 생활비 비율 (%)
+          healthStartAge: 75, // 의료·돌봄비가 시작되는 나이
+          healthMonthly: 0.5, // 시작 시점 월 의료·돌봄비 (백만원, 현재가치)
+          healthExtraGrowth: 1.5, // 일반 물가 대비 추가 상승률 (%/년)
+        },
       },
       taxConfig: {
         // 사적연금 1,500만원 초과 시 과세 방식: 'auto'(유리한 쪽 자동선택) | 'separate_165'(16.5% 분리과세 고정) | 'comprehensive'(종합과세 고정)
@@ -938,6 +949,27 @@
     return out;
   }
 
+  const DEFAULT_SPENDING = { enabled: false, activeUntilAge: 74, midUntilAge: 84, midRatio: 85, lateRatio: 80, healthStartAge: 75, healthMonthly: 0.5, healthExtraGrowth: 1.5 };
+
+  /**
+   * 해당 나이의 목표 월 금액(현재가치, 백만원).
+   * 생활비 곡선이 꺼져 있으면 target.netMonthly 그대로, 켜져 있으면
+   *   기본 생활비(target.netMonthly) × 나이대 비율 + 의료·돌봄비(시작 나이부터, 일반 물가보다 추가로 상승)
+   */
+  function spendingReal(target, age) {
+    const base = num(target.netMonthly);
+    const sp = Object.assign({}, DEFAULT_SPENDING, target.spending || {});
+    if (!sp.enabled) return base;
+    let ratio = 1;
+    if (age > num(sp.midUntilAge)) ratio = num(sp.lateRatio, 80) / 100.0;
+    else if (age > num(sp.activeUntilAge)) ratio = num(sp.midRatio, 85) / 100.0;
+    let health = 0;
+    if (age >= num(sp.healthStartAge) && num(sp.healthMonthly) > 0) {
+      health = num(sp.healthMonthly) * Math.pow(1 + num(sp.healthExtraGrowth) / 100.0, age - num(sp.healthStartAge));
+    }
+    return base * ratio + health;
+  }
+
   function normalizeTarget(state) {
     const def = createDefaultState().target;
     const t = Object.assign({}, def, state.target || {});
@@ -1631,7 +1663,7 @@ function solveYearForTarget(ctx, s0, yIdx, order, targetNominal, measure) {
 
       const targetActive = target.enabled && age >= num(target.startAge, 60);
       const targetNominal = targetActive
-        ? num(target.netMonthly) * (target.basis === "real" ? yf : 1)
+        ? spendingReal(target, age) * (target.basis === "real" ? yf : 1)
         : null;
 
       let out;
@@ -2098,6 +2130,7 @@ function solveYearForTarget(ctx, s0, yIdx, order, targetNominal, measure) {
     getSamplePresets,
     migrateTaxConfig,
     applyRateYear,
+    spendingReal,
     estimateReverseMortgageMonthly,
     runSimulation,
     optimizeCombination,

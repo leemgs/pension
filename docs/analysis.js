@@ -184,6 +184,15 @@
       if (on(o) && o[k] >= 5000) add("warn", `${name}이(가) ${o[k]}백만원(${(o[k] / 100).toFixed(0)}억원)입니다. 단위(백만원)가 맞는지 확인하세요.`);
     });
 
+    // 생활비 곡선 점검
+    const sps = t.spending;
+    if (sps && sps.enabled) {
+      if (!t.enabled) add("warn", "생활비 곡선을 켰지만 '목표 CIF 자동조절'이 꺼져 있어 반영되지 않습니다. 목표 CIF 자동조절을 켜세요.");
+      if (sps.midUntilAge <= sps.activeUntilAge) add("info", "생활비 중간기 종료 나이가 활동기 종료 나이보다 크지 않아 중간기 비율이 적용되지 않습니다.");
+      if (sps.midRatio > 100 || sps.lateRatio > 100) add("info", "고령기 생활비 비율이 100%를 넘습니다. 의도한 값인지 확인하세요(보통 활동기보다 줄어듭니다).");
+      if (sps.healthMonthly * 12 >= 36) add("warn", `의료·돌봄비가 월 ${sps.healthMonthly}백만원(연 ${(sps.healthMonthly * 12).toFixed(0)}백만원)입니다. 단위(백만원)를 확인하세요.`);
+    }
+
     // ISA 설정 점검
     const ia = a.isa;
     if (on(ia) && ia.enabled) {
