@@ -120,6 +120,34 @@
     return st;
   }
 
+  /** 51세 퇴직 표준 시나리오: 정년퇴직(51세) 직후 무소득 구간을 일반 투자자산으로 버티고, 55세부터 퇴직금(IRP)·연금저축을 수령하는 흐름.
+   *  금액은 예시 가정입니다(퇴직금 3억·연금저축 1억·일반 투자 3억, 국민연금 65세 월 130만원, 목표 월 300만원). work=true면 52~56세 재취업(월 250만원)을 더합니다. */
+  function retire51(E, work, title) {
+    const st = E.createDefaultState();
+    st.meta.title = title;
+    st.meta.currentAge = 51; st.meta.endAge = 95; st.meta.inflationRate = 2.2; st.meta.valueMode = "nominal";
+    Object.keys(st.assets).forEach((k) => { st.assets[k].enabled = false; });
+    Object.assign(st.assets.earnedIncome, { enabled: !!work, startAge: 52, workYears: 5, monthlyGrossSalary: 2.5 });
+    Object.assign(st.assets.nationalPension, { enabled: true, startAge: 65, baseAge: 65, applyDeferralRule: true, monthlyAmountAtStart: 1.3, linkToInflation: true, taxableRatio: 90 });
+    Object.assign(st.assets.irp, {
+      enabled: true, currentBalance: 300, contribEndAge: 0, monthlyContrib: 0, growthRatio: 100, dividendRatio: 0, growthReturnRate: 4, dividendReturnRate: 0, returnRate: 4, dividendRate: 0,
+      withdrawalMode: "period", payoutYears: 20, cifMode: "auto", capAnnualLimit: false, severancePrincipalRatio: 90, effectiveSeveranceTaxRate: 7,
+    });
+    Object.assign(st.assets.pensionSavings, {
+      enabled: true, currentBalance: 100, contribEndAge: 0, monthlyContrib: 0, growthRatio: 100, dividendRatio: 0, growthReturnRate: 4, dividendReturnRate: 0,
+      returnRate: 4, dividendRate: 0, withdrawalMode: "period", payoutYears: 25, cifMode: "auto", capAnnualLimit: false, nonTaxablePrincipalRatio: 0,
+    });
+    Object.assign(st.assets.stockPortfolio, {
+      enabled: true, currentBalance: 300, currentPrincipalRatio: 85, priceReturnRate: 3, dividendRate: 3, monthlyContrib: 0, contribEndAge: 0,
+      principalWithdrawalMode: "none", cifMode: "auto",
+    });
+    Object.assign(st.assets.housing, { enabled: true, currentMarketPrice: 700, useReverseMortgage: false });
+    Object.assign(st.target, { enabled: true, netMonthly: 3.0, startAge: 51, measure: "net", basis: "real", priorityOrder: ["stockPortfolio", "pensionSavings", "irp", "dcPension", "privatePension"] });
+    st.target.spending = { ...st.target.spending, enabled: true, healthStartAge: 78, healthMonthly: 1.0, healthExtraGrowth: 3.0 };
+    st.events = [{ label: "자녀 결혼 지원", age: 60, amount: 100, kind: "out" }];
+    return st;
+  }
+
   const depletionAge = (sim) => {
     const y = sim.yearlyRecords;
     const i = y.findIndex((r, k) => k > 0 && r.balances.financialTotal < 0.05 && y[k - 1].balances.financialTotal >= 0.05);
@@ -193,6 +221,32 @@
   };
 
   const LIST = [
+    {
+      id: "retire51-base",
+      title: "51세 퇴직 · 무소득 + 월 300만원 생활",
+      desc: "51세에 정년퇴직해 소득이 없고, 퇴직금(IRP 3억)·연금저축 1억·일반 투자 3억으로 월 300만원(세후·현재가치)을 쓰는 경우입니다. 55세 전에는 일반 투자자산만 쓸 수 있고, 연금계좌는 55세부터 수령하며 국민연금은 65세(월 130만원 가정)부터입니다. 금액은 예시이니 내 값으로 바꿔 보세요.",
+      guide: "learn.html",
+      compare: "retire51-base,retire51-work",
+      build: (E) => retire51(E, false, "시나리오: 51세 퇴직 · 무소득"),
+      check: (sim) => {
+        const dep = depletionAge(sim);
+        const r55 = sim.yearlyRecords.find((r) => r.age === 55);
+        return { text: `목표 미달 ${sim.summary.shortfallYears}년${sim.summary.firstShortfallAge ? ` (${sim.summary.firstShortfallAge}세부터)` : ""} · ${dep ? dep + "세에 금융자산 소진" : "금융자산 유지"} · 55세 시점 일반 투자자산 ${won(r55.balances.stock)}`, ok: true };
+      },
+    },
+    {
+      id: "retire51-work",
+      title: "51세 퇴직 · 52~56세 재취업(월 250만원)",
+      desc: "같은 조건에서 52~56세 5년간 재취업(세전 월 250만원)을 더합니다. 소득 공백이 줄어 일반 투자자산 소진이 늦춰지고 자산이 더 오래 갑니다. 재취업 소득은 가정이며 실제 50대 재취업은 소득이 더 낮거나 불안정할 수 있습니다.",
+      guide: "learn.html",
+      compare: "retire51-base,retire51-work",
+      build: (E) => retire51(E, true, "시나리오: 51세 퇴직 · 재취업"),
+      check: (sim) => {
+        const dep = depletionAge(sim);
+        const r55 = sim.yearlyRecords.find((r) => r.age === 55);
+        return { text: `목표 미달 ${sim.summary.shortfallYears}년${sim.summary.firstShortfallAge ? ` (${sim.summary.firstShortfallAge}세부터)` : ""} · ${dep ? dep + "세에 금융자산 소진" : "금융자산 유지"} · 55세 시점 일반 투자자산 ${won(r55.balances.stock)}`, ok: true };
+      },
+    },
     {
       id: "pension-55",
       title: "연금저축 2억 · 55세부터 20년 수령",
@@ -423,6 +477,7 @@
 
   // ---- 시나리오 페이지용 주제·묶음 정보 ----
   const TOPICS = [
+    { id: "retire51", icon: "🌅", title: "51세 퇴직 플랜", desc: "정년퇴직 직후(51세)의 소득 공백을 어떻게 건너가는지 봅니다. 연금계좌는 55세부터, 국민연금은 65세부터라서 그 사이는 일반 투자자산과 재취업 소득이 책임집니다." },
     { id: "timing", icon: "🗓️", title: "연금 수령 시기", desc: "언제부터 받느냐에 따라 총 세금과 누적 수령액이 어떻게 달라지는지 비교합니다." },
     { id: "withdraw", icon: "🧾", title: "인출 방식과 절세", desc: "연 1,500만원 한도, 비과세 원금, 퇴직연금 연차, 월배당 인출, ISA 이전처럼 세금을 줄이는 방법을 확인합니다." },
     { id: "health", icon: "🏥", title: "건강보험료", desc: "은퇴 후 지역가입자가 되었을 때 계좌 종류와 배당 규모가 보험료에 미치는 영향을 봅니다." },
@@ -431,6 +486,9 @@
 
   // 묶음: key = compare 문자열(없으면 사례 id). short = 버튼 이름, insight = 핵심 결과 한 줄(가이드 설명과 같은 값)
   const GROUPS = [
+    { topic: "retire51", key: "retire51-base,retire51-work", title: "51세 정년퇴직 — 무소득 vs 52~56세 재취업", guideLabel: "내 상황 점검",
+      desc: "퇴직금 3억·연금저축 1억·일반 투자 3억, 목표 월 300만원 가정에서 재취업 5년이 자산 수명을 얼마나 늘리는지 비교합니다.",
+      insight: "무소득은 73세부터 목표 미달 → 재취업 5년이면 82세부터", short: { "retire51-base": "무소득", "retire51-work": "재취업 5년" } },
     { topic: "timing", key: "pension-55,pension-65", title: "연금저축 2억원 — 55세 vs 65세부터 수령", guideLabel: "가이드 3-4",
       desc: "2억원을 매년 1,000만원씩 20년간 받을 때, 늦게 시작할수록 낮은 세율 구간을 더 많이 씁니다.",
       insight: "총 세금 1,045만원(55세 시작) → 880만원(65세 시작)", short: { "pension-55": "55세 시작", "pension-65": "65세 시작" } },
