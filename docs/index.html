@@ -32,6 +32,7 @@
       </label>
       <input type="file" id="fileImportJson" accept=".json" style="display: none;" />
       <a href="wizard.html" class="btn" title="질문 몇 개로 초기값을 채웁니다.">🚀 시작 마법사</a>
+      <button id="btnShare" class="btn" title="현재 설정을 링크 하나로 보냅니다.">🔗 공유 링크</button>
       <button id="btnPrintReport" class="btn" title="가정·요약·그래프·표를 인쇄하거나 PDF로 저장합니다.">
         🖨️ 리포트 인쇄/PDF
       </button>
@@ -322,9 +323,24 @@
     <a href="#detail-table">📋 표</a>
   </div>
 
+  <dialog id="shareDialog" class="share-dialog" aria-labelledby="shareHead">
+    <h2 id="shareHead">🔗 공유 링크</h2>
+    <p class="hint">지금 화면의 설정을 링크 하나에 담았습니다. 받는 사람이 열면 같은 값이 <b>보기 전용</b>으로 열리고, 그 사람의 기존 작업은 바뀌지 않습니다.</p>
+    <label class="share-check"><input type="checkbox" id="shareTitle" /> 계획 이름도 포함</label>
+    <textarea id="shareUrl" readonly rows="4" aria-label="공유 링크"></textarea>
+    <div id="shareInfo" class="hint"></div>
+    <div class="share-warn">⚠️ 링크에는 <b>입력한 금액이 그대로</b> 들어 있습니다. 신뢰하는 사람에게만 보내세요. 이 사이트는 접속 코드가 필요하므로 받는 분도 코드를 입력해야 열립니다. (링크의 설정 부분은 서버로 전송되지 않지만 메신저·브라우저 기록에는 남습니다.)</div>
+    <div class="share-actions">
+      <button type="button" class="btn btn-primary" id="shareCopy">링크 복사</button>
+      <button type="button" class="btn" id="shareNative" hidden>다른 앱으로 공유</button>
+      <button type="button" class="btn" id="shareClose">닫기</button>
+    </div>
+  </dialog>
+
   <script src="nav.js"></script>
   <script src="taxrates.js"></script>
   <script src="engine.js"></script>
+  <script src="share.js"></script>
   <script src="cases.js"></script>
   <script src="analysis.js"></script>
   <script src="help.js"></script>

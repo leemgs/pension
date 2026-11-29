@@ -14,6 +14,7 @@
 ├── tests/
 │   ├── engine.test.js           # 계산 엔진 단위 테스트
 │   ├── analysis.test.js         # 경고·스트레스·비교·인출방식·몬테카를로 테스트
+│   ├── share.test.js            # 공유 링크 왕복·안전성 검증
 │   ├── events.test.js           # 생애 이벤트(일시 수입·지출) 검증
 │   ├── spending.test.js         # 생활비 곡선(지출 모델) 검증
 │   ├── wizard.test.js           # 시작 마법사 검증
@@ -27,6 +28,7 @@
     ├── robots.txt               # 검색엔진 색인 차단 (모든 페이지에 noindex 메타도 포함)
     ├── assets/site.js           # 접속 코드 게이트 (initAuth / unlock)
     ├── config/access.json       # 접속 코드의 SHA-256 해시 (평문 저장 안 함)
+    ├── share.js                 # 공유 링크 인코딩/복원 (#s=..., diff+압축, 입력 검증)
     ├── wizard.html              # 시작 마법사 (질문 → 초기값, 보기 전용으로 열림)
     ├── wizard.js                # 마법사 로직(답변 → 상태 변환·검증)
     ├── index.html               # 시뮬레이터 (진입점)

@@ -3950,19 +3950,20 @@
 
   // ---- 가이드 사례 배너 ----
   let activeCase = null;
-  let activeWizard = false;
+  let activeWizard = false; // 마법사/공유 링크로 연 '보기 전용' 화면 여부
+  let importInfo = { title: "🚀 시작 마법사 결과", desc: "입력하신 답으로 채운 화면입니다.", scn: "시작 마법사 결과", used: "시작 마법사 설정", link: '<a href="wizard.html">답변 수정</a>' };
   function renderWizardBanner(box) {
     box.hidden = false;
-    box.innerHTML = `<div><strong>🚀 시작 마법사 결과</strong>
-      <p>입력하신 답으로 채운 화면입니다. 값은 자유롭게 바꿔 볼 수 있고, <b>내 기존 작업 상태는 보존</b>됩니다(아직 저장되지 않았습니다).</p>
+    box.innerHTML = `<div><strong>${importInfo.title}</strong>
+      <p>${importInfo.desc} 값은 자유롭게 바꿔 볼 수 있고, <b>내 기존 작업 상태는 보존</b>됩니다(아직 저장되지 않았습니다).</p>
       <p><button type="button" class="btn btn-primary" id="wzUse">이 설정을 내 작업으로 사용</button>
          <button type="button" class="btn" id="wzSaveScn">시나리오로 저장</button>
-         <a href="wizard.html">답변 수정</a></p></div>
+         ${importInfo.link}</p></div>
       <button type="button" class="btn" id="wzClose" aria-label="안내 닫기">✕</button>`;
     document.getElementById("wzClose").addEventListener("click", () => { box.hidden = true; });
     document.getElementById("wzSaveScn").addEventListener("click", () => {
       const inp = document.getElementById("presetNameInput");
-      if (inp) { inp.value = "시작 마법사 결과"; document.getElementById("btnSavePreset").click(); }
+      if (inp) { inp.value = importInfo.scn; document.getElementById("btnSavePreset").click(); }
     });
     document.getElementById("wzUse").addEventListener("click", () => {
       if (!window.confirm("현재 저장된 작업 상태를 이 설정으로 바꿉니다. 계속할까요?\n(기존 작업을 남기려면 먼저 상단 '상태 파일 내보내기'로 백업하거나, '시나리오로 저장'을 누르세요.)")) return;
@@ -3970,7 +3971,7 @@
       activeWizard = false;
       scheduleAutoSave();
       box.hidden = true;
-      setSaveStatus("시작 마법사 설정을 내 작업으로 저장했습니다");
+      setSaveStatus(`${importInfo.used}을(를) 내 작업으로 저장했습니다`);
     });
   }
 
@@ -4252,12 +4253,77 @@
     if (sp) sp.addEventListener("toggle", () => { if (sp.open) renderStress(); });
   }
 
+  // 공유 링크(#s=...)를 읽어 보기 전용으로 엽니다. 페이지 로드와 같은 문서 안의 해시 변경(링크를 같은 탭에 붙여넣기) 모두에서 호출됩니다.
+  async function handleShareHash() {
+    try {
+      const sh = window.SimulatorShare;
+      const hp = sh ? sh.parseHash(location.hash) : {};
+      if (!hp.s) return;
+      try {
+        const st = await sh.decodeState(hp.s, window.SimulatorEngine.createDefaultState());
+        currentState = mergeWithDefaultState(deepClone(st));
+        importInfo = { title: "🔗 공유받은 설정", desc: "링크로 받은 설정입니다. 보낸 분의 가정과 입력값이므로 숫자의 근거를 직접 확인하세요.", scn: "공유받은 설정", used: "공유받은 설정", link: "" };
+        activeWizard = true;
+        ephemeralView = true;
+        const box = document.getElementById("caseBanner");
+        if (box) box.dataset.wz = "";
+        rebuildAllControls();
+        recalculateAndRender(true);
+        setSaveStatus("공유받은 설정 (보기 전용 · 내 작업 상태는 보존됨)");
+      } catch (err) {
+        const box = document.getElementById("caseBanner");
+        if (box) { box.hidden = false; box.innerHTML = `<div><strong>⚠️ 공유 링크를 열 수 없습니다</strong><p>${esc(err.message)}</p></div>`; }
+      }
+    } catch (_) {}
+  }
+
+  // ---- 공유 링크 ----
+  function initShareDialog() {
+    const btn = document.getElementById("btnShare");
+    const dlg = document.getElementById("shareDialog");
+    if (!btn || !dlg || !window.SimulatorShare) return;
+    const out = document.getElementById("shareUrl");
+    const info = document.getElementById("shareInfo");
+    const title = document.getElementById("shareTitle");
+    let current = "";
+    const build = async () => {
+      info.textContent = "링크를 만드는 중…";
+      out.value = "";
+      try {
+        const enc = await window.SimulatorShare.encodeState(currentState, window.SimulatorEngine.createDefaultState(), { includeTitle: title.checked });
+        current = `${location.origin === "null" ? "" : location.origin}${location.pathname}#s=${enc}`;
+        out.value = current;
+        const n = current.length;
+        info.innerHTML = `길이 ${n.toLocaleString("ko-KR")}자` + (n > 8000 ? ' <b class="neg">— 일부 메신저에서 잘릴 수 있습니다. 설정이 많으니 "상태 파일 내보내기"를 권합니다.</b>' : n > 2000 ? " — 긴 편입니다. 문자 메시지에서는 잘릴 수 있으니 메신저·이메일로 보내세요." : " — 짧아서 어디로든 보낼 수 있습니다.");
+        const sb = document.getElementById("shareNative");
+        if (sb) sb.hidden = typeof navigator.share !== "function";
+      } catch (err) {
+        info.textContent = "링크를 만들 수 없습니다: " + err.message;
+      }
+    };
+    btn.addEventListener("click", () => { if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", ""); build(); });
+    title.addEventListener("change", build);
+    document.getElementById("shareClose").addEventListener("click", () => dlg.close());
+    out.addEventListener("focus", () => out.select());
+    document.getElementById("shareCopy").addEventListener("click", async () => {
+      if (!current) return;
+      try { await navigator.clipboard.writeText(current); info.textContent = "✅ 링크를 복사했습니다."; }
+      catch (_) { out.focus(); out.select(); document.execCommand && document.execCommand("copy"); info.textContent = "링크를 선택했습니다. 복사(Ctrl+C)하세요."; }
+    });
+    const nat = document.getElementById("shareNative");
+    if (nat) nat.addEventListener("click", () => { if (current) navigator.share({ title: "노후 현금흐름 시뮬레이터 설정", url: current }).catch(() => {}); });
+  }
+
   // 앱 시작
   window.addEventListener("DOMContentLoaded", async () => {
     await bootstrapStateAndPresets();
     rebuildAllControls();
     initEventListeners();
+    initShareDialog();
     recalculateAndRender();
+
+    await handleShareHash();
+    window.addEventListener("hashchange", () => { handleShareHash(); });
 
     // 시작 마법사 결과: index.html?wizard=1 → 마법사가 만든 상태를 보기 전용으로 열기(내 작업 상태는 보존)
     try {
@@ -4265,6 +4331,7 @@
         const raw = localStorage.getItem("fi_cif_wizard_state_v1");
         if (raw) {
           currentState = mergeWithDefaultState(deepClone(JSON.parse(raw)));
+          importInfo = { title: "🚀 시작 마법사 결과", desc: "입력하신 답으로 채운 화면입니다.", scn: "시작 마법사 결과", used: "시작 마법사 설정", link: '<a href="wizard.html">답변 수정</a>' };
           activeWizard = true;
           ephemeralView = true;
           rebuildAllControls();

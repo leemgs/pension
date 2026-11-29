@@ -1023,3 +1023,13 @@ html { scroll-behavior: smooth; }
 .ev-grid label { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--text-muted); }
 .ev-grid .num-input, .ev-grid .select-input { width: 100%; box-sizing: border-box; }
 .ev-del { padding: 6px 9px; }
+
+/* 공유 링크 대화상자 */
+.share-dialog { margin: auto; max-width: 560px; width: calc(100% - 32px); padding: 18px; border: 1px solid var(--border-color); border-radius: 14px; background: var(--bg-panel); color: var(--text-primary); }
+.share-dialog::backdrop { background: rgba(2, 6, 23, .7); }
+.share-dialog h2 { margin: 0 0 6px; font-size: 18px; }
+.share-dialog textarea { width: 100%; box-sizing: border-box; margin: 8px 0 4px; padding: 8px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 12px; word-break: break-all; resize: vertical; }
+.share-check { display: flex; gap: 6px; align-items: center; font-size: 13px; margin-top: 8px; }
+.share-warn { margin-top: 8px; padding: 8px 10px; border-left: 4px solid var(--accent-amber); background: rgba(245,158,11,.1); border-radius: 0 8px 8px 0; font-size: 12.5px; line-height: 1.6; }
+.share-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; justify-content: flex-end; }
+@media print { #btnShare, .share-dialog { display: none !important; } }
