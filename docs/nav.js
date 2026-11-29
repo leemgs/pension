@@ -9,6 +9,7 @@
     { href: "assumptions.html", label: "📐 가정·세법 기준" },
     { href: "learn.html", label: "📚 연금·투자 가이드" },
     { href: "tax-credit.html", label: "🧮 세액공제 계산기" },
+    { href: "financial-income.html", label: "💰 금융소득 관리" },
     { href: "links.html", label: "🔗 참고 링크" },
   ];
   var cur = (location.pathname.split("/").pop() || "index.html").toLowerCase();

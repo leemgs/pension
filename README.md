@@ -14,6 +14,7 @@
 ├── tests/
 │   ├── engine.test.js           # 계산 엔진 단위 테스트
 │   ├── analysis.test.js         # 경고·스트레스·비교·인출방식·몬테카를로 테스트
+│   ├── fincome.test.js          # 금융소득 계산 검증
 │   ├── taxcredit.test.js        # 세액공제 계산기 검증
 │   ├── access.test.js           # 접속 코드 게이트 검증
 │   ├── isa.test.js              # ISA 계좌 모델 검증
@@ -35,6 +36,8 @@
     ├── manual.html              # 사용자 매뉴얼 (용어·입력 항목·결과 해석·활용)
     ├── assumptions.html         # 가정·세법 기준
     ├── links.html               # 참고 링크 (공식 사이트 모음)
+    ├── financial-income.html    # 금융소득 2,000만원 기준선 관리
+    ├── fincome.js               # 금융소득 계산 로직(비교과세)
     ├── tax-credit.html          # 연말정산 세액공제 계산기 (연금저축·IRP·ISA 이전)
     ├── taxcredit.js             # 세액공제 계산 로직
     ├── learn.html               # 연금·투자 가이드 목록
@@ -107,6 +110,7 @@
 | 가정·세법 기준 | `docs/assumptions.html` |
 | 참고 링크 | `docs/links.html` |
 | 세액공제 계산기 | `docs/tax-credit.html` |
+| 금융소득 관리 | `docs/financial-income.html` |
 | 연금·투자 가이드 | `docs/learn.html` (하위: `learn-top3.html`, `learn-guide.html`, `learn-accounts.html`) |
 
 시뮬레이터 안의 영역은 `index.html#kpi-area`, `#cif-chart`, `#detail-table`, `#target-panel`, `#settings-panel`, `#scenario-panel`로,
