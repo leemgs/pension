@@ -998,3 +998,9 @@ html { scroll-behavior: smooth; }
 .site-nav .nav-lock { margin-left: auto; background: transparent; border: 1px solid var(--border-color); color: var(--text-muted); border-radius: 8px; padding: 6px 10px; font-size: 12px; cursor: pointer; white-space: nowrap; }
 .site-nav .nav-lock:hover { color: var(--text-primary); background: var(--bg-card); }
 @media print { .nav-lock { display: none !important; } }
+
+/* 소득대체율 카드: 전체 폭 */
+.kpi-wide { grid-column: 1 / -1; }
+.kpi-wide .kpi-value { font-size: 22px; }
+.kpi-wide .help-btn { margin-left: 4px; vertical-align: middle; }
+@media print { .kpi-wide .help-btn, #kpiReplacementPop { display: none !important; } }

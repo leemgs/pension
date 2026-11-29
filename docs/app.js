@@ -3741,6 +3741,24 @@
     document.getElementById("caseClose").addEventListener("click", () => { activeCase = null; box.hidden = true; });
   }
 
+  // ---- 소득대체율 KPI ----
+  function renderReplacement() {
+    const el = document.getElementById("kpiReplacement");
+    const sub = document.getElementById("kpiReplacementSub");
+    if (!el || !window.SimulatorAnalysis) return;
+    let r;
+    try { r = window.SimulatorAnalysis.incomeReplacement(window.SimulatorEngine, currentState); } catch (_) { r = { ok: false, reason: "계산할 수 없습니다." }; }
+    if (!r.ok) {
+      el.textContent = "계산 불가";
+      sub.textContent = r.reason;
+      return;
+    }
+    const pct = (v) => (v === null || v === undefined ? "-" : Math.round(v * 100) + "%");
+    el.textContent = `세후 ${pct(r.netRatio)} · 세전 ${pct(r.grossRatio)}`;
+    const pts = [65, 75, 85].filter((k) => r.at[k]).map((k) => `${k}세 ${pct(r.at[k].net)}`).join(" · ");
+    sub.textContent = `${r.retireAge}세 은퇴 직전 월 급여 ${r.refGross.toFixed(2)}백만원(현재가치) 대비 은퇴 후 평균${pts ? " · 세후 " + pts : ""}`;
+  }
+
   function performRenderNow() {
     renderRafId = null;
     latestSimResult = window.SimulatorEngine.runSimulation(currentState);
@@ -3754,6 +3772,7 @@
     scheduleIsaCompare();
     markMcStale();
     renderCaseBanner(latestSimResult);
+    renderReplacement();
   }
 
   function recalculateAndRender(immediate = false) {
@@ -3936,6 +3955,12 @@
       if (spp && !spp.open) { spp.open = true; renderStress(); }
     });
 
+    const rph = document.getElementById("kpiReplacementHelp");
+    if (rph) rph.addEventListener("click", () => {
+      const pop = document.getElementById("kpiReplacementPop");
+      pop.hidden = !pop.hidden;
+      rph.setAttribute("aria-expanded", String(!pop.hidden));
+    });
     const rvb = document.getElementById("reverseRun");
     if (rvb) rvb.addEventListener("click", runReverseUi);
     const rvp = document.getElementById("reversePanel");

@@ -229,3 +229,43 @@ test("가이드 사례 확대: 국민연금 조기·정상·연기 비율과 월
   assert.ok(A.analyzeThresholds(E, C.get("income-8").build(E)).some((w) => w.text.includes("연 1,500만원을 넘는 해")));
   assert.ok(!A.analyzeThresholds(E, C.get("income-4").build(E)).some((w) => w.level === "warn"));
 });
+
+test("소득대체율: 은퇴 직전 소득 대비 은퇴 후 평균·연령별을 계산한다", () => {
+  const st = E.createDefaultState();
+  st.meta.currentAge = 50; st.meta.endAge = 70; st.meta.inflationRate = 0; st.target.enabled = false;
+  Object.keys(st.assets).forEach((k) => { st.assets[k].enabled = false; });
+  Object.assign(st.assets.earnedIncome, { enabled: true, startAge: 50, workYears: 10, monthlyGrossSalary: 5 });
+  Object.assign(st.assets.nationalPension, { enabled: true, startAge: 60, baseAge: 60, applyDeferralRule: false, monthlyAmountAtStart: 2.5, linkToInflation: false, customGrowthRate: 0, taxableRatio: 0 });
+  const r = A.incomeReplacement(E, st);
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(r.retireAge, 60);
+  near0(r.refGross, 5);
+  near0(r.grossRatio, 0.5); // 은퇴 후(60~70세) 월 2.5 ÷ 5.0
+  assert.ok(r.netRatio > 0 && r.netRatio < 1.2 && r.refNet > 0 && r.refNet < 5);
+  near0(r.at[65].gross, 0.5);
+  assert.ok(!r.at[75], "종료 나이(70세) 이후 시점은 없음");
+  assert.strictEqual(r.years, 11);
+  // 원본 불변
+  const before = JSON.stringify(st); A.incomeReplacement(E, st); assert.strictEqual(JSON.stringify(st), before);
+});
+
+test("소득대체율: 현재가치로 비교한다 (물가가 있어도 명목 증가에 속지 않음)", () => {
+  const st = E.createDefaultState();
+  st.meta.currentAge = 50; st.meta.endAge = 80; st.meta.inflationRate = 3; st.target.enabled = false;
+  Object.keys(st.assets).forEach((k) => { st.assets[k].enabled = false; });
+  Object.assign(st.assets.earnedIncome, { enabled: true, startAge: 50, workYears: 10, monthlyGrossSalary: 5 });
+  Object.assign(st.assets.nationalPension, { enabled: true, startAge: 60, baseAge: 60, applyDeferralRule: false, monthlyAmountAtStart: 2.5, linkToInflation: true, taxableRatio: 0 });
+  const r = A.incomeReplacement(E, st);
+  // 연금이 물가에 연동되므로 현재가치로는 거의 일정 — 명목 비교였다면 시간이 갈수록 비율이 커졌을 것
+  assert.ok(r.at[75].gross < 1.0 && Math.abs(r.at[65].gross - r.at[75].gross) < 0.2, `${r.at[65].gross} vs ${r.at[75].gross}`);
+});
+
+test("소득대체율: 근로소득이 없거나 끝나지 않으면 계산하지 않고 이유를 알려 준다", () => {
+  const none = E.createDefaultState(); none.assets.earnedIncome.enabled = false;
+  const r1 = A.incomeReplacement(E, none);
+  assert.strictEqual(r1.ok, false); assert.ok(r1.reason.includes("근로소득"));
+  const never = E.createDefaultState();
+  Object.assign(never.assets.earnedIncome, { enabled: true, startAge: never.meta.currentAge, workYears: 80 });
+  const r2 = A.incomeReplacement(E, never);
+  assert.strictEqual(r2.ok, false);
+});

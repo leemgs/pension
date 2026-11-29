@@ -90,14 +90,23 @@
       ["월평균 세금·보험료 등", "avgCost", -1, 2], ["총 세금 합계(전 기간)", "totalTax", -1, 2], ["총 수령액 합계(전 기간, 세전)", "totalGross", 1, 1], ["실효 차감률(%)", "effRate", -1, 1],
       ["종료 금융자산", "finalFinancial", 1, 0], ["종료 순자산", "finalNetWorth", 1, 0],
       ["소득 공백(년)", "gapYears", -1, 0],
+      ["소득대체율 세후(%)", "replNet", 1, 0], ["소득대체율 세전(%)", "replGross", 1, 0],
     ];
+    rows.forEach(function (x) {
+      var rp = x.r.replacement;
+      x.r.replNet = rp && rp.ok && rp.netRatio !== null ? rp.netRatio * 100 : null;
+      x.r.replGross = rp && rp.ok ? rp.grossRatio * 100 : null;
+    });
     var html = '<table class="sim-table cmp-table"><thead><tr><th>지표</th>' +
       rows.map(function (x) { return '<th style="color:' + x.color + '">' + x.name.replace(/</g, "&lt;") + "</th>"; }).join("") + "</tr></thead><tbody>";
     metrics.forEach(function (m) {
       var vals = rows.map(function (x) { return x.r[m[1]]; });
-      var best = m[2] > 0 ? Math.max.apply(null, vals) : Math.min.apply(null, vals);
-      var allSame = vals.every(function (v) { return Math.abs(v - vals[0]) < 1e-9; });
+      var nums = vals.filter(function (v) { return v !== null && v !== undefined; });
+      if (!nums.length) return; // 계산할 수 없는 지표(예: 근로소득 없음)는 행을 생략
+      var best = m[2] > 0 ? Math.max.apply(null, nums) : Math.min.apply(null, nums);
+      var allSame = nums.every(function (v) { return Math.abs(v - nums[0]) < 1e-9; }) && nums.length === vals.length;
       html += "<tr><td>" + m[0] + "</td>" + vals.map(function (v) {
+        if (v === null || v === undefined) return "<td>—</td>";
         return '<td class="' + (!allSame && Math.abs(v - best) < 1e-9 ? "best" : "") + '">' + v.toFixed(m[3]) + "</td>";
       }).join("") + "</tr>";
     });

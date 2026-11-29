@@ -89,6 +89,7 @@
       avgCost: s.avgMonthlyCost,
       totalTax: rec.reduce((a, r) => a + r.tax * 12, 0),
       totalGross: rec.reduce((a, r) => a + r.grossCif * 12, 0),
+      replacement: replacementFromRecords(rec),
       isaCreditTotal: rec.reduce((a, r) => a + (r.isaCredit || 0), 0),
       isaTaxTotal: rec.reduce((a, r) => a + (r.isaTax || 0), 0),
       effRate: s.effectiveDeductionRate,
@@ -479,5 +480,46 @@
     return { applicable: hasIsa, pensionSavingsOn: psOn, rows };
   }
 
-  global.SimulatorAnalysis = { runIsaStrategies, analyzeThresholds, solveReverse, runMonteCarlo, runWithdrawalStrategies, analyzeInputs, analyzeWarnings, summarizeScenario, runStress, runSensitivity };
+  // ---- 소득대체율 ----
+  /**
+   * 소득대체율 = 은퇴 후 월 소득 ÷ 은퇴 직전 월 소득. 모든 금액을 현재가치로 맞춰 비교합니다.
+   * - 기준 소득: 근로소득이 끝나기 직전 해의 월 급여(세전) 및 급여 실수령(4대보험·근로소득세 공제 후)
+   * - 은퇴 후: 근로가 끝난 다음 해부터 종료 나이까지(소득 공백 연도 포함) 평균, 그리고 65·75·85세 시점
+   * - 세전 = 은퇴 후 세전 현금흐름 ÷ 기준 세전 급여 / 세후 = 은퇴 후 세후 실수령 ÷ 기준 급여 실수령
+   */
+  function incomeReplacement(E, state) {
+    const st = clone(state);
+    st.meta.valueMode = "real";
+    const rec = E.runSimulation(st).yearlyRecords;
+    return replacementFromRecords(rec);
+  }
+
+  function replacementFromRecords(rec) {
+    const work = rec.filter((r) => r.salary > 0.001);
+    if (!work.length) {
+      return { ok: false, reason: "근로소득이 없어 은퇴 직전 소득을 알 수 없습니다. 근로소득 자산을 켜고 월 급여를 입력하세요." };
+    }
+    const last = work[work.length - 1];
+    const retireAge = last.age + 1;
+    const after = rec.filter((r) => r.age >= retireAge);
+    if (!after.length) {
+      return { ok: false, reason: `계산 기간 안에 은퇴(근로 종료) 이후가 없습니다. 근로 종료 나이(${retireAge}세)가 종료 나이 이후입니다.` };
+    }
+    const refGross = last.salary;
+    const refNet = last.salaryNet;
+    const avg = (arr, f) => arr.reduce((a, r) => a + f(r), 0) / arr.length;
+    const at = {};
+    [65, 75, 85].forEach((age) => {
+      const r = after.find((x) => x.age === age);
+      if (r) at[age] = { gross: r.grossCif / refGross, net: refNet > 0 ? r.netCif / refNet : null };
+    });
+    return {
+      ok: true, retireAge, refGross, refNet,
+      grossRatio: avg(after, (r) => r.grossCif) / refGross,
+      netRatio: refNet > 0 ? avg(after, (r) => r.netCif) / refNet : null,
+      at, years: after.length,
+    };
+  }
+
+  global.SimulatorAnalysis = { incomeReplacement, replacementFromRecords, runIsaStrategies, analyzeThresholds, solveReverse, runMonteCarlo, runWithdrawalStrategies, analyzeInputs, analyzeWarnings, summarizeScenario, runStress, runSensitivity };
 })(typeof window !== "undefined" ? window : globalThis);
