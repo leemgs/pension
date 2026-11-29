@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <script src="assets/site.js"></script>
+  <title>연말정산 세액공제 계산기 | 노후 현금흐름(CIF) 시뮬레이터</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="learn.css" />
+  <style>
+    .tc-wrap { display: grid; grid-template-columns: 340px 1fr; gap: 18px; align-items: start; margin-top: 14px; }
+    .tc-form, .tc-result { background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 14px; padding: 16px; }
+    .tc-form label { display: block; font-size: 12.5px; color: var(--text-secondary); margin: 12px 0 4px; }
+    .tc-form label:first-child { margin-top: 0; }
+    .tc-form input, .tc-form select { width: 100%; box-sizing: border-box; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 15px; }
+    .tc-form .tc-help { font-size: 11.5px; color: var(--text-muted); margin-top: 3px; }
+    .tc-big { font-size: 38px; font-weight: 800; color: var(--accent-emerald); line-height: 1.1; }
+    .tc-sub-text { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
+    .tc-result table { width: 100%; margin: 12px 0 8px; }
+    .tc-result td:nth-child(2), .tc-result td:nth-child(3), .tc-result th:nth-child(2), .tc-result th:nth-child(3) { text-align: right; }
+    .tc-sub td { font-weight: 700; }
+    .tc-total td { font-weight: 800; color: var(--accent-emerald); }
+    .tc-barwrap { height: 12px; background: var(--bg-input); border-radius: 999px; overflow: hidden; margin-top: 10px; }
+    .tc-bar { height: 100%; background: linear-gradient(90deg, #38bdf8, #10b981); width: 0; transition: width .2s; }
+    .tc-note { padding: 8px 12px; border-radius: 8px; margin-top: 8px; font-size: 13px; line-height: 1.55; border-left: 4px solid var(--accent-blue); background: rgba(56,189,248,.08); }
+    .tc-note.tc-warn { border-color: var(--accent-amber); background: rgba(245,158,11,.1); }
+    .tc-wrap > * { min-width: 0; }
+    @media (max-width: 800px) { .tc-wrap { grid-template-columns: minmax(0, 1fr); } .tc-big { font-size: 30px; } }
+  </style>
+</head>
+<body>
+  <nav id="siteNav"></nav>
+  <main class="doc-page learn">
+    <h1>🧮 연말정산 세액공제 계산기</h1>
+    <p class="lead">연금저축과 IRP에 얼마를 넣으면 연말정산에서 얼마를 돌려받는지 계산합니다. 가이드의 "연금저축 600 + IRP 300" 효과를 내 소득에 맞춰 확인해 보세요.</p>
+
+    <div class="tc-wrap">
+      <form class="tc-form" id="tcForm" onsubmit="return false" autocomplete="off">
+        <label for="tcType">소득 구분</label>
+        <select id="tcType">
+          <option value="salary" selected>근로소득자 (총급여 기준)</option>
+          <option value="comprehensive">종합소득자 (종합소득금액 기준)</option>
+        </select>
+        <label for="tcSalary">총급여 (만원/년) <span class="tc-help">종합소득자는 종합소득금액</span></label>
+        <input id="tcSalary" type="number" inputmode="numeric" min="0" step="100" value="6000" />
+        <label for="tcPs">연금저축 납입액 (만원/년)</label>
+        <input id="tcPs" type="number" inputmode="numeric" min="0" step="10" value="600" />
+        <label for="tcIrp">IRP 납입액 (만원/년)</label>
+        <input id="tcIrp" type="number" inputmode="numeric" min="0" step="10" value="300" />
+        <label for="tcIsa">ISA 만기 자금 연금계좌 이전액 (만원) <span class="tc-help">해당 연도, 없으면 0</span></label>
+        <input id="tcIsa" type="number" inputmode="numeric" min="0" step="100" value="0" />
+        <label for="tcLiability">예상 산출세액 (만원, 선택)</label>
+        <input id="tcLiability" type="number" inputmode="numeric" min="0" step="10" placeholder="비워 두면 한도를 적용하지 않음" />
+        <div class="tc-help">세액공제는 산출세액을 넘을 수 없고 환급되지 않습니다. 모르면 비워 두세요.</div>
+      </form>
+
+      <section class="tc-result" aria-live="polite">
+        <div class="tc-big" id="tcTotal">-</div>
+        <div class="tc-sub-text" id="tcTotalSub"></div>
+        <div class="tc-sub-text">적용 공제율: <strong id="tcRateText"></strong></div>
+        <div class="tc-barwrap"><div class="tc-bar" id="tcBar"></div></div>
+        <div class="tc-sub-text" id="tcBarText"></div>
+        <div class="tc-sub-text" id="tcRoom"></div>
+        <div class="tbl-wrap"><table><thead><tr><th>항목</th><th>공제 대상</th><th>세액공제</th></tr></thead><tbody id="tcRows"></tbody></table></div>
+        <div id="tcNotices"></div>
+        <h3>꾸준히 받으면 (납입·소득 변동 없다고 가정)</h3>
+        <div class="tbl-wrap"><table><thead><tr><th>기간</th><th>누적 환급액</th></tr></thead><tbody id="tcCum"></tbody></table></div>
+      </section>
+    </div>
+
+    <h2>계산 기준</h2>
+    <ul>
+      <li>연금저축은 연 600만원, 연금저축과 IRP를 합쳐 연 900만원까지가 세액공제 대상입니다. 납입 자체는 합산 연 1,800만원까지 가능합니다.</li>
+      <li>공제율은 총급여 5,500만원 이하(종합소득금액 4,500만원 이하)이면 16.5%, 초과하면 13.2%입니다(모두 지방소득세 포함). 총급여 5,500만원이 정확히 경계이며 이하에 포함됩니다.</li>
+      <li>ISA 만기 자금을 60일 안에 연금계좌로 이전하면 이전액의 10%(최대 300만원)를 추가로 세액공제하는 것으로 계산합니다. 이 항목은 <a href="learn-guide.html#s1-4">가이드</a> 기준이며 확정 법령을 확인하세요.</li>
+      <li>세액공제는 환급형이 아니라 산출세액에서 빼는 방식이라, 산출세액이 적으면 다 받지 못할 수 있습니다.</li>
+    </ul>
+    <div class="callout warn"><strong>반영하지 않은 것</strong><p>종합소득이 매우 높은 경우(예: 종합소득금액 1억원 초과)의 한도 축소, 다른 공제·세액공제와의 상호작용, 55세 이전 중도 인출 시 추징은 반영하지 않았습니다. 세법은 매년 바뀔 수 있으니 국세청 안내와 <a href="links.html">참고 링크</a>의 공식 사이트로 확인하세요. 소득세 모의계산은 홈택스에서 할 수 있습니다.</p></div>
+    <p class="pager"><a href="learn-guide.html#s1-3">← 가이드: 연금 세액공제</a><a href="index.html">시뮬레이터 →</a></p>
+  </main>
+  <footer class="disclaimer">
+    ⚠️ 결과는 입력 가정에 따른 참고용 추정치이며 세무·재무·법률 자문이 아닙니다. 중요한 결정 전에는 공식 자료와 전문가를 통해 확인하세요.
+  </footer>
+  <script src="taxcredit.js"></script>
+  <script src="nav.js"></script>
+</body>
+</html>
