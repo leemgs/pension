@@ -1033,3 +1033,14 @@ html { scroll-behavior: smooth; }
 .share-warn { margin-top: 8px; padding: 8px 10px; border-left: 4px solid var(--accent-amber); background: rgba(245,158,11,.1); border-radius: 0 8px 8px 0; font-size: 12.5px; line-height: 1.6; }
 .share-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; justify-content: flex-end; }
 @media print { #btnShare, .share-dialog { display: none !important; } }
+
+/* 시나리오 페이지: 주제별 정리 */
+.topic-bar { margin: 12px 0; }
+.topic-bar input[type="search"] { width: 100%; max-width: 420px; padding: 8px 12px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-panel); color: inherit; margin-bottom: 8px; }
+.topic-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.topic-chips .chip { padding: 6px 12px; border: 1px solid var(--border-color); border-radius: 999px; background: var(--bg-panel); color: inherit; cursor: pointer; font: inherit; font-size: 14px; }
+.topic-chips .chip.active { background: var(--accent-blue); color: #0b1220; border-color: transparent; }
+.topic-title { margin: 24px 0 4px; font-size: 18px; }
+.topic-desc { color: var(--text-secondary); margin-bottom: 4px; }
+.scn-insight { font-weight: 600; }
+.scn-actions { display: flex; flex-wrap: wrap; gap: 6px; }

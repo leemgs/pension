@@ -421,8 +421,72 @@
     },
   ];
 
+  // ---- 시나리오 페이지용 주제·묶음 정보 ----
+  const TOPICS = [
+    { id: "timing", icon: "🗓️", title: "연금 수령 시기", desc: "언제부터 받느냐에 따라 총 세금과 누적 수령액이 어떻게 달라지는지 비교합니다." },
+    { id: "withdraw", icon: "🧾", title: "인출 방식과 절세", desc: "연 1,500만원 한도, 비과세 원금, 퇴직연금 연차, 월배당 인출, ISA 이전처럼 세금을 줄이는 방법을 확인합니다." },
+    { id: "health", icon: "🏥", title: "건강보험료", desc: "은퇴 후 지역가입자가 되었을 때 계좌 종류와 배당 규모가 보험료에 미치는 영향을 봅니다." },
+    { id: "plan", icon: "🧭", title: "은퇴 설계와 지출", desc: "4% 인출률 법칙, 생활비 곡선, 결혼·수리비 같은 일시 지출까지 넣은 노후 자금 계획을 점검합니다." },
+  ];
+
+  // 묶음: key = compare 문자열(없으면 사례 id). short = 버튼 이름, insight = 핵심 결과 한 줄(가이드 설명과 같은 값)
+  const GROUPS = [
+    { topic: "timing", key: "pension-55,pension-65", title: "연금저축 2억원 — 55세 vs 65세부터 수령", guideLabel: "가이드 3-4",
+      desc: "2억원을 매년 1,000만원씩 20년간 받을 때, 늦게 시작할수록 낮은 세율 구간을 더 많이 씁니다.",
+      insight: "총 세금 1,045만원(55세 시작) → 880만원(65세 시작)", short: { "pension-55": "55세 시작", "pension-65": "65세 시작" } },
+    { topic: "timing", key: "np-early,np-normal,np-late", title: "국민연금 — 조기(60세)·정상(65세)·연기(70세) 수령", guideLabel: "가이드 3-5",
+      desc: "기준 월 165만원 가정에서 조기는 −30%, 연기는 +36%입니다. 누적 수령액이 역전되는 나이는 시뮬레이터의 '국민연금 손익분기' 패널에서 확인하세요.",
+      insight: "월 115만원 / 165만원 / 224만원, 60~90세 총 수령액 430 / 515 / 566백만원", short: { "np-early": "60세 조기", "np-normal": "65세 정상", "np-late": "70세 연기" } },
+    { topic: "withdraw", key: "wd-split,wd-lump,wd-nontax", title: "연금저축 인출 — 연 1,500만원 한도와 비과세 원금", guideLabel: "가이드 3-3",
+      desc: "3억원을 20년 분할 / 10년 분할(한도 초과) / 같은 10년 분할이지만 세액공제 안 받은 원금 50%일 때 총 세금을 비교합니다.",
+      insight: "총 세금 1,485만원 → 1,689만원 → 825만원", short: { "wd-split": "20년 분할", "wd-lump": "10년 분할", "wd-nontax": "비과세 원금 50%" } },
+    { topic: "withdraw", key: "wd-irp-long,wd-irp-mid,wd-irp-short", title: "퇴직연금 인출 — 연차 쌓기", guideLabel: "가이드 3-3",
+      desc: "퇴직연금 3억원을 20년 / 10년 / 5년에 나눠 받을 때 11년차부터 커지는 퇴직소득세 감면(30%→40%)을 비교합니다. 퇴직소득세 실효세율 10%는 가정입니다.",
+      insight: "수령액 대비 세금 6.5% → 7.0% → 8.7%", short: { "wd-irp-long": "20년 분할", "wd-irp-mid": "10년 분할", "wd-irp-short": "5년 몰아서" } },
+    { topic: "withdraw", key: "income-4,income-8", title: "월배당 포트폴리오 — 3억원 × 4% vs 8%", guideLabel: "가이드 3-6",
+      desc: "연금자산 3억원에서 원금은 지키고 배당수익만 인출할 때 월 분배금과 연 1,500만원 한도 초과 여부를 봅니다.",
+      insight: "월 98만원(연 1,179만원) vs 193만원(연 2,316만원, 한도 초과)", short: { "income-4": "4% (안정형)", "income-8": "8% (균형형)" } },
+    { topic: "withdraw", key: "isa-transfer", title: "ISA 3년 납입 후 연금저축으로 이전", guideLabel: "가이드 1-4",
+      desc: "ISA에 매년 2,000만원씩 3년 납입해 만기 자금을 연금계좌로 옮기면 이전액의 10%(최대 300만원)를 추가로 세액공제합니다(확정 법령 확인 필요).",
+      insight: "이전 6,000만원 → 추가 세액공제 300만원", short: { "isa-transfer": "이 사례 열기" } },
+    { topic: "health", key: "nhis-general,nhis-pension", title: "건강보험료 — 일반 계좌 배당 vs 연금계좌 인출", guideLabel: "가이드 3-7",
+      desc: "같은 3억원·연 4.5% 수익을 일반 계좌 배당으로 받을 때와 연금저축에서 수익만 인출할 때의 건강보험료와 세금을 비교합니다.",
+      insight: "월 건보료 9.2만원 → 2.2만원, 월 실수령 86만원 → 103만원", short: { "nhis-general": "일반 계좌", "nhis-pension": "연금계좌" } },
+    { topic: "health", key: "nhis-div-below,nhis-div-over", title: "건강보험료 — 배당 연 1,000만원 선", guideLabel: "가이드 3-7",
+      desc: "일반 계좌 배당이 연 1,000만원을 넘는 순간 전액이 건보료 소득에 반영되어 월 보험료가 뛰어오릅니다.",
+      insight: "배당 950만원 월 2.2만원 → 1,050만원 월 7.1만원", short: { "nhis-div-below": "950만원", "nhis-div-over": "1,050만원" } },
+    { topic: "plan", key: "rule4-base,rule4-events", title: "4% 인출률 법칙 vs 일시 지출", guideLabel: "가이드 3-6",
+      desc: "3억원에서 첫해 4%를 꺼내 물가만큼 늘리는 인출이 90세까지 유지되는지, 결혼 지원·큰 의료비를 더하면 언제 소진되는지 봅니다.",
+      insight: "90세에도 약 1.76억원 유지 → 일시 지출 반영 시 82세 소진", short: { "rule4-base": "4% 법칙", "rule4-events": "일시 지출 반영" } },
+    { topic: "plan", key: "plan-flat,plan-curve,plan-events", title: "은퇴 설계 — 생활비 일정 · 곡선 · 일시 지출", guideLabel: "가이드 3-1",
+      desc: "목표 월 400만원을 95세까지 유지하는 계획에서 생활비가 일정할 때, 나이대별 곡선과 의료·돌봄비를 넣을 때, 일시 지출까지 더할 때를 비교합니다.",
+      insight: "종료 자산 약 3.1억 → 1.7억원 → 91세 소진", short: { "plan-flat": "생활비 일정", "plan-curve": "생활비 곡선", "plan-events": "곡선 + 일시 지출" } },
+  ];
+
+  /** 주제 → 묶음 → 사례 구조(시나리오 페이지용). 묶음에 속하지 않은 사례가 있으면 '기타'로 모읍니다. */
+  function groups() {
+    const used = new Set();
+    const byTopic = TOPICS.map((t) => ({
+      topic: t,
+      groups: GROUPS.filter((g) => g.topic === t.id).map((g) => {
+        const cs = LIST.filter((c) => (c.compare || c.id) === g.key);
+        cs.forEach((c) => used.add(c.id));
+        return {
+          key: g.key, title: g.title, desc: g.desc, insight: g.insight, guideLabel: g.guideLabel,
+          guide: cs.length ? cs[0].guide : "", compare: g.key.indexOf(",") !== -1 ? g.key : null,
+          cases: cs.map((c) => ({ id: c.id, short: (g.short && g.short[c.id]) || c.title, title: c.title })),
+        };
+      }),
+    }));
+    const rest = LIST.filter((c) => !used.has(c.id));
+    if (rest.length) byTopic.push({ topic: { id: "etc", icon: "📌", title: "기타", desc: "" }, groups: rest.map((c) => ({ key: c.id, title: c.title, desc: c.desc, insight: "", guideLabel: "가이드", guide: c.guide, compare: c.compare || null, cases: [{ id: c.id, short: "이 사례 열기", title: c.title }] })) });
+    return byTopic;
+  }
+
   global.SimulatorCases = {
     list: LIST,
     get: function (id) { return LIST.find((c) => c.id === id) || null; },
+    topics: TOPICS,
+    groups: groups,
   };
 })(typeof window !== "undefined" ? window : globalThis);
