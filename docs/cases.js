@@ -79,6 +79,54 @@
     return st;
   }
 
+  /** 4% 인출률 법칙 (가이드 3-6): 연금자산 3억원에서 첫해 4%(월 100만원)를 꺼내고 이후 매년 물가만큼 늘려 인출. 세금은 제외(세액공제 안 받은 원금 가정). */
+  function rule4(E, events, title) {
+    const st = E.createDefaultState();
+    st.meta.title = title;
+    st.meta.currentAge = 60; st.meta.endAge = 90; st.meta.inflationRate = 2.2; st.meta.valueMode = "nominal";
+    st.target.enabled = false; st.target.startAge = 60;
+    Object.keys(st.assets).forEach((k) => { st.assets[k].enabled = false; });
+    Object.assign(st.assets.pensionSavings, {
+      enabled: true, currentBalance: 300, growthRatio: 100, dividendRatio: 0, growthReturnRate: 5.5, dividendReturnRate: 0,
+      returnRate: 5.5, dividendRate: 0, monthlyContrib: 0, contribEndAge: 0,
+      withdrawalMode: "fixed", fixedMonthly: 1.0, inflateFixed: true, nonTaxablePrincipalRatio: 100, capAnnualLimit: false,
+    });
+    st.assets.irp.capAnnualLimit = false;
+    st.events = events;
+    return st;
+  }
+
+  /** 은퇴 설계 종합 (가이드 3-1 '고정 현금흐름 계획'): 60세 은퇴, 목표 월 400만원(세후·현재가치)을 연금저축·주식에서 자동 인출, 국민연금 65세 월 150만원.
+   *  mode: "flat"(생활비 일정) | "curve"(나이대별 생활비 + 고령기 의료·돌봄비) | "events"(곡선 + 일시 지출) */
+  function retirementPlan(E, mode, title) {
+    const st = E.createDefaultState();
+    st.meta.title = title;
+    st.meta.currentAge = 60; st.meta.endAge = 95; st.meta.inflationRate = 2.2; st.meta.valueMode = "nominal";
+    Object.keys(st.assets).forEach((k) => { st.assets[k].enabled = false; });
+    Object.assign(st.assets.nationalPension, { enabled: true, startAge: 65, baseAge: 65, applyDeferralRule: true, monthlyAmountAtStart: 1.5, linkToInflation: true, taxableRatio: 90 });
+    Object.assign(st.assets.pensionSavings, {
+      enabled: true, currentBalance: 600, growthRatio: 100, dividendRatio: 0, growthReturnRate: 5, dividendReturnRate: 0, returnRate: 5, dividendRate: 0,
+      monthlyContrib: 0, contribEndAge: 0, withdrawalMode: "period", payoutYears: 20, cifMode: "auto", capAnnualLimit: false, nonTaxablePrincipalRatio: 0,
+    });
+    Object.assign(st.assets.stockPortfolio, {
+      enabled: true, currentBalance: 350, currentPrincipalRatio: 75, priceReturnRate: 4, dividendRate: 3.8, monthlyContrib: 0, contribEndAge: 0,
+      principalWithdrawalMode: "none", cifMode: "auto",
+    });
+    Object.assign(st.target, { enabled: true, netMonthly: 4.0, startAge: 60, measure: "net", basis: "real", priorityOrder: ["stockPortfolio", "pensionSavings", "irp", "dcPension", "privatePension"] });
+    st.target.spending = { ...st.target.spending, enabled: mode !== "flat", healthStartAge: 78, healthMonthly: 1.0, healthExtraGrowth: 3.0 };
+    st.events = mode === "events"
+      ? [{ label: "자녀 결혼 지원", age: 62, amount: 100, kind: "out" }, { label: "주택 수리·리모델링", age: 68, amount: 30, kind: "out" }]
+      : [];
+    return st;
+  }
+
+  const depletionAge = (sim) => {
+    const y = sim.yearlyRecords;
+    const i = y.findIndex((r, k) => k > 0 && r.balances.financialTotal < 0.05 && y[k - 1].balances.financialTotal >= 0.05);
+    return i < 0 ? null : y[i].age;
+  };
+  const won = (v) => Math.round(v * 100).toLocaleString("ko-KR") + "만원";
+
   const firstActive = (sim, key) => (sim.yearlyRecords.find((r) => r[key] > 1e-9) || {})[key] || 0;
   const npCheck = (ratio, label) => (sim) => {
     const m = firstActive(sim, "np");
@@ -169,6 +217,60 @@
       compare: "income-4,income-8",
       build: (E) => incomeOnly(E, 8, false, "가이드 사례: 월배당 3억 × 8%"),
       check: incomeCheck(2.0, "연 1,500만원 초과"),
+    },
+    {
+      id: "rule4-base",
+      title: "4% 인출률 법칙 · 3억원, 일시 지출 없음",
+      desc: "가이드 3-6: 연금자산 3억원에서 첫해 4%(월 약 100만원)를 꺼내고 이후 매년 물가만큼 늘려 인출합니다. 연 수익률 5.5%·물가 2.2%, 세금 제외 가정.",
+      guide: "learn-guide.html#s3-6",
+      compare: "rule4-base,rule4-events",
+      build: (E) => rule4(E, [], "가이드 사례: 4% 인출률 법칙"),
+      check: (sim) => {
+        const dep = depletionAge(sim);
+        return { text: dep ? `${dep}세에 금융자산 소진` : `90세 종료 시점에도 금융자산 ${won(sim.summary.finalFinancialBalanceReal)}(현재가치)이 남음`, ok: dep === null };
+      },
+    },
+    {
+      id: "rule4-events",
+      title: "4% 인출률 법칙 + 일시 지출 (결혼 지원·큰 의료비)",
+      desc: "같은 4% 인출에 63세 자녀 결혼 지원 1억원, 80세 큰 의료비 3천만원(현재가치)을 더하면 어떻게 될까요? 4% 법칙은 생활비 인출만 가정하므로 큰 일시 지출은 별도로 따져야 합니다.",
+      guide: "learn-guide.html#s3-6",
+      compare: "rule4-base,rule4-events",
+      build: (E) => rule4(E, [{ label: "자녀 결혼 지원", age: 63, amount: 100, kind: "out" }, { label: "큰 의료비(일시)", age: 80, amount: 30, kind: "out" }], "가이드 사례: 4% 인출률 + 일시 지출"),
+      check: (sim) => {
+        const dep = depletionAge(sim);
+        return { text: dep ? `${dep}세에 금융자산 소진 (일시 지출 1.3억원 반영, 기본 사례는 90세까지 유지)` : "90세까지 유지", ok: dep !== null && dep < 90 };
+      },
+    },
+    {
+      id: "plan-flat",
+      title: "은퇴 설계 · 생활비 일정 (월 400만원)",
+      desc: "가이드 3-1(고정 현금흐름 계획): 60세 은퇴, 연금저축 6억·주식 3.5억, 국민연금 65세 월 150만원으로 목표 월 400만원(세후·현재가치)을 95세까지 유지하는 기본 계획입니다.",
+      guide: "learn-guide.html#s3-1",
+      compare: "plan-flat,plan-curve,plan-events",
+      build: (E) => retirementPlan(E, "flat", "가이드 사례: 은퇴 설계 · 생활비 일정"),
+      check: (sim) => ({ text: `목표 미달 ${sim.summary.shortfallYears}년 · 종료 금융자산 ${won(sim.summary.finalFinancialBalanceReal)}(현재가치)`, ok: sim.summary.shortfallYears === 0 }),
+    },
+    {
+      id: "plan-curve",
+      title: "은퇴 설계 · 생활비 곡선 (나이 들수록 줄지만 의료·돌봄비 증가)",
+      desc: "같은 자산에서 생활비는 75세부터 85%, 85세부터 80%로 줄지만 78세부터 의료·돌봄비(월 100만원, 일반 물가보다 연 3%p 빠르게 상승)가 더해집니다. 후기 부담이 일정한 경우와 어떻게 달라지는지 보세요.",
+      guide: "learn-guide.html#s3-1",
+      compare: "plan-flat,plan-curve,plan-events",
+      build: (E) => retirementPlan(E, "curve", "가이드 사례: 은퇴 설계 · 생활비 곡선"),
+      check: (sim) => ({ text: `목표 미달 ${sim.summary.shortfallYears}년 · 종료 금융자산 ${won(sim.summary.finalFinancialBalanceReal)}(현재가치)`, ok: sim.summary.shortfallYears === 0 }),
+    },
+    {
+      id: "plan-events",
+      title: "은퇴 설계 · 생활비 곡선 + 일시 지출 (결혼 지원·주택 수리)",
+      desc: "곡선 사례에 62세 자녀 결혼 지원 1억원, 68세 주택 수리 3천만원(현재가치)을 더합니다. 일시 지출이 후기 자금을 어떻게 갉아먹는지 확인하고 지출 시기·금액을 바꿔 보세요.",
+      guide: "learn-guide.html#s3-1",
+      compare: "plan-flat,plan-curve,plan-events",
+      build: (E) => retirementPlan(E, "events", "가이드 사례: 은퇴 설계 · 곡선 + 일시 지출"),
+      check: (sim) => {
+        const dep = depletionAge(sim);
+        return { text: `목표 미달 ${sim.summary.shortfallYears}년${sim.summary.firstShortfallAge ? ` (${sim.summary.firstShortfallAge}세부터)` : ""} · ${dep ? dep + "세에 금융자산 소진" : "금융자산 유지"}`, ok: sim.summary.shortfallYears > 0 };
+      },
     },
   ];
 
