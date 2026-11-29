@@ -157,6 +157,30 @@
   const nhisText = (sim) =>
     `월평균 건강보험료 ${won(avgRec(sim, "nhis"))} · 세금 ${won(avgRec(sim, "tax"))} · 세후 실수령 ${won(avgRec(sim, "netCif"))}`;
 
+  /** 인출 전략 사례 (가이드 3-3). 모두 60세부터 3억원을 수익률 0%로 나눠 받는 단순 상황(다른 소득·건보료 제외)으로 세금 차이만 비교합니다.
+   *  kind "ps": 연금저축 — years(수령 기간), nontax(세액공제 안 받은 원금 비중 %)
+   *  kind "dc": 퇴직연금 — years, 이연퇴직소득 100%·퇴직소득세 실효세율 10% 가정 (연금 수령 연차 10년 이하 30%, 11년차부터 40% 감면) */
+  function withdrawalCase(E, kind, years, nontax, title) {
+    const st = E.createDefaultState();
+    st.meta.title = title;
+    st.meta.currentAge = 60; st.meta.endAge = 90; st.meta.inflationRate = 0; st.meta.valueMode = "nominal";
+    st.target.enabled = false; st.target.startAge = 60;
+    Object.keys(st.assets).forEach((k) => { st.assets[k].enabled = false; });
+    const flat = { growthRatio: 0, dividendRatio: 0, growthReturnRate: 0, dividendReturnRate: 0, returnRate: 0, dividendRate: 0, monthlyContrib: 0, contribEndAge: 0, withdrawalMode: "period", payoutYears: years, startAge: 60 };
+    if (kind === "ps") {
+      Object.assign(st.assets.pensionSavings, flat, { enabled: true, currentBalance: 300, nonTaxablePrincipalRatio: nontax, capAnnualLimit: false });
+      st.assets.irp.capAnnualLimit = false;
+    } else {
+      Object.assign(st.assets.dcPension, flat, { enabled: true, currentBalance: 300, severancePrincipalRatio: 100, effectiveSeveranceTaxRate: 10 });
+    }
+    return st;
+  }
+  const sumRec = (sim, key) => sim.yearlyRecords.reduce((a, r) => a + r[key] * 12, 0);
+  const taxLine = (sim) => {
+    const tax = sumRec(sim, "tax"), gross = sumRec(sim, "grossCif");
+    return `총 세금 ${won(tax)} (수령액 대비 ${(gross > 0 ? (tax / gross) * 100 : 0).toFixed(1)}%)`;
+  };
+
   const firstActive = (sim, key) => (sim.yearlyRecords.find((r) => r[key] > 1e-9) || {})[key] || 0;
   const npCheck = (ratio, label) => (sim) => {
     const m = firstActive(sim, "np");
@@ -337,6 +361,63 @@
       compare: "nhis-div-below,nhis-div-over",
       build: (E) => nhisCase(E, "over", "가이드 사례: 건보료 · 배당 1,050만원"),
       check: (sim) => ({ text: nhisText(sim), ok: avgRec(sim, "nhis") > 0.06 }),
+    },
+    {
+      id: "wd-split",
+      title: "인출 전략 · 연금저축 3억을 20년 분할 (연 1,500만원, 저율 구간)",
+      desc: "가이드 3-3: 세액공제 받은 원금은 연 1,500만원 한도 안에서 받으면 연금소득세 3.3~5.5%만 냅니다. 3억원을 20년에 나눠 매년 1,500만원씩 받는 경우(다른 소득·건보료 제외).",
+      guide: "learn-guide.html#s3-3",
+      compare: "wd-split,wd-lump,wd-nontax",
+      build: (E) => withdrawalCase(E, "ps", 20, 0, "가이드 사례: 연금저축 20년 분할"),
+      check: (sim) => ({ text: `${taxLine(sim)} · ${sim.yearlyRecords[0].chosenTaxRule}`, ok: sim.yearlyRecords.slice(0, 20).every((r) => r.chosenTaxRule.indexOf("저율") !== -1) }),
+    },
+    {
+      id: "wd-lump",
+      title: "인출 전략 · 연금저축 3억을 10년 분할 (연 3,000만원, 한도 초과)",
+      desc: "가이드 3-3: 같은 3억원을 10년에 몰아 받으면 매년 3,000만원이 1,500만원 한도를 넘어 종합과세(또는 16.5% 분리과세)를 택해야 합니다. 다른 소득이 없는 단순 조건에서도 세금이 늘고, 다른 소득이 있으면 차이가 더 커집니다.",
+      guide: "learn-guide.html#s3-3",
+      compare: "wd-split,wd-lump,wd-nontax",
+      build: (E) => withdrawalCase(E, "ps", 10, 0, "가이드 사례: 연금저축 10년 분할(한도 초과)"),
+      check: (sim) => ({ text: `${taxLine(sim)} · ${sim.yearlyRecords[0].chosenTaxRule}`, ok: sim.yearlyRecords[0].chosenTaxRule.indexOf("저율") === -1 && sumRec(sim, "tax") > 15 }),
+    },
+    {
+      id: "wd-nontax",
+      title: "인출 전략 · 같은 연 3,000만원이지만 세액공제 안 받은 원금 50%",
+      desc: "가이드 3-3: 세액공제를 받지 않고 낸 원금은 세금 없이 꺼낼 수 있고 과세 대상(연 1,500만원)에도 합산되지 않습니다. 같은 연 3,000만원을 받아도 절반이 비과세 원금이면 저율 구간에 머물러 세금이 절반 수준으로 줄어듭니다.",
+      guide: "learn-guide.html#s3-3",
+      compare: "wd-split,wd-lump,wd-nontax",
+      build: (E) => withdrawalCase(E, "ps", 10, 50, "가이드 사례: 비과세 원금 50% 활용"),
+      check: (sim) => ({ text: `${taxLine(sim)} · ${sim.yearlyRecords[0].chosenTaxRule}`, ok: sim.yearlyRecords[0].chosenTaxRule.indexOf("저율") !== -1 && sumRec(sim, "tax") < 9 }),
+    },
+    {
+      id: "wd-irp-long",
+      title: "인출 전략 · 퇴직연금 3억을 20년 분할 (연차 11년 이상 감면 확대)",
+      desc: "가이드 3-3: 퇴직연금을 1년에 한 번이라도 꾸준히 수령해 연차를 쌓으면 11년차부터 퇴직소득세 감면이 30%에서 40%로 커집니다(이연퇴직소득 100%, 실효세율 10% 가정). 매년 1,500만원씩 20년.",
+      guide: "learn-guide.html#s3-3",
+      compare: "wd-irp-long,wd-irp-mid,wd-irp-short",
+      build: (E) => withdrawalCase(E, "dc", 20, 0, "가이드 사례: 퇴직연금 20년 분할"),
+      check: (sim) => {
+        const y = sim.yearlyRecords, t = (i) => y[i].tax * 12;
+        return { text: `${taxLine(sim)} · 1~10년차 연 ${won(t(0))} → 11년차부터 연 ${won(t(10))}`, ok: t(10) < t(9) - 0.05 };
+      },
+    },
+    {
+      id: "wd-irp-mid",
+      title: "인출 전략 · 퇴직연금 3억을 10년 분할 (연 3,000만원)",
+      desc: "가이드 3-3: 10년에 나눠 받으면 모두 10년차 이내(감면 30%)라 11년차 이후 확대되는 감면을 받지 못합니다. 매년 3,000만원씩 10년.",
+      guide: "learn-guide.html#s3-3",
+      compare: "wd-irp-long,wd-irp-mid,wd-irp-short",
+      build: (E) => withdrawalCase(E, "dc", 10, 0, "가이드 사례: 퇴직연금 10년 분할"),
+      check: (sim) => ({ text: `${taxLine(sim)} · 매년 연 ${won(sim.yearlyRecords[0].tax * 12)}`, ok: Math.abs(sim.yearlyRecords[0].tax * 12 - 2.1) < 0.01 }),
+    },
+    {
+      id: "wd-irp-short",
+      title: "인출 전략 · 퇴직연금 3억을 5년에 몰아서 (연 6,000만원, 한도 초과)",
+      desc: "가이드 3-3: 짧은 기간에 많이 받으면 연금수령한도를 넘는 금액은 연금 수령이 아닌 일반 퇴직소득세가 적용되어 세금이 가장 많아집니다. 매년 6,000만원씩 5년.",
+      guide: "learn-guide.html#s3-3",
+      compare: "wd-irp-long,wd-irp-mid,wd-irp-short",
+      build: (E) => withdrawalCase(E, "dc", 5, 0, "가이드 사례: 퇴직연금 5년 몰아 받기"),
+      check: (sim) => ({ text: taxLine(sim), ok: sumRec(sim, "tax") / sumRec(sim, "grossCif") > 0.08 }),
     },
   ];
 
