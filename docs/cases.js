@@ -488,7 +488,7 @@
   const GROUPS = [
     { topic: "retire51", key: "retire51-base,retire51-work", title: "51세 정년퇴직 — 무소득 vs 52~56세 재취업", guideLabel: "내 상황 점검",
       desc: "퇴직금 3억·연금저축 1억·일반 투자 3억, 목표 월 300만원 가정에서 재취업 5년이 자산 수명을 얼마나 늘리는지 비교합니다.",
-      insight: "무소득은 73세부터 목표 미달 → 재취업 5년이면 82세부터", links: [{ text: "🌉 소득 공백 브리지 플래너", href: "bridge.html" }], short: { "retire51-base": "무소득", "retire51-work": "재취업 5년" } },
+      insight: "무소득은 73세부터 목표 미달 → 재취업 5년이면 82세부터", links: [{ text: "🌉 소득 공백 브리지 플래너", href: "bridge.html" }, { text: "🏦 퇴직금 IRP 이전", href: "severance.html" }], short: { "retire51-base": "무소득", "retire51-work": "재취업 5년" } },
     { topic: "timing", key: "pension-55,pension-65", title: "연금저축 2억원 — 55세 vs 65세부터 수령", guideLabel: "가이드 3-4",
       desc: "2억원을 매년 1,000만원씩 20년간 받을 때, 늦게 시작할수록 낮은 세율 구간을 더 많이 씁니다.",
       insight: "총 세금 1,045만원(55세 시작) → 880만원(65세 시작)", short: { "pension-55": "55세 시작", "pension-65": "65세 시작" } },
