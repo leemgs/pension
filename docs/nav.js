@@ -13,6 +13,7 @@
     { href: "financial-income.html", label: "💰 금융소득 관리" },
     { href: "bridge.html", label: "🌉 소득 공백 브리지" },
     { href: "severance.html", label: "🏦 퇴직금 IRP 이전" },
+    { href: "nhis.html", label: "🩺 퇴직 후 건강보험" },
     { href: "links.html", label: "🔗 참고 링크" },
   ];
   var cur = (location.pathname.split("/").pop() || "index.html").toLowerCase();

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <script src="assets/site.js"></script>
+  <title>퇴직 후 건강보험 | 노후 현금흐름(CIF) 시뮬레이터</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="learn.css" />
+  <style>
+    .fi-wrap { display: grid; grid-template-columns: 340px 1fr; gap: 18px; align-items: start; margin-top: 14px; }
+    .fi-wrap > * { min-width: 0; }
+    .fi-form, .fi-result { background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 14px; padding: 16px; }
+    .fi-form label { display: block; font-size: 12.5px; color: var(--text-secondary); margin: 12px 0 4px; }
+    .fi-form label:first-child { margin-top: 0; }
+    .fi-form input, .fi-form select { width: 100%; box-sizing: border-box; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 15px; }
+    .fi-help { font-size: 11.5px; color: var(--text-muted); margin-top: 3px; }
+    .fi-big { font-size: 36px; font-weight: 800; line-height: 1.1; }
+    .fi-big.pos { color: var(--accent-emerald); } .fi-big.warn { color: var(--accent-amber); } .fi-big.neg { color: var(--accent-rose); }
+    .fi-sub { font-size: 13px; color: var(--text-secondary); margin-top: 4px; line-height: 1.55; }
+    .fi-barwrap { position: relative; height: 14px; background: var(--bg-input); border-radius: 999px; overflow: hidden; margin-top: 12px; }
+    .fi-bar { height: 100%; background: linear-gradient(90deg, #38bdf8, #10b981); width: 0; transition: width .2s; }
+    .fi-bar.warn { background: linear-gradient(90deg, #f59e0b, #fbbf24); } .fi-bar.neg { background: linear-gradient(90deg, #f43f5e, #fb7185); }
+    .fi-taxline { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-color); }
+    .fi-tax { font-size: 26px; font-weight: 800; }
+    .fi-result td:nth-child(n+2), .fi-result th:nth-child(n+2) { text-align: right; }
+    .fi-cur td { background: rgba(56,189,248,.14); font-weight: 700; }
+    .fi-note { padding: 8px 12px; border-radius: 8px; margin-top: 8px; font-size: 13px; line-height: 1.55; border-left: 4px solid var(--accent-blue); background: rgba(56,189,248,.08); }
+    .fi-note.fi-warn { border-color: var(--accent-amber); background: rgba(245,158,11,.1); }
+    .fi-load { margin-top: 14px; padding: 10px 12px; border: 1px dashed var(--border-color); border-radius: 10px; }
+    .fi-load[hidden] { display: none; }
+    .fi-load button { margin-top: 8px; width: 100%; padding: 9px; border-radius: 8px; border: 0; background: var(--accent-blue); color: #07131f; font-weight: 700; cursor: pointer; }
+    @media (max-width: 800px) { .fi-wrap { grid-template-columns: minmax(0, 1fr); } .fi-big { font-size: 28px; } }
+    .br-short td { background: rgba(244,63,94,.14); }
+    .br-phase-gap { color: var(--accent-amber); } .br-phase-account { color: var(--accent-blue); } .br-phase-np { color: var(--accent-emerald); }
+    .fi-result td:nth-child(2), .fi-result th:nth-child(2) { text-align: left; }
+  </style>
+</head>
+<body>
+  <nav id="siteNav"></nav>
+  <main class="doc-page learn">
+    <h1>🩺 퇴직 후 건강보험 — 임의계속가입 vs 지역가입자</h1>
+    <p class="lead">퇴직하면 직장 건강보험이 끝나고 지역가입자로 바뀌어 보험료가 갑자기 늘 수 있습니다. 퇴직 후 36개월 동안 직장에서 내던 수준으로 낼 수 있는 <strong>임의계속가입</strong>과 <strong>지역가입자</strong>의 월 보험료를 비교하고, 36개월 뒤 보험료와 피부양자 가능성도 점검합니다. 금액 단위는 만원입니다.</p>
+
+    <div class="fi-wrap">
+      <form class="fi-form" id="nhForm" onsubmit="return false" autocomplete="off">
+        <label for="nh_retireMonth">퇴직 월 (1~12)</label>
+        <input id="nh_retireMonth" type="number" inputmode="decimal" min="0" step="1" value="3" />
+        <div class="fi-help">올해 몇 월에 퇴직했는지(또는 할 예정인지)입니다. 지역보험료의 소득은 전년도 소득을 11월에 갱신해 반영해서 퇴직 월에 따라 첫 몇 달의 보험료가 달라집니다.</div>
+        <label for="nh_monthlySalary">퇴직 전 12개월 평균 월 보수 (만원)</label>
+        <input id="nh_monthlySalary" type="number" inputmode="decimal" min="0" step="10" value="500" />
+        <div class="fi-help">임의계속 보험료의 기준입니다(보수월액). 세전 월급 기준으로 넣으세요.</div>
+        <label for="nh_houseMarket">거주 주택 시세 (만원)</label>
+        <input id="nh_houseMarket" type="number" inputmode="decimal" min="0" step="1000" value="85000" />
+        <div class="fi-help">자가가 아니면 0을 넣고 아래 보증금을 입력하세요.</div>
+        <label for="nh_officialRatio">시세 대비 공시가격 비율 (%)</label>
+        <input id="nh_officialRatio" type="number" inputmode="decimal" min="0" step="1" value="69" />
+        <label for="nh_deposit">전월세 보증금 (만원)</label>
+        <input id="nh_deposit" type="number" inputmode="decimal" min="0" step="1000" value="0" />
+        <div class="fi-help">재산 점수에는 보증금의 30%가 반영됩니다.</div>
+        <label for="nh_fin">금융소득 (이자·배당, 만원/년)</label>
+        <input id="nh_fin" type="number" inputmode="decimal" min="0" step="100" value="0" />
+        <div class="fi-help">연 1,000만원을 넘으면 전액이 지역보험료 소득에 반영됩니다.</div>
+        <label for="nh_pension">공적연금 소득 (만원/년)</label>
+        <input id="nh_pension" type="number" inputmode="decimal" min="0" step="100" value="0" />
+        <div class="fi-help">국민연금 등. 지역보험료에는 50%가 반영됩니다. 65세 전이면 보통 0입니다.</div>
+        <label for="nh_business">사업·임대 소득 (만원/년)</label>
+        <input id="nh_business" type="number" inputmode="decimal" min="0" step="100" value="0" />
+        <div class="fi-help">100% 반영됩니다. 사업소득이 있으면 피부양자가 될 수 없습니다.</div>
+        <label for="nh_afterWork">퇴직 후 재취업·근로 소득 (만원/년)</label>
+        <input id="nh_afterWork" type="number" inputmode="decimal" min="0" step="100" value="0" />
+        <div class="fi-help">퇴직 다음 해부터 반영됩니다(50%).</div>
+      </form>
+
+      <section class="fi-result" aria-live="polite">
+        <div class="fi-big pos" id="nhBig">-</div>
+        <div class="fi-sub" id="nhBigSub"></div>
+        <div id="nhNotes"></div>
+
+        <h3>연차별 보험료 합계 (만원, 장기요양 포함)</h3>
+        <div class="tbl-wrap"><table><thead><tr><th>구간</th><th>지역가입자</th><th>임의계속(본인 50%)</th><th>임의계속(본인 100%)</th></tr></thead><tbody id="nhYears"></tbody></table></div>
+
+        <h3>월별 비교 (만원/월)</h3>
+        <div class="tbl-wrap"><table><thead><tr><th>퇴직 후</th><th>지역가입자</th><th>임의계속 50%</th><th>임의계속 100%</th><th>더 낮은 쪽 (50% 기준)</th></tr></thead><tbody id="nhRows"></tbody></table></div>
+
+        <h3>피부양자 가능성 (자녀·배우자의 직장 건강보험에 올라가기)</h3>
+        <div id="nhDep"></div>
+      </section>
+    </div>
+
+    <h2>계산 기준</h2>
+    <ul>
+      <li><strong>임의계속가입:</strong> 퇴직 전 18개월 중 직장가입자 기간이 통산 1년 이상이어야 하고, 퇴직 후 처음 받은 지역보험료 고지서 납부기한에서 2개월이 지나기 전에 신청해야 합니다. 적용 기간은 퇴직일 다음 날부터 36개월이며, 보험료는 퇴직 전 12개월 평균 보수월액을 기준으로 합니다.</li>
+      <li><strong>본인 부담 비율:</strong> 공단 안내문은 "퇴직 전 직장에서 부담하던 수준"이라고만 설명하고 본인 부담 비율(50% 또는 100%)을 밝히지 않아, 두 가정을 모두 계산했습니다. 신청 전에 공단(1577-1000)에 정확한 금액을 확인하세요.</li>
+      <li><strong>지역가입자:</strong> 소득(근로·연금 50%, 사업·임대 100%, 금융소득은 연 1,000만원 초과 시 전액)에 건강보험료율({2026년 7.19%}), 재산 점수(주택 공시가격×60%, 전월세 보증금×30%, 기본공제 1억원)와 점수당 금액을 적용하고 장기요양보험료(건보료의 13.14%)를 더합니다. 소득은 전년도 소득을 11월에 갱신하는 것으로 단순화했습니다.</li>
+      <li>월 보험료 하한은 20,160원, 임의계속 보험료 상한은 직장 보수월액보험료 상한(월 918만원)을 적용했습니다.</li>
+      <li><strong>피부양자:</strong> 소득(근로·연금·금융·기타 합계) 연 2,000만원 이하이고 사업소득이 없으며 재산 과세표준이 5.4억원 이하(5.4억~9억원이면 소득 연 1,000만원 이하)여야 합니다. 친족 관계와 부양 요건은 확인하지 않습니다.</li>
+    </ul>
+    <div class="callout warn"><strong>반영하지 않은 것</strong><p>소득·재산 정정과 소급 적용, 지역보험료와 임의계속 보험료가 따로 고지되는 경우, 퇴직 후 소득 변화의 세부 시점, 건강보험료율과 점수당 금액의 연도별 변경은 단순화했거나 반영하지 않았습니다. 임의계속가입 후 소득월액보험료가 부과되면 90일 안에 탈퇴 신고로 소급 상실이 가능한 경우가 있습니다. 실제 보험료는 공단 모의계산과 고지서로 확인하세요.</p></div>
+
+    <p class="pager"><a href="severance.html">← 퇴직금 IRP 이전</a><a href="index.html">시뮬레이터 →</a></p>
+  </main>
+  <footer class="disclaimer">
+    ⚠️ 결과는 입력 가정에 따른 참고용 추정치이며 세무·재무·법률 자문이 아닙니다. 중요한 결정 전에는 공식 자료와 전문가를 통해 확인하세요.
+  </footer>
+  <script src="taxrates.js"></script>
+  <script src="engine.js"></script>
+  <script src="nhis.js"></script>
+  <script src="nav.js"></script>
+</body>
+</html>
