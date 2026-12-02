@@ -18,6 +18,7 @@
 │   ├── events.test.js           # 생애 이벤트(일시 수입·지출) 검증
 │   ├── spending.test.js         # 생활비 곡선(지출 모델) 검증
 │   ├── wizard.test.js           # 시작 마법사 검증
+│   ├── basic.test.js            # 기초연금 모의판정 검증
 │   ├── debt.test.js             # 대출 계산·반복 이벤트 검증
 │   ├── workphases.test.js       # 재취업 근로 구간(단계·쉼·겹침) 검증
 │   ├── rules.test.js            # 법령·제도 기준 표와 코드 값 일치 검증
@@ -51,6 +52,7 @@
     ├── assumptions.html         # 가정·세법 기준
     ├── links.html               # 참고 링크 (공식 사이트 모음)
     ├── financial-income.html    # 금융소득 2,000만원 기준선 관리
+    ├── basic-pension.html · basic.js  # 기초연금 모의판정(소득인정액·선정기준액)
     ├── debt.js                  # 대출 상환 계산(원리금균등·원금균등)
     ├── rules.html · rules.js    # 법령·제도 기준 표(값·기준 시점·근거·확인 상태·변동성)
     ├── nhis.js                  # 퇴직 후 건강보험(임의계속 vs 지역가입자·피부양자) 계산·화면

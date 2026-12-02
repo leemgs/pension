@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <script src="assets/site.js"></script>
+  <title>기초연금 모의판정 | 노후 현금흐름(CIF) 시뮬레이터</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="learn.css" />
+  <style>
+    .fi-wrap { display: grid; grid-template-columns: 340px 1fr; gap: 18px; align-items: start; margin-top: 14px; }
+    .fi-wrap > * { min-width: 0; }
+    .fi-form, .fi-result { background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 14px; padding: 16px; }
+    .fi-form label { display: block; font-size: 12.5px; color: var(--text-secondary); margin: 12px 0 4px; }
+    .fi-form label:first-child { margin-top: 0; }
+    .fi-form input, .fi-form select { width: 100%; box-sizing: border-box; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 15px; }
+    .fi-help { font-size: 11.5px; color: var(--text-muted); margin-top: 3px; }
+    .fi-big { font-size: 36px; font-weight: 800; line-height: 1.1; }
+    .fi-big.pos { color: var(--accent-emerald); } .fi-big.warn { color: var(--accent-amber); } .fi-big.neg { color: var(--accent-rose); }
+    .fi-sub { font-size: 13px; color: var(--text-secondary); margin-top: 4px; line-height: 1.55; }
+    .fi-barwrap { position: relative; height: 14px; background: var(--bg-input); border-radius: 999px; overflow: hidden; margin-top: 12px; }
+    .fi-bar { height: 100%; background: linear-gradient(90deg, #38bdf8, #10b981); width: 0; transition: width .2s; }
+    .fi-bar.warn { background: linear-gradient(90deg, #f59e0b, #fbbf24); } .fi-bar.neg { background: linear-gradient(90deg, #f43f5e, #fb7185); }
+    .fi-taxline { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-color); }
+    .fi-tax { font-size: 26px; font-weight: 800; }
+    .fi-result td:nth-child(n+2), .fi-result th:nth-child(n+2) { text-align: right; }
+    .fi-cur td { background: rgba(56,189,248,.14); font-weight: 700; }
+    .fi-note { padding: 8px 12px; border-radius: 8px; margin-top: 8px; font-size: 13px; line-height: 1.55; border-left: 4px solid var(--accent-blue); background: rgba(56,189,248,.08); }
+    .fi-note.fi-warn { border-color: var(--accent-amber); background: rgba(245,158,11,.1); }
+    .fi-load { margin-top: 14px; padding: 10px 12px; border: 1px dashed var(--border-color); border-radius: 10px; }
+    .fi-load[hidden] { display: none; }
+    .fi-load button { margin-top: 8px; width: 100%; padding: 9px; border-radius: 8px; border: 0; background: var(--accent-blue); color: #07131f; font-weight: 700; cursor: pointer; }
+    @media (max-width: 800px) { .fi-wrap { grid-template-columns: minmax(0, 1fr); } .fi-big { font-size: 28px; } }
+    .br-short td { background: rgba(244,63,94,.14); }
+    .br-phase-gap { color: var(--accent-amber); } .br-phase-account { color: var(--accent-blue); } .br-phase-np { color: var(--accent-emerald); }
+    .fi-result td:nth-child(2), .fi-result th:nth-child(2) { text-align: left; }
+    .bp-sel { width: 100%; box-sizing: border-box; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 15px; }
+    .bp-check { display: flex !important; gap: 8px; align-items: center; margin-top: 12px; }
+    .bp-check input { width: auto !important; }
+    .bp-check[hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <nav id="siteNav"></nav>
+  <main class="doc-page learn">
+    <h1>🧓 기초연금 모의판정</h1>
+    <p class="lead">65세부터 받을 수 있는 기초연금은 소득과 재산을 환산한 <strong>소득인정액</strong>이 선정기준액 이하일 때 지급됩니다. 연금·금융소득·주택 가치가 수급 여부에 어떤 영향을 주는지 미리 확인합니다. 금액은 만원, 월 기준입니다.</p>
+
+    <div class="fi-wrap">
+      <form class="fi-form" id="bpForm" onsubmit="return false" autocomplete="off">
+        <label for="bp_household">가구 유형</label>
+        <select id="bp_household" class="bp-sel">
+          <option value="single">단독가구</option>
+          <option value="couple">부부가구</option>
+        </select>
+        <div class="fi-help">부부가구는 부부의 소득·재산을 합쳐서 넣으세요.</div>
+        <label class="bp-check" id="bpBothWrap" hidden><input id="bp_bothReceive" type="checkbox" checked /> 부부가 모두 기초연금을 받는다(각각 20% 감액)</label>
+        <label for="bp_region">거주 지역</label>
+        <select id="bp_region" class="bp-sel">
+          <option value="metro">대도시 (서울·광역시·세종 등)</option>
+          <option value="city">중소도시</option>
+          <option value="rural">농어촌</option>
+        </select>
+        <label for="bp_baseAsset">기본재산액 직접 입력 (만원, 선택)</label>
+        <input id="bp_baseAsset" type="number" inputmode="decimal" min="0" step="10" value="" />
+        <div class="fi-help">지역별 기본재산액은 매년 고시됩니다. 기본 값(대도시 1억 3,500만원·중소도시 8,500만원·농어촌 7,250만원)은 2025년 기준이라 2026년 값 확인이 필요합니다.</div>
+        <label for="bp_earnedMonthly">월 근로소득 (만원)</label>
+        <input id="bp_earnedMonthly" type="number" inputmode="decimal" min="0" step="10" value="0" />
+        <div class="fi-help">세전 월 근로·사업소득. 116만원 공제 후 70%가 반영됩니다.</div>
+        <label for="bp_npMonthly">월 국민연금 수령액 (만원)</label>
+        <input id="bp_npMonthly" type="number" inputmode="decimal" min="0" step="10" value="130" />
+        <div class="fi-help">국민연금공단 예상 연금액. 소득에 전액 포함되고 연계감액 판단에 쓰입니다.</div>
+        <label for="bp_otherMonthly">월 기타 소득 (만원)</label>
+        <input id="bp_otherMonthly" type="number" inputmode="decimal" min="0" step="10" value="0" />
+        <div class="fi-help">사적연금·이자·배당·임대 등 월 환산액</div>
+        <label for="bp_realEstate">일반재산 (만원)</label>
+        <input id="bp_realEstate" type="number" inputmode="decimal" min="0" step="10" value="20000" />
+        <div class="fi-help">주택 등 부동산은 공시가격(시가표준액) 기준으로 넣으세요. 임차보증금도 재산입니다.</div>
+        <label for="bp_financial">금융재산 (만원)</label>
+        <input id="bp_financial" type="number" inputmode="decimal" min="0" step="10" value="5000" />
+        <div class="fi-help">예금·주식·펀드·보험 해약환급금 등. 2,000만원 공제를 적용합니다.</div>
+        <label for="bp_debt">부채 (만원)</label>
+        <input id="bp_debt" type="number" inputmode="decimal" min="0" step="10" value="0" />
+        <div class="fi-help">금융기관 대출 등 증빙되는 부채</div>
+        <label for="bp_convRatePct">재산의 월 소득환산율 연 (%)</label>
+        <input id="bp_convRatePct" type="number" inputmode="decimal" min="0" step="10" value="4" />
+        <div class="fi-help">기본 연 4%. 제도 값이 달라졌다면 바꾸세요.</div>
+      </form>
+
+      <section class="fi-result" aria-live="polite">
+        <div class="fi-big pos" id="bpBig">-</div>
+        <div class="fi-sub" id="bpBigSub"></div>
+        <div id="bpNotes"></div>
+      </section>
+    </div>
+
+    <h2>계산 기준 (2026년)</h2>
+    <ul>
+      <li><strong>선정기준액:</strong> 단독가구 월 247만원, 부부가구 월 395.2만원(소득인정액이 이 금액 이하이면 수급). <strong>기준연금액(최대):</strong> 월 349,700원.</li>
+      <li><strong>소득인정액</strong> = 소득평가액 + 재산의 소득환산액. 근로소득은 116만원을 공제한 뒤 30%를 추가로 공제하고, 연금·이자·배당 등 기타 소득은 전액 반영합니다.</li>
+      <li><strong>재산의 소득환산액</strong> = (일반재산 − 지역별 기본재산액 + 금융재산 − 금융재산 공제 2,000만원 − 부채) × 연 4% ÷ 12. 기본재산액과 환산율은 입력값으로 바꿀 수 있습니다.</li>
+      <li><strong>부부감액:</strong> 부부가 모두 받으면 각각 20% 감액합니다.</li>
+      <li><strong>국민연금 연계감액:</strong> 국민연금 월 수급액이 기준연금액의 150%(약 52.5만원)를 넘으면 기초연금이 감액될 수 있어 "감액 가능"으로 표시하고, 최소 기준연금액의 50%가 지급되는 것으로 범위를 보여줍니다.</li>
+    </ul>
+    <div class="callout warn"><strong>확인이 필요한 부분</strong><p>선정기준액·기준연금액·근로소득 공제는 보건복지부 보도와 고시를 검색해 확인했지만 공식 고시 원문으로는 대조하지 못했습니다. 지역별 기본재산액, 금융재산 공제, 재산 소득환산율, 연계감액의 정확한 계산식은 확인하지 못해 입력값 또는 단순화로 처리했습니다. 고급 자동차·회원권 등 별도 항목은 반영하지 않습니다. 정확한 판정은 복지로(bokjiro.go.kr)나 국민연금공단의 모의계산으로 하세요. 이 도구는 시뮬레이터 계산에 기초연금을 자동 반영하지 않습니다.</p></div>
+
+    <p class="pager"><a href="nhis.html">← 퇴직 후 건강보험</a><a href="index.html">시뮬레이터 →</a></p>
+  </main>
+  <footer class="disclaimer">
+    ⚠️ 결과는 입력 가정에 따른 참고용 추정치이며 세무·재무·법률 자문이 아닙니다. 중요한 결정 전에는 공식 자료와 전문가를 통해 확인하세요.
+  </footer>
+  <script src="basic.js"></script>
+  <script src="nav.js"></script>
+</body>
+</html>
