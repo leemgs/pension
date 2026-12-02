@@ -10,24 +10,23 @@ for (const f of ["taxrates", "engine", "cases"]) vm.runInContext(fs.readFileSync
 const E = sb.SimulatorEngine;
 const run = (id) => E.runSimulation(sb.SimulatorCases.get(id).build(E));
 
-test("51세 퇴직: 55세 전에는 연금계좌에서 인출하지 않는다", () => {
-  const sim = run("retire51-base");
-  assert.strictEqual(sim.yearlyRecords[0].age, 51);
-  for (const r of sim.yearlyRecords.filter((x) => x.age < 55)) {
-    assert.ok(r.irp === 0 && r.ps === 0 && r.dc === 0, r.age + "세에 연금계좌 인출");
-  }
-  assert.ok(sim.yearlyRecords.some((r) => r.age >= 55 && (r.irp > 0 || r.ps > 0)));
+test("55세 퇴직: 55세에 시작하고, 국민연금 시작(65세) 전에 일반 투자자산이 먼저 소진되며 연금계좌는 남는다", () => {
+  const sim = run("retire55-base");
+  assert.strictEqual(sim.yearlyRecords[0].age, 55);
+  const r65 = sim.yearlyRecords.find((x) => x.age === 65);
+  assert.ok(r65.balances.stock < 0.5, "65세 시점 일반 투자자산이 남아 있음");
+  assert.ok(r65.balances.irp + r65.balances.ps + r65.balances.dc > 0, "65세 시점 연금계좌 잔액이 없음");
 });
 
-test("51세 퇴직: 재취업 소득이 있으면 금융자산 소진이 늦어진다", () => {
-  const a = run("retire51-base"), b = run("retire51-work");
+test("55세 퇴직: 56~60세 재취업 소득이 있으면 금융자산 소진이 늦어진다", () => {
+  const a = run("retire55-base"), b = run("retire55-work");
   assert.ok(b.summary.shortfallYears < a.summary.shortfallYears);
   assert.ok(b.summary.firstShortfallAge > a.summary.firstShortfallAge);
 });
 
-test("51세 퇴직 사례가 주제 묶음에 있고 비교 링크가 맞다", () => {
-  const t = sb.SimulatorCases.groups().find((x) => x.topic.id === "retire51");
-  assert.strictEqual(t.groups[0].compare, "retire51-base,retire51-work");
+test("55세 퇴직 사례가 주제 묶음에 있고 비교 링크가 맞다", () => {
+  const t = sb.SimulatorCases.groups().find((x) => x.topic.id === "retire55");
+  assert.strictEqual(t.groups[0].compare, "retire55-base,retire55-work");
 });
 
 test("모든 사례: 화면이 다시 계산하는 수익률(성장/배당 가중평균)과 사례의 수익률이 같다", () => {
