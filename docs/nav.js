@@ -8,6 +8,7 @@
     { href: "guide.html", label: "📖 사용 가이드" },
     { href: "manual.html", label: "📘 사용자 매뉴얼" },
     { href: "assumptions.html", label: "📐 가정·세법 기준" },
+    { href: "rules.html", label: "🧾 법령·제도 기준" },
     { href: "learn.html", label: "📚 연금·투자 가이드" },
     { href: "tax-credit.html", label: "🧮 세액공제 계산기" },
     { href: "financial-income.html", label: "💰 금융소득 관리" },
