@@ -8,7 +8,6 @@
     { href: "guide.html", label: "📖 사용 가이드" },
     { href: "manual.html", label: "📘 사용자 매뉴얼" },
     { href: "assumptions.html", label: "📐 가정·세법 기준" },
-    { href: "life-design.html", label: "🧭 55세 생애설계" },
     { href: "learn.html", label: "📚 연금·투자 가이드" },
     { href: "tax-credit.html", label: "🧮 세액공제 계산기" },
     { href: "financial-income.html", label: "💰 금융소득 관리" },
@@ -19,7 +18,6 @@
   ];
   var cur = (location.pathname.split("/").pop() || "index.html").toLowerCase();
   if (cur.indexOf("learn") === 0) cur = "learn.html"; // learn-*.html 하위 페이지도 같은 메뉴로 강조
-  if (cur.indexOf("life-") === 0) cur = "life-design.html"; // life-*.html 영역 페이지도 같은 메뉴로 강조
   var el = document.getElementById("siteNav");
   if (!el) return;
   el.className = "site-nav";
