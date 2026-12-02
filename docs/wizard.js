@@ -3,7 +3,7 @@
 (function (global) {
   "use strict";
 
-  var KEY_STATE = "fi_cif_wizard_state_v1";     // index.html?wizard=1 이 읽어 가는 임시 상태
+  var KEY_STATE = "fi_cif_wizard_state_v1";     // simulator.html?wizard=1 이 읽어 가는 임시 상태
   var KEY_ANSWERS = "fi_cif_wizard_answers_v1"; // 마지막 답변(다음에 미리 채움)
 
   var DEFAULTS = {
@@ -198,7 +198,7 @@
       localStorage.setItem(KEY_ANSWERS, JSON.stringify(a));
       localStorage.setItem(KEY_STATE, JSON.stringify(buildStateFromAnswers(E, a)));
     } catch (_) { $("wzMsg").textContent = "이 브라우저에서는 결과를 전달할 수 없습니다(저장소 사용 불가)."; return; }
-    location.href = "index.html?wizard=1";
+    location.href = "simulator.html?wizard=1";
   });
   $("wzReset").addEventListener("click", function () { writeAnswers(DEFAULTS); showErrors({}); });
   fields.forEach(function (k) { $("wz_" + k).addEventListener("input", function () { showErrors(validateAnswers(readAnswers()), [k]); }); });

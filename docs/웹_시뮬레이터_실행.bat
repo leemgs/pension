@@ -7,5 +7,5 @@ if %errorlevel%==0 (
     start "" python server.py
 ) else (
     echo [단독 웹 모드] 기본 웹 브라우저로 노후 현금흐름 시뮬레이터를 실행합니다...
-    start "" "%~dp0index.html"
+    start "" "%~dp0simulator.html"
 )

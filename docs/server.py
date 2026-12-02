@@ -5,7 +5,7 @@
 - 외부 패키지 설치 없이 Python 표준 라이브러리만으로 동작합니다.
 - 종료 시 마지막 세팅(data/last_state.json)을 자동 저장하고 다음 실행 시 불러옵니다.
 - 특정 조합 상태(Preset)를 data/presets/ 폴더에 저장/불러오기/삭제할 수 있습니다.
-- 또한 data/embedded_state.js 에도 동기화하여, index.html 만 단독 실행해도 마지막 세팅과 프리셋이 그대로 재현됩니다.
+- 또한 data/embedded_state.js 에도 동기화하여, simulator.html 만 단독 실행해도 마지막 세팅과 프리셋이 그대로 재현됩니다.
 """
 
 import http.server
@@ -73,7 +73,7 @@ def load_all_presets():
 
 def sync_embedded_js():
     """
-    단독 HTML 실행(index.html 더블클릭)이나 다른 PC로 폴더 이동 시에도
+    단독 HTML 실행(simulator.html 더블클릭)이나 다른 PC로 폴더 이동 시에도
     별도 서버 없이 마지막 세팅과 프리셋을 즉시 읽을 수 있도록 JS 번들 형태로 동기화합니다.
     """
     ensure_dirs()
