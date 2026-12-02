@@ -60,6 +60,7 @@
     // ---- 모델 가정 ----
     { id: "m-return", cat: "모델 가정", name: "수익률·물가", value: "자산별 기대 수익률, 물가 2.2%, 모두 사용자가 조정", year: "사용자 입력", src: "model", status: "assumption", vol: "high", where: ["시뮬레이터", "소득 공백 브리지"], note: "미래 수익률은 보장되지 않습니다." },
     { id: "m-bridge", cat: "모델 가정", name: "소득 공백 브리지 단순화", value: "세금·건강보험료는 생활비에 포함해 입력, 연금계좌는 55세부터 수령", year: "모델", src: "model", status: "assumption", vol: "low", where: ["소득 공백 브리지"], note: "" },
+    { id: "m-spouse", cat: "모델 가정", name: "부부 합산 모드 단순화", value: "배우자 소득(국민연금·근로)만 입력, 배우자 세금은 본인 기준으로 따로 계산, 직장 근무 시 본인이 피부양자(소득 2,000만원·재산 5.4억원 이하)가 되면 건강보험료 0원", year: "모델", src: "model", status: "assumption", vol: "low", where: ["시뮬레이터"], note: "배우자 자산·개인연금·금융소득, 친족 요건, 세대 합산 건강보험의 세부 규정은 반영하지 않습니다." },
     { id: "m-spending", cat: "모델 가정", name: "생활비 곡선·의료비", value: "활동기 100%, 중간기 85%, 후기 80%, 의료·돌봄비는 물가보다 높게 상승", year: "모델", src: "model", status: "assumption", vol: "low", where: ["시뮬레이터"], note: "" },
   ];
 

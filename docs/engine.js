@@ -59,6 +59,15 @@
       // 생애 이벤트: 특정 나이에 한 번 들어오거나(in) 나가는(out) 돈. amount는 현재가치 백만원(물가만큼 증액)
       // { label, age, amount, kind: "out" | "in" }
       events: [],
+      // 배우자(부부 합산 모드): 켜면 배우자의 국민연금·근로소득과 그 세금·건강보험을 가계 현금흐름에 더합니다.
+      // 나이는 본인 나이 + ageDiff(배우자가 연상이면 양수). 금액 단위 백만원. 자세한 단순화는 assumptions.html 참고.
+      spouse: {
+        enabled: false,
+        ageDiff: -2,
+        np: { enabled: true, startAge: 65, monthlyAmountAtStart: 0.8, linkToInflation: true, taxableRatio: 90 },
+        work: { enabled: false, startAge: 55, workYears: 5, monthlyGrossSalary: 2.0 },
+        nhisMode: "regional", // 'regional'(지역가입자 세대원) | 'dependent'(자녀 등의 피부양자, 보험료 0원)
+      },
       taxConfig: {
         // 사적연금 1,500만원 초과 시 과세 방식: 'auto'(유리한 쪽 자동선택) | 'separate_165'(16.5% 분리과세 고정) | 'comprehensive'(종합과세 고정)
         privatePensionOver15MMode: "auto",
@@ -988,6 +997,24 @@
     privatePension: 0,
   };
 
+  /** 배우자 설정 정리(범위 보정). 꺼져 있으면 null */
+  function normalizeSpouse(sp) {
+    if (!sp || typeof sp !== "object" || !sp.enabled) return null;
+    const np = sp.np && typeof sp.np === "object" ? sp.np : {};
+    const wk = sp.work && typeof sp.work === "object" ? sp.work : {};
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    return {
+      ageDiff: clamp(Math.round(num(sp.ageDiff, -2)), -20, 20),
+      npEnabled: np.enabled !== false,
+      npStartAge: clamp(num(np.startAge, 65), 60, 70),
+      npMonthly: clamp(num(np.monthlyAmountAtStart, 0), 0, 20),
+      npInflation: np.linkToInflation !== false,
+      npTaxable: clamp(num(np.taxableRatio, 90), 0, 100),
+      work: { enabled: Boolean(wk.enabled), startAge: num(wk.startAge, 55), workYears: clamp(num(wk.workYears, 0), 0, 60), monthlyGrossSalary: clamp(num(wk.monthlyGrossSalary, 0), 0, 100) },
+      nhisMode: sp.nhisMode === "dependent" ? "dependent" : "regional",
+    };
+  }
+
   /** 근로소득 구간 목록: 기본 구간(startAge·workYears·monthlyGrossSalary) + 추가 구간(phases). 비정상 값은 보정합니다. */
   function earnedSegments(ei) {
     const segs = [];
@@ -1222,7 +1249,7 @@ function simulateYear(ctx, s, yIdx, fill) {
 
     const sums = {
       salaryGross: 0, salaryNet: 0, salaryTax: 0, salaryFourMajor: 0,
-      np: 0, dc: 0, irp: 0, ps: 0, priv: 0,
+      np: 0, spNp: 0, spWork: 0, dc: 0, irp: 0, ps: 0, priv: 0,
       stockDiv: 0, stockSell: 0, foreignGain: 0, rm: 0,
       isa: 0, isaTax: 0, isaTransfer: 0, isaCredit: 0,
     };
@@ -1291,6 +1318,17 @@ function simulateYear(ctx, s, yIdx, fill) {
         }
         const g = np.linkToInflation ? inflationRate : num(np.customGrowthRate) / 100.0;
         mNp = baseMonthly * Math.pow(1 + g, yIdx + m / 12.0);
+      }
+
+      // 1-2) 배우자 소득(부부 합산 모드): 국민연금 + 근로소득(세전). 세금·보험료는 연 단위로 아래에서 반영
+      let mSpNp = 0, mSpWork = 0;
+      if (ctx.spouse) {
+        const sp2 = ctx.spouse, sAge = age + sp2.ageDiff;
+        if (sp2.npEnabled && sAge >= sp2.npStartAge) {
+          mSpNp = sp2.npMonthly * Math.pow(1 + (sp2.npInflation ? inflationRate : 0), yIdx + m / 12.0);
+        }
+        const w = earnedGrossAt({ enabled: sp2.work.enabled, startAge: sp2.work.startAge, workYears: sp2.work.workYears, monthlyGrossSalary: sp2.work.monthlyGrossSalary, phases: [] }, sAge);
+        mSpWork = w.gross;
       }
 
       // 2) 계좌형 연금 (DC / IRP / 연금저축 / 개인연금)
@@ -1520,6 +1558,8 @@ function simulateYear(ctx, s, yIdx, fill) {
       sums.salaryTax += salaryTaxMonthly;
       sums.salaryFourMajor += salaryFourMajorMonthly;
       sums.np += mNp;
+      sums.spNp += mSpNp;
+      sums.spWork += mSpWork;
       sums.dc += acc.dc;
       sums.irp += acc.irp;
       sums.ps += acc.ps;
@@ -1552,7 +1592,7 @@ function simulateYear(ctx, s, yIdx, fill) {
         stockSell: mSell,
         housingRm: mRm,
         isa: mIsa,
-        grossCif: salaryGrossMonthly + mNp + acc.dc + acc.irp + acc.ps + acc.priv + mDiv + mSell + mRm + mIsa,
+        grossCif: salaryGrossMonthly + mNp + mSpNp + mSpWork + acc.dc + acc.irp + acc.ps + acc.priv + mDiv + mSell + mRm + mIsa,
         balances: {
           dc: s.acc.dcPension.bal,
           irp: s.acc.irp.bal,
@@ -1636,13 +1676,56 @@ function simulateYear(ctx, s, yIdx, fill) {
     }
     taxAndNhis.isaCreditApplied = isaCreditApplied;
 
+    // 배우자 세금·건강보험(부부 합산 모드)
+    let spouseInfo = null;
+    if (ctx.spouse) {
+      const sp2 = ctx.spouse;
+      const rateNhis = (taxConfig.nhisRate || TR().legacy.nhisRate) / 100.0;
+      const rateLtci = (taxConfig.ltciRateOfNhis || TR().legacy.ltciRateOfNhis) / 100.0;
+      let spTax = 0, spFour = 0, spNhis = 0;
+      const npTaxable = sums.spNp * (sp2.npTaxable / 100.0);
+      if (npTaxable > 0) {
+        const ded = calcPensionIncomeDeduction(npTaxable);
+        spTax += calcProgressiveNationalIncomeTax(Math.max(0, npTaxable - ded - 1.5)) * 1.1; // 본인 기본공제 150만원, 지방소득세 10%
+      }
+      const spEmployed = sums.spWork > 0;
+      if (spEmployed) {
+        const r = calcEarnedIncomeMonthly(sums.spWork / 12.0, 1.5, taxConfig);
+        spTax += r.taxMonthly * 12.0;
+        spFour = r.fourMajorTotal * 12.0; // 직장 4대보험(건보·요양·국민연금·고용) 근로자분
+      } else if (sp2.nhisMode === "regional") {
+        const assessed = sums.spNp * 0.5; // 지역가입자 세대원: 공적연금 50% 반영, 소득 336만원 이하는 최저보험료
+        const incPart = assessed <= 3.36 ? 0.01978 : (assessed / 12.0) * rateNhis;
+        spNhis = incPart * (1 + rateLtci);
+      }
+      // 배우자가 직장가입자이면 본인이 피부양자(소득 연 2,000만원 이하·재산 과세표준 5.4억 이하)로 올라 건강보험료가 0원이 될 수 있음
+      let primaryDependent = false;
+      if (spEmployed && !isEmployed) {
+        const pensionTaxable = sums.dc * (1 - dcSevRatio) + sums.irp * (1 - irpSevRatio) + sums.ps * (1 - psNonTaxRatio);
+        const incomeProxy = sums.np + sums.stockDiv + (assets.privatePension.isTaxFree ? 0 : sums.priv * 0.5) + pensionTaxable;
+        const propBase = hs.enabled ? s.house.price * (num(hs.officialPriceRatio, 69) / 100.0) * 0.6 : 0;
+        if (incomeProxy <= 20.0 && propBase <= 540.0) {
+          primaryDependent = true;
+          taxAndNhis.totalMonthlyCost -= taxAndNhis.monthlyNhis;
+          taxAndNhis.monthlyNhis = 0;
+          taxAndNhis.monthlyNhisIncomePart = 0;
+          taxAndNhis.monthlyNhisPropertyPart = 0;
+        }
+      }
+      const spCostMonthly = (spTax + spFour) / 12.0 + spNhis;
+      taxAndNhis.monthlyTax += spTax / 12.0;
+      taxAndNhis.monthlyNhis += spFour / 12.0 + spNhis;
+      taxAndNhis.totalMonthlyCost += spCostMonthly;
+      spouseInfo = { npAnnual: sums.spNp, workAnnual: sums.spWork, taxAnnual: spTax, fourMajorAnnual: spFour, nhisAnnual: spNhis * 12.0, primaryDependent };
+    }
+
     const annualGross =
-      sums.salaryGross + sums.np + sums.dc + sums.irp + sums.ps + sums.priv +
+      sums.salaryGross + sums.np + sums.spNp + sums.spWork + sums.dc + sums.irp + sums.ps + sums.priv +
       sums.stockDiv + sums.stockSell + sums.rm + sums.isa;
     const avgGross = annualGross / 12.0;
     const avgNet = avgGross - taxAndNhis.totalMonthlyCost;
 
-    return { age, calendarYear, months, sums, taxAndNhis, avgGross, avgNet, eventRes, fillTotals, manualTotals, limits, dcOver, irpOver, psOver, dcStartBal, irpStartBal, psStartBal, isEmployed, salaryCalcResult };
+    return { age, calendarYear, months, sums, taxAndNhis, avgGross, avgNet, eventRes, fillTotals, manualTotals, limits, dcOver, irpOver, psOver, dcStartBal, irpStartBal, psStartBal, isEmployed, salaryCalcResult, spouseInfo };
   }
 function solveYearForTarget(ctx, s0, yIdx, order, targetNominal, measure) {
     const trial = (G) => {
@@ -1716,6 +1799,7 @@ function solveYearForTarget(ctx, s0, yIdx, order, targetNominal, measure) {
       targetEnabled: Boolean(target.enabled),
       shocks: opts.shocks || null,
       events: Array.isArray(state.events) ? state.events : [],
+      spouse: normalizeSpouse(state.spouse),
     };
 
     const autoOrder = target.enabled
@@ -1925,6 +2009,7 @@ function solveYearForTarget(ctx, s0, yIdx, order, targetNominal, measure) {
         isaTax: conv(yr.sums.isaTax, yf),
         isaTransfer: conv(yr.sums.isaTransfer, yf),
         isaCredit: conv(tx.isaCreditApplied || 0, yf),
+        spouse: yr.spouseInfo ? { np: conv(yr.spouseInfo.npAnnual / 12, yf), work: conv(yr.spouseInfo.workAnnual / 12, yf), tax: conv(yr.spouseInfo.taxAnnual / 12, yf), fourMajor: conv(yr.spouseInfo.fourMajorAnnual / 12, yf), nhis: conv(yr.spouseInfo.nhisAnnual / 12, yf), primaryDependent: yr.spouseInfo.primaryDependent } : null,
         grossCif: grossAvg,
         tax: mTaxAvg,
         nhis: mNhisAvg,
@@ -2241,6 +2326,7 @@ function solveYearForTarget(ctx, s0, yIdx, order, targetNominal, measure) {
       calcNhisPropertyMonthly,
       calcMonthlyHousingPropertyTax,
       calcEarnedIncomeMonthly,
+      normalizeSpouse,
       earnedGrossAt,
       earnedSegments,
     },

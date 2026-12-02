@@ -78,6 +78,12 @@
       def.target.priorityOrder
     );
     if (Array.isArray(target.events)) def.events = deepClone(target.events);
+    if (target.spouse && typeof target.spouse === "object") {
+      const sp = target.spouse;
+      Object.assign(def.spouse, sp);
+      def.spouse.np = Object.assign({}, window.SimulatorEngine.createDefaultState().spouse.np, sp.np || {});
+      def.spouse.work = Object.assign({}, window.SimulatorEngine.createDefaultState().spouse.work, sp.work || {});
+    }
     if (target.taxConfig) {
       // 예전 저장본(rateYear 없음)은 당시 요율로 고정해 결과가 달라지지 않게 함
       window.SimulatorEngine.migrateTaxConfig(target.taxConfig);
@@ -2516,6 +2522,7 @@
     renderPresetList();
     renderTargetPanel();
     renderEventsPanel();
+    renderSpousePanel();
     renderGlobalConfig();
     renderAssetCards();
     syncTopSegmentButtons();
@@ -3594,6 +3601,75 @@
     { label: "자녀 교육비(연)", kind: "out", amount: 10, age: 55, years: 4 },
     { label: "부모 돌봄·부양비(연)", kind: "out", amount: 12, age: 60, years: 10 },
   ];
+
+  // ---- 배우자(부부 합산) 패널 ----
+  function renderSpousePanel() {
+    const box = document.getElementById("spouseContainer");
+    if (!box) return;
+    if (!currentState.spouse) currentState.spouse = window.SimulatorEngine.createDefaultState().spouse;
+    const sp = currentState.spouse;
+    if (!sp.np) sp.np = {};
+    if (!sp.work) sp.work = {};
+    box.textContent = "";
+    const done = () => { recalculateAndRender(); scheduleAutoSave(); };
+    const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+    const num = (label, val, min, max, step, on) => {
+      const w = mk("label", "ph-field");
+      w.appendChild(mk("span", null, label));
+      const i = document.createElement("input");
+      i.type = "number"; i.className = "num-input"; i.min = String(min); i.max = String(max); i.step = String(step); i.value = String(val);
+      i.addEventListener("input", () => { const v = Number(i.value); if (Number.isFinite(v)) on(Math.max(min, Math.min(max, v))); });
+      w.appendChild(i);
+      return w;
+    };
+    const check = (label, on, cb) => {
+      const w = mk("label", "ev-fixed");
+      const i = document.createElement("input");
+      i.type = "checkbox"; i.checked = !!on;
+      i.addEventListener("change", () => cb(i.checked));
+      w.appendChild(i); w.appendChild(document.createTextNode(" " + label));
+      return w;
+    };
+
+    box.appendChild(check("배우자 정보를 포함해 부부 합산으로 계산", sp.enabled, (v) => { sp.enabled = v; renderSpousePanel(); done(); }));
+    if (!sp.enabled) {
+      box.appendChild(mk("div", "hint", "켜면 배우자의 국민연금·근로소득과 그에 따른 세금·건강보험(배우자가 직장가입자이면 본인이 피부양자가 되어 건강보험료가 0원이 될 수 있음)을 가계 현금흐름에 더합니다. 배우자 자산(계좌·주택)은 입력하지 않으며 본인 자산에 합쳐 넣어 주세요."));
+      return;
+    }
+    const g1 = mk("div", "ph-row");
+    g1.appendChild(num("배우자 나이 − 본인 나이", sp.ageDiff, -20, 20, 1, (v) => { sp.ageDiff = Math.round(v); done(); }));
+    const sel = mk("label", "ph-field");
+    sel.appendChild(mk("span", null, "배우자 건강보험(직장 근무 아닐 때)"));
+    const s2 = document.createElement("select");
+    s2.className = "select-input";
+    s2.innerHTML = '<option value="regional">지역가입자 세대원</option><option value="dependent">자녀 등의 피부양자(0원)</option>';
+    s2.value = sp.nhisMode === "dependent" ? "dependent" : "regional";
+    s2.addEventListener("change", () => { sp.nhisMode = s2.value; done(); });
+    sel.appendChild(s2);
+    g1.appendChild(sel);
+    box.appendChild(g1);
+
+    box.appendChild(mk("div", "ph-title", "배우자 국민연금"));
+    box.appendChild(check("국민연금 수령", sp.np.enabled !== false, (v) => { sp.np.enabled = v; done(); }));
+    const g2 = mk("div", "ph-row");
+    g2.appendChild(num("개시 나이(배우자 나이)", sp.np.startAge, 60, 70, 1, (v) => { sp.np.startAge = Math.round(v); done(); }));
+    g2.appendChild(num("월 수령액(백만원)", sp.np.monthlyAmountAtStart, 0, 20, 0.1, (v) => { sp.np.monthlyAmountAtStart = v; done(); }));
+    g2.appendChild(num("과세 비중(%)", sp.np.taxableRatio, 0, 100, 5, (v) => { sp.np.taxableRatio = v; done(); }));
+    box.appendChild(g2);
+    box.appendChild(check("물가에 연동", sp.np.linkToInflation !== false, (v) => { sp.np.linkToInflation = v; done(); }));
+
+    box.appendChild(mk("div", "ph-title", "배우자 근로소득"));
+    box.appendChild(check("배우자 근로 소득 있음", sp.work.enabled, (v) => { sp.work.enabled = v; renderSpousePanel(); done(); }));
+    if (sp.work.enabled) {
+      const g3 = mk("div", "ph-row");
+      g3.appendChild(num("시작 나이(배우자 나이)", sp.work.startAge, 20, 90, 1, (v) => { sp.work.startAge = Math.round(v); done(); }));
+      g3.appendChild(num("기간(년)", sp.work.workYears, 1, 40, 1, (v) => { sp.work.workYears = Math.round(v); done(); }));
+      g3.appendChild(num("세전 월급(백만원)", sp.work.monthlyGrossSalary, 0, 30, 0.1, (v) => { sp.work.monthlyGrossSalary = v; done(); }));
+      box.appendChild(g3);
+    }
+    const age = Number(currentState.meta.currentAge) + Number(sp.ageDiff);
+    box.appendChild(mk("div", "hint", `현재 배우자 나이 ${age}세 가정. 배우자 소득의 세금은 배우자 본인 기준(연금소득공제·기본공제 150만원)으로 따로 계산하고, 배우자가 직장에 다니면 4대보험이 반영됩니다. 본인이 피부양자가 되려면 소득 연 2,000만원 이하·재산 과세표준 5.4억원 이하여야 하며 친족 요건은 확인하지 않습니다.`));
+  }
 
   function renderEventsPanel() {
     const box = document.getElementById("eventsContainer");

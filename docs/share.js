@@ -8,7 +8,7 @@
   var VERSION = "v1";
   var MAX_ENCODED = 120000;   // 인코딩된 문자열 최대 길이
   var MAX_DECODED = 200000;   // 복원 JSON 최대 길이(바이트)
-  var TOP_KEYS = ["meta", "target", "taxConfig", "assets", "events"];
+  var TOP_KEYS = ["meta", "target", "taxConfig", "assets", "events", "spouse"];
   var BAD_KEYS = { "__proto__": 1, "constructor": 1, "prototype": 1 };
 
   function isObj(v) { return v !== null && typeof v === "object" && !Array.isArray(v); }
@@ -73,6 +73,27 @@
       out.assets.earnedIncome.phases = ph.slice(0, 10).filter(isObj).map(function (p) {
         return { startAge: Math.round(clampN(p.startAge, 0, 110)), years: Math.round(clampN(p.years, 0, 60)), monthlyGross: clampN(p.monthlyGross, 0, 100), change: clampN(p.change, -30, 30) };
       });
+    }
+    // 배우자(부부 합산) 설정: 허용 필드만, 있는 값만 숫자 범위 제한(diff는 일부 필드만 담으므로 없는 필드를 채우지 않음)
+    if ("spouse" in out) {
+      var sp = isObj(out.spouse) ? out.spouse : {};
+      var cl = function (v, lo, hi) { v = Number(v); return isFinite(v) ? Math.max(lo, Math.min(hi, v)) : lo; };
+      var pick = function (src, spec) {
+        var o = {};
+        if (!isObj(src)) return o;
+        Object.keys(spec).forEach(function (k) {
+          if (!(k in src)) return;
+          var t = spec[k];
+          if (t === "bool") o[k] = src[k] === true;
+          else if (Array.isArray(t)) o[k] = t[2] ? Math.round(cl(src[k], t[0], t[1])) : cl(src[k], t[0], t[1]);
+          else if (t === "nhis") o[k] = src[k] === "dependent" ? "dependent" : "regional";
+        });
+        return o;
+      };
+      var o2 = pick(sp, { enabled: "bool", ageDiff: [-20, 20, true], nhisMode: "nhis" });
+      if ("np" in sp) o2.np = pick(sp.np, { enabled: "bool", startAge: [60, 70], monthlyAmountAtStart: [0, 20], linkToInflation: "bool", taxableRatio: [0, 100] });
+      if ("work" in sp) o2.work = pick(sp.work, { enabled: "bool", startAge: [0, 110, true], workYears: [0, 60, true], monthlyGrossSalary: [0, 100] });
+      out.spouse = o2;
     }
     if (out.meta && typeof out.meta.title === "string") out.meta.title = out.meta.title.slice(0, 60);
     return out;
