@@ -121,7 +121,7 @@
   }
 
   /** 51세 퇴직 표준 시나리오: 정년퇴직(51세) 직후 무소득 구간을 일반 투자자산으로 버티고, 55세부터 퇴직금(IRP)·연금저축을 수령하는 흐름.
-   *  금액은 예시 가정입니다(퇴직금 3억·연금저축 1억·일반 투자 3억, 국민연금 65세 월 130만원, 목표 월 300만원). work=true면 52~56세 재취업(월 250만원)을 더합니다. */
+   *  금액은 예시 가정입니다(퇴직금 3억·연금저축 1억·일반 투자 3억, 국민연금 65세 월 130만원, 목표 월 300만원, 퇴직소득세 실효세율 4.1%). work=true면 52~56세 재취업(월 250만원)을 더합니다. */
   function retire51(E, work, title) {
     const st = E.createDefaultState();
     st.meta.title = title;
@@ -131,7 +131,8 @@
     Object.assign(st.assets.nationalPension, { enabled: true, startAge: 65, baseAge: 65, applyDeferralRule: true, monthlyAmountAtStart: 1.3, linkToInflation: true, taxableRatio: 90 });
     Object.assign(st.assets.irp, {
       enabled: true, currentBalance: 300, contribEndAge: 0, monthlyContrib: 0, growthRatio: 100, dividendRatio: 0, growthReturnRate: 4, dividendReturnRate: 0, returnRate: 4, dividendRate: 0,
-      withdrawalMode: "period", payoutYears: 20, cifMode: "auto", capAnnualLimit: false, severancePrincipalRatio: 90, effectiveSeveranceTaxRate: 7,
+      withdrawalMode: "period", payoutYears: 20, cifMode: "auto", capAnnualLimit: false, severancePrincipalRatio: 90, effectiveSeveranceTaxRate: 4.1, // 퇴직금 3억·근속 25년의 퇴직소득세 실효세율(지방소득세 제외, 퇴직금 IRP 이전 페이지 계산값)
+     
     });
     Object.assign(st.assets.pensionSavings, {
       enabled: true, currentBalance: 100, contribEndAge: 0, monthlyContrib: 0, growthRatio: 100, dividendRatio: 0, growthReturnRate: 4, dividendReturnRate: 0,
@@ -224,27 +225,27 @@
     {
       id: "retire51-base",
       title: "51세 퇴직 · 무소득 + 월 300만원 생활",
-      desc: "51세에 정년퇴직해 소득이 없고, 퇴직금(IRP 3억)·연금저축 1억·일반 투자 3억으로 월 300만원(세후·현재가치)을 쓰는 경우입니다. 55세 전에는 일반 투자자산만 쓸 수 있고, 연금계좌는 55세부터 수령하며 국민연금은 65세(월 130만원 가정)부터입니다. 금액은 예시이니 내 값으로 바꿔 보세요.",
+      desc: "51세에 정년퇴직해 소득이 없고, 퇴직금(IRP 3억)·연금저축 1억·일반 투자 3억으로 월 300만원(세후·현재가치)을 95세까지 쓰는 경우입니다. 55세 전에는 일반 투자자산만 쓸 수 있고, 연금계좌는 55세부터 수령(IRP 20년·연금저축 25년 분할)하며 국민연금은 65세(월 130만원 가정)부터입니다. 그 밖의 가정: 물가 2.2%, 60세 자녀 결혼 지원 1억원, 생활비 곡선과 78세부터 의료·돌봄비, 주택 7억원 보유(주택연금 미사용), 건강보험료는 퇴직 직후부터 지역가입자 기준(임의계속가입 36개월은 미반영). 금액은 예시이니 내 값으로 바꿔 보세요.",
       guide: "learn.html",
       compare: "retire51-base,retire51-work",
       build: (E) => retire51(E, false, "시나리오: 51세 퇴직 · 무소득"),
       check: (sim) => {
         const dep = depletionAge(sim);
         const r55 = sim.yearlyRecords.find((r) => r.age === 55);
-        return { text: `목표 미달 ${sim.summary.shortfallYears}년${sim.summary.firstShortfallAge ? ` (${sim.summary.firstShortfallAge}세부터)` : ""} · ${dep ? dep + "세에 금융자산 소진" : "금융자산 유지"} · 55세 시점 일반 투자자산 ${won(r55.balances.stock)}`, ok: true };
+        return { text: `목표 미달 ${sim.summary.shortfallYears}년${sim.summary.firstShortfallAge ? ` (${sim.summary.firstShortfallAge}세부터)` : ""} · ${dep ? dep + "세에 금융자산 소진" : "금융자산 유지"} · 55세 시점 일반 투자자산 ${won(r55.balances.stock)}(명목)`, ok: true };
       },
     },
     {
       id: "retire51-work",
       title: "51세 퇴직 · 52~56세 재취업(월 250만원)",
-      desc: "같은 조건에서 52~56세 5년간 재취업(세전 월 250만원)을 더합니다. 소득 공백이 줄어 일반 투자자산 소진이 늦춰지고 자산이 더 오래 갑니다. 재취업 소득은 가정이며 실제 50대 재취업은 소득이 더 낮거나 불안정할 수 있습니다.",
+      desc: "같은 조건에서 52~56세 5년간 재취업(세전 월 250만원)을 더합니다. 소득 공백이 줄어 일반 투자자산 소진이 늦춰지고 자산이 더 오래 갑니다. 재취업 소득은 가정이며 실제 50대 재취업은 소득이 더 낮거나 불안정할 수 있습니다. 실업급여와 재취업 시 직장 건강보험 전환은 단순화했습니다.",
       guide: "learn.html",
       compare: "retire51-base,retire51-work",
       build: (E) => retire51(E, true, "시나리오: 51세 퇴직 · 재취업"),
       check: (sim) => {
         const dep = depletionAge(sim);
         const r55 = sim.yearlyRecords.find((r) => r.age === 55);
-        return { text: `목표 미달 ${sim.summary.shortfallYears}년${sim.summary.firstShortfallAge ? ` (${sim.summary.firstShortfallAge}세부터)` : ""} · ${dep ? dep + "세에 금융자산 소진" : "금융자산 유지"} · 55세 시점 일반 투자자산 ${won(r55.balances.stock)}`, ok: true };
+        return { text: `목표 미달 ${sim.summary.shortfallYears}년${sim.summary.firstShortfallAge ? ` (${sim.summary.firstShortfallAge}세부터)` : ""} · ${dep ? dep + "세에 금융자산 소진" : "금융자산 유지"} · 55세 시점 일반 투자자산 ${won(r55.balances.stock)}(명목)`, ok: true };
       },
     },
     {
@@ -488,7 +489,7 @@
   const GROUPS = [
     { topic: "retire51", key: "retire51-base,retire51-work", title: "51세 정년퇴직 — 무소득 vs 52~56세 재취업", guideLabel: "내 상황 점검",
       desc: "퇴직금 3억·연금저축 1억·일반 투자 3억, 목표 월 300만원 가정에서 재취업 5년이 자산 수명을 얼마나 늘리는지 비교합니다.",
-      insight: "무소득은 73세부터 목표 미달 → 재취업 5년이면 82세부터", links: [{ text: "🌉 소득 공백 브리지 플래너", href: "bridge.html" }, { text: "🏦 퇴직금 IRP 이전", href: "severance.html" }, { text: "🩺 퇴직 후 건강보험", href: "nhis.html" }], short: { "retire51-base": "무소득", "retire51-work": "재취업 5년" } },
+      insight: "무소득은 74세부터 목표 미달 → 재취업 5년이면 82세부터", links: [{ text: "🌉 소득 공백 브리지 플래너", href: "bridge.html" }, { text: "🏦 퇴직금 IRP 이전", href: "severance.html" }, { text: "🩺 퇴직 후 건강보험", href: "nhis.html" }], short: { "retire51-base": "무소득", "retire51-work": "재취업 5년" } },
     { topic: "timing", key: "pension-55,pension-65", title: "연금저축 2억원 — 55세 vs 65세부터 수령", guideLabel: "가이드 3-4",
       desc: "2억원을 매년 1,000만원씩 20년간 받을 때, 늦게 시작할수록 낮은 세율 구간을 더 많이 씁니다.",
       insight: "총 세금 1,045만원(55세 시작) → 880만원(65세 시작)", short: { "pension-55": "55세 시작", "pension-65": "65세 시작" } },
