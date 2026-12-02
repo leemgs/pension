@@ -1,0 +1,39 @@
+/* 55세 생애설계과정 페이지 */
+.life-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 14px; }
+.life-tabs a { padding: 7px 12px; border: 1px solid var(--border-color); border-radius: 999px; background: var(--bg-panel); text-decoration: none; font-size: 14px; color: var(--text-secondary); }
+.life-tabs a.active { background: var(--accent-blue); color: #0b1220; border-color: transparent; font-weight: 700; }
+.life-info { display: grid; gap: 8px; margin: 14px 0; }
+.life-info > div { display: grid; grid-template-columns: 56px 1fr; gap: 10px; align-items: baseline; padding: 10px 14px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-panel); }
+.life-info span { color: var(--text-muted); font-size: 13px; }
+.life-flow { counter-reset: lf; list-style: none; padding: 0; display: grid; gap: 8px; }
+.life-flow li { counter-increment: lf; padding: 10px 14px 10px 44px; position: relative; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-panel); }
+.life-flow li::before { content: counter(lf); position: absolute; left: 12px; top: 10px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent-blue); color: #0b1220; font-weight: 700; text-align: center; line-height: 22px; font-size: 13px; }
+.life-flow strong { margin-right: 8px; }
+.life-areas { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin: 12px 0; }
+.life-area { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border: 1px solid var(--border-color); border-radius: 14px; background: var(--bg-panel); text-decoration: none; color: var(--text-secondary); }
+.life-area:hover, .life-area:focus-visible { border-color: var(--accent-blue); }
+.life-area strong { font-size: 18px; color: var(--text-primary); }
+.life-no { font-size: 12px; color: var(--text-muted); }
+.life-sub { font-size: 13px; line-height: 1.5; }
+.life-mini { height: 6px; border-radius: 999px; background: var(--bg-input); overflow: hidden; }
+.life-mini i { display: block; height: 100%; width: 0; background: var(--accent-emerald); }
+.life-count { font-size: 12.5px; color: var(--text-muted); }
+.life-summary { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin: 10px 0 16px; }
+.life-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.life-actions .btn { cursor: pointer; }
+.life-checks { display: grid; gap: 6px; margin: 8px 0; }
+.life-check { display: flex; gap: 10px; align-items: flex-start; padding: 9px 12px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-panel); cursor: pointer; line-height: 1.5; }
+.life-check input { margin-top: 4px; flex: none; width: 18px; height: 18px; }
+.life-score { margin: 10px 0 4px; }
+.life-bar { height: 8px; border-radius: 999px; background: var(--bg-input); overflow: hidden; margin-top: 6px; }
+.life-bar > div { height: 100%; width: 0; background: var(--accent-emerald); transition: width .2s; }
+.life-tips { display: grid; gap: 4px; }
+.life-plan label { display: block; font-size: 13.5px; font-weight: 600; margin: 14px 0 4px; }
+.life-plan textarea { width: 100%; box-sizing: border-box; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font: inherit; resize: vertical; }
+.life-saved { font-size: 12.5px; color: var(--text-muted); min-height: 1.4em; margin-top: 6px; }
+.life-print[hidden] { display: none; }
+@media (max-width: 520px) { .life-info > div { grid-template-columns: 1fr; gap: 2px; } }
+@media print {
+  body.life-printing > *:not(main), body.life-printing main > *:not(.life-print) { display: none !important; }
+  body.life-printing .life-print { display: block !important; }
+}

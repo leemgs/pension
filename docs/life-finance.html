@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <script src="assets/site.js"></script>
+  <title>재무 영역 | 55세 생애설계과정</title>
+  <meta name="description" content="은퇴를 대비하는 안정적 재무관리, 연금관리 노하우" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="learn.css" />
+  <link rel="stylesheet" href="life.css" />
+</head>
+<body>
+  <nav id="siteNav"></nav>
+  <main class="doc-page learn life">
+    <nav class="life-tabs" aria-label="생애설계 6영역 메뉴">
+      <a href="life-design.html">🧭 과정 소개</a>
+      <a href="life-work.html">💼 일</a>
+      <a href="life-health.html">🏃 건강</a>
+      <a href="life-finance.html" class="active" aria-current="page">💰 재무</a>
+      <a href="life-family.html">👨‍👩‍👧 가족</a>
+      <a href="life-relation.html">🤝 관계</a>
+      <a href="life-leisure.html">🎨 여가</a>
+    </nav>
+    <div class="crumb"><a href="life-design.html">55세 생애설계과정</a> › 영역 3/6</div>
+    <h1>💰 재무 — 은퇴를 대비하는 안정적 재무관리, 연금관리 노하우</h1>
+    <p class="lead">재무 준비의 핵심은 &#x27;언제, 어디서, 얼마가 들어오고 나가는지&#x27;를 한눈에 보는 것입니다. 퇴직 후 소득 공백, 연금 수령 시기, 세금과 건강보험료를 순서대로 점검해 보세요.</p>
+    <h2>이 영역에서 다루는 것</h2>
+    <ul>
+      <li>은퇴 전후 현금흐름 파악: 소득 공백 구간과 연금 수령 시기</li>
+      <li>퇴직금·IRP·연금저축·국민연금 관리와 절세</li>
+      <li>세금과 건강보험료 변화에 대한 대비</li>
+    </ul>
+
+    <h2>현재 준비 상태 점검</h2>
+    <p class="hint">해당하는 항목에 체크하세요. 체크 개수가 준비 점수가 되며 과정 소개 페이지에서 6영역을 한눈에 볼 수 있습니다.</p>
+    <div class="life-checks" data-life-area="finance">
+      <label class="life-check"><input type="checkbox" data-life-check="0" /> <span>지금 월 생활비(고정비·변동비)를 파악하고 있다.</span></label>
+      <label class="life-check"><input type="checkbox" data-life-check="1" /> <span>국민연금 예상 수령액과 개시 나이를 조회해 알고 있다.</span></label>
+      <label class="life-check"><input type="checkbox" data-life-check="2" /> <span>퇴직연금(IRP·DC)과 연금저축·ISA의 평가액과 수령 계획을 알고 있다.</span></label>
+      <label class="life-check"><input type="checkbox" data-life-check="3" /> <span>퇴직 후 연금을 받기 전까지의 소득 공백 기간과 필요 자금을 계산해 보았다.</span></label>
+      <label class="life-check"><input type="checkbox" data-life-check="4" /> <span>퇴직 후 건강보험료 변화(임의계속가입·지역가입자)를 점검했다.</span></label>
+      <label class="life-check"><input type="checkbox" data-life-check="5" /> <span>남은 대출과 주택 활용 계획(보유·다운사이징·주택연금)을 정리했다.</span></label>
+      <label class="life-check"><input type="checkbox" data-life-check="6" /> <span>생활비 6~12개월 정도의 비상자금을 따로 두고 있다.</span></label>
+      <label class="life-check"><input type="checkbox" data-life-check="7" /> <span>보험·상속·증여와 투자 사기·과도한 위험 투자를 점검했다.</span></label>
+    </div>
+    <div class="life-score" aria-live="polite"><strong id="lifeScore">0 / 8</strong> <span id="lifeScoreText"></span><div class="life-bar"><div id="lifeBar"></div></div></div>
+
+    <h2>실천 팁</h2>
+    <div class="life-tips">
+      <div class="callout tip"><strong>먼저 숫자를 한 장에 모으기</strong><p>자산(금융·부동산)과 부채, 월 소득과 지출, 연금 예상액을 한 장에 적어 보세요. 시작 마법사에 입력하면 시뮬레이터 초기값이 채워집니다.</p></div>
+      <div class="callout tip"><strong>소득 공백부터 막기</strong><p>연금계좌는 55세부터, 국민연금은 65세부터 받습니다. 그 사이를 일반 자산과 재취업 소득으로 건널 수 있는지 먼저 확인하세요.</p></div>
+      <div class="callout tip"><strong>퇴직금은 IRP로 이전해 세금 이연</strong><p>IRP로 옮기고 연금으로 나눠 받으면 퇴직소득세가 감면됩니다. 수령 기간이 너무 짧으면 한도를 넘어 감면이 줄어듭니다.</p></div>
+      <div class="callout tip"><strong>세금·건강보험료는 따로 계산</strong><p>금융소득 2,000만원·1,000만원 기준선, 연 1,500만원 연금 한도, 건강보험 임의계속가입 등을 각각 확인하세요.</p></div>
+      <div class="callout tip"><strong>변수를 바꿔 비교하기</strong><p>한 번에 하나만 바꿔 시나리오 비교로 확인하면 어떤 선택이 효과가 큰지 알 수 있습니다.</p></div>
+    </div>
+
+    <h2>정년퇴직 전까지의 목표와 계획</h2>
+    <p class="hint">기한별로 이 영역의 목표와 실천 계획을 적어 두세요(자동 저장, 이 브라우저에만 보관).</p>
+    <div class="life-plan" data-life-area="finance">
+      <label for="plan_now">① 지금~1년 안에 할 일</label>
+      <textarea id="plan_now" data-life-plan="now" rows="3" placeholder="예) 이번 달에 국민연금 예상 수령액과 IRP·연금저축 잔액을 모두 조회해 한 장에 정리한다."></textarea>
+      <label for="plan_mid">② 정년 전 중간 목표 (1~3년)</label>
+      <textarea id="plan_mid" data-life-plan="mid" rows="3" placeholder="예) 정년 1년 전까지 소득 공백 기간의 필요 자금을 계산하고 부족하면 대책을 정한다."></textarea>
+      <label for="plan_end">③ 정년퇴직 전까지 이루고 싶은 모습</label>
+      <textarea id="plan_end" data-life-plan="end" rows="3" placeholder="예) 정년 전에 퇴직금 수령 방식(IRP 이전·수령 기간)을 확정한다."></textarea>
+      <div class="life-saved" id="lifeSaved" aria-live="polite"></div>
+    </div>
+
+    <h2>함께 보면 좋은 도구</h2>
+    <div class="learn-grid">
+      <a class="learn-card" href="wizard.html"><strong>🚀 시작 마법사</strong><span>질문 몇 개로 시뮬레이터 초기값 채우기</span></a>
+      <a class="learn-card" href="index.html"><strong>📊 시뮬레이터</strong><span>내 은퇴 현금흐름 계산</span></a>
+      <a class="learn-card" href="bridge.html"><strong>🌉 소득 공백 브리지</strong><span>55세·65세까지의 공백 점검</span></a>
+      <a class="learn-card" href="severance.html"><strong>🏦 퇴직금 IRP 이전</strong><span>퇴직소득세와 연금 수령 세금 비교</span></a>
+      <a class="learn-card" href="nhis.html"><strong>🩺 퇴직 후 건강보험</strong><span>임의계속가입 vs 지역가입자</span></a>
+      <a class="learn-card" href="tax-credit.html"><strong>🧮 세액공제 계산기</strong><span>연금계좌 세액공제 확인</span></a>
+      <a class="learn-card" href="financial-income.html"><strong>💰 금융소득 관리</strong><span>2,000만원 기준선 점검</span></a>
+      <a class="learn-card" href="learn.html"><strong>📚 연금·투자 가이드</strong><span>연금·투자 학습 자료</span></a>
+    </div>
+
+    <p class="pager"><a href="life-health.html">← 🏃 건강</a><a href="life-family.html">👨‍👩‍👧 가족 →</a></p>
+  </main>
+  <footer class="disclaimer">
+    ⚠️ 이 자료는 생애설계를 돕는 일반적인 참고 내용이며 의료·세무·재무·법률 자문이 아닙니다. 점검 결과와 계획은 이 브라우저에만 저장되며 서버로 전송되지 않습니다. 중요한 결정 전에는 공식 자료와 전문가를 통해 확인하세요.
+  </footer>
+  <script src="life.js"></script>
+  <script src="nav.js"></script>
+</body>
+</html>

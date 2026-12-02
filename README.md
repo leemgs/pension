@@ -18,6 +18,7 @@
 │   ├── events.test.js           # 생애 이벤트(일시 수입·지출) 검증
 │   ├── spending.test.js         # 생활비 곡선(지출 모델) 검증
 │   ├── wizard.test.js           # 시작 마법사 검증
+│   ├── life.test.js             # 생애설계 6영역 페이지 검증
 │   ├── nhis.test.js             # 퇴직 후 건강보험 비교 검증
 │   ├── severance.test.js        # 퇴직소득세·연금수령 세금 검증
 │   ├── bridge.test.js           # 소득 공백 브리지 계산 검증
@@ -48,6 +49,9 @@
     ├── assumptions.html         # 가정·세법 기준
     ├── links.html               # 참고 링크 (공식 사이트 모음)
     ├── financial-income.html    # 금융소득 2,000만원 기준선 관리
+    ├── life-design.html         # 55세 생애설계과정 소개(6영역 허브)
+    ├── life-work.html · life-health.html · life-finance.html · life-family.html · life-relation.html · life-leisure.html  # 6영역 점검·계획 페이지
+    ├── life.js · life.css       # 생애설계 점검 저장(localStorage)·스타일
     ├── nhis.js                  # 퇴직 후 건강보험(임의계속 vs 지역가입자·피부양자) 계산·화면
     ├── severance.js             # 퇴직금 → IRP 이전·퇴직소득세 계산·화면
     ├── bridge.js                # 소득 공백 브리지 플래너(퇴직~연금 수령 전) 계산·화면
