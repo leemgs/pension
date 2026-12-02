@@ -8,16 +8,16 @@ const read = (f) => fs.readFileSync(path.join(docs, f), "utf-8");
 const AREAS = [["work", "life-work.html"], ["health", "life-health.html"], ["finance", "life-finance.html"], ["family", "life-family.html"], ["relation", "life-relation.html"], ["leisure", "life-leisure.html"]];
 
 test("6개 영역 페이지와 과정 소개 페이지가 각각 고유한 주소로 존재한다", () => {
-  for (const [, f] of AREAS.concat([["hub", "index.html"]])) assert.ok(fs.existsSync(path.join(docs, f)), f);
+  for (const [, f] of AREAS.concat([["hub", "life-design.html"]])) assert.ok(fs.existsSync(path.join(docs, f)), f);
   assert.strictEqual(new Set(AREAS.map((a) => a[1])).size, 6);
 });
 
 test("모든 생애설계 페이지의 탭 메뉴가 7개 주소(소개+6영역)를 가리킨다", () => {
-  for (const f of AREAS.map((a) => a[1]).concat("index.html")) {
+  for (const f of AREAS.map((a) => a[1]).concat("life-design.html")) {
     const html = read(f);
     const tabs = html.slice(html.indexOf('class="life-tabs"'), html.indexOf("</nav>", html.indexOf('class="life-tabs"')));
     for (const [, g] of AREAS) assert.ok(tabs.includes('href="' + g + '"'), f + " → " + g);
-    assert.ok(tabs.includes('href="index.html"'), f);
+    assert.ok(tabs.includes('href="life-design.html"'), f);
     assert.ok(tabs.includes('aria-current="page"'), f + " 현재 페이지 표시");
   }
 });
@@ -34,7 +34,7 @@ test("영역 페이지에는 점검 항목·실천 팁·계획 입력이 있다"
 });
 
 test("과정 소개 페이지: 6영역 카드의 총 항목 수가 영역 페이지와 같다", () => {
-  const hub = read("index.html");
+  const hub = read("life-design.html");
   for (const [id, f] of AREAS) {
     const total = (read(f).match(/data-life-check="/g) || []).length;
     assert.ok(hub.includes('data-life-card="' + id + '" data-total="' + total + '"'), id);
@@ -44,7 +44,7 @@ test("과정 소개 페이지: 6영역 카드의 총 항목 수가 영역 페이
 });
 
 test("상단 메뉴에 55세 생애설계가 있다", () => {
-  assert.ok(read("nav.js").includes('href: "index.html"'));
+  assert.ok(read("nav.js").includes('href: "life-design.html"'));
 });
 
 test("life.js: 점수·단계·저장소 오류 처리", () => {
@@ -63,28 +63,4 @@ test("life.js: 점수·단계·저장소 오류 처리", () => {
   const bad = { console, localStorage: { getItem() { throw new Error("blocked"); }, setItem() { throw new Error("blocked"); } } };
   bad.globalThis = bad; bad.window = bad; vm.createContext(bad); vm.runInContext(read("life.js"), bad);
   assert.deepStrictEqual(JSON.parse(JSON.stringify(bad.LifeDesign.load())), {});
-});
-
-test("index.html이 생애설계 홈이고 시뮬레이터는 simulator.html이다", () => {
-  assert.ok(read("index.html").includes("55세 생애설계과정"));
-  assert.ok(!read("index.html").includes('id="kpi-area"'));
-  assert.ok(read("simulator.html").includes('id="scenario-panel"'));
-  const nav = read("nav.js");
-  assert.ok(nav.includes('href: "simulator.html"') && nav.includes('href: "index.html"'));
-});
-
-test("옛 주소: life-design.html은 index.html로 안내하고, 옛 index.html 딥링크는 simulator.html로 보낸다", () => {
-  assert.ok(read("life-design.html").includes('url=index.html'));
-  const js = read("life.js");
-  assert.ok(js.includes('location.replace("simulator.html"'));
-  assert.ok(/case\|preset\|wizard/.test(js));
-});
-
-test("시뮬레이터로 가는 내부 링크는 simulator.html을 쓰고 옛 index.html 딥링크가 남아 있지 않다", () => {
-  const bad = [];
-  for (const f of fs.readdirSync(docs).filter((x) => /\.(html|js)$/.test(x))) {
-    const t = read(f);
-    for (const m of t.matchAll(/index\.html[?#][^"'\s)<]*/g)) bad.push(f + ": " + m[0]);
-  }
-  assert.deepStrictEqual(bad, []);
 });

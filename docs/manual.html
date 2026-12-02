@@ -53,13 +53,13 @@
     <table>
       <tr><th>위치</th><th>구성</th><th>용도</th></tr>
       <tr><td>상단 버튼</td><td>상태 내보내기·불러오기, 기본값 초기화</td><td>백업, 다른 PC로 이동, 처음부터 다시 시작</td></tr>
-      <tr><td>좌측 <a href="simulator.html#scenario-panel">시나리오 패널</a></td><td>상태 저장/불러오기</td><td>이름을 붙여 조합을 보관하고 비교</td></tr>
-      <tr><td>좌측 <a href="simulator.html#target-panel">목표 CIF 패널</a></td><td>목표 월 현금흐름, 우선순위, 최적 조합 추천</td><td>부족분 자동 채우기</td></tr>
-      <tr><td>좌측 <a href="simulator.html#settings-panel">기본 설정</a></td><td>나이, 물가, 과세·건보료 옵션</td><td>전체 계산의 전제 조건</td></tr>
+      <tr><td>좌측 <a href="index.html#scenario-panel">시나리오 패널</a></td><td>상태 저장/불러오기</td><td>이름을 붙여 조합을 보관하고 비교</td></tr>
+      <tr><td>좌측 <a href="index.html#target-panel">목표 CIF 패널</a></td><td>목표 월 현금흐름, 우선순위, 최적 조합 추천</td><td>부족분 자동 채우기</td></tr>
+      <tr><td>좌측 <a href="index.html#settings-panel">기본 설정</a></td><td>나이, 물가, 과세·건보료 옵션</td><td>전체 계산의 전제 조건</td></tr>
       <tr><td>좌측 자산 카드</td><td>근로소득부터 거주주택까지 8개</td><td>소득원별 금액·개시 나이·수령 방식</td></tr>
-      <tr><td>우측 <a href="simulator.html#kpi-area">요약 지표</a></td><td>6개 카드</td><td>한눈에 보는 결과</td></tr>
-      <tr><td>우측 <a href="simulator.html#cif-chart">월간 CIF 그래프</a></td><td>누적 막대 + 실수령 선</td><td>나이별 소득 구성과 공백 확인</td></tr>
-      <tr><td>우측 <a href="simulator.html#detail-table">상세 표</a></td><td>연령별 세금·건보료·잔액</td><td>수치 확인, CSV 저장</td></tr>
+      <tr><td>우측 <a href="index.html#kpi-area">요약 지표</a></td><td>6개 카드</td><td>한눈에 보는 결과</td></tr>
+      <tr><td>우측 <a href="index.html#cif-chart">월간 CIF 그래프</a></td><td>누적 막대 + 실수령 선</td><td>나이별 소득 구성과 공백 확인</td></tr>
+      <tr><td>우측 <a href="index.html#detail-table">상세 표</a></td><td>연령별 세금·건보료·잔액</td><td>수치 확인, CSV 저장</td></tr>
     </table>
 
     <h2 id="s3">3. 핵심 용어</h2>
@@ -123,7 +123,7 @@
       <li><strong>만기 정산</strong>: 이익 중 비과세 한도까지는 세금이 없고, 초과분은 9.9% 분리과세입니다.</li>
       <li><strong>만기 자금 사용</strong>: 연금저축 이전(이전액의 10%, 연 최대 300만원 추가 세액공제), 현금 인출, 나머지 재가입 비율을 정합니다. 이전하려면 연금저축 자산을 켜 두세요.</li>
       <li>그래프와 표에 "ISA 만기 인출"과 잔액이 표시되고, ISA 잔액은 금융자산에 포함됩니다.</li>
-      <li><a href="simulator.html?case=isa-transfer">ISA→연금저축 이전 사례</a>로 가이드의 숫자(이전 6,000만원, 공제 한도 300만원)를 확인할 수 있습니다.</li>
+      <li><a href="index.html?case=isa-transfer">ISA→연금저축 이전 사례</a>로 가이드의 숫자(이전 6,000만원, 공제 한도 300만원)를 확인할 수 있습니다.</li>
     </ul>
 
     <h3>4-4-2. 생애 이벤트 (일시 수입·지출)</h3>
@@ -194,9 +194,9 @@
       <li><strong>⚖️ <a href="compare.html">시나리오 비교</a></strong>: 저장한 시나리오 2~6개를 고르면 핵심 지표를 한 표에 놓고 가장 유리한 값을 초록색으로 표시하며, 월 실수령액과 금융자산 추이를 겹쳐 그립니다.</li>
     </ul>
 
-    <div class="tip"><strong>가이드 사례(25개):</strong> 51세 퇴직(무소득·재취업), 연금저축 55세/65세 수령, ISA→연금저축 이전, 국민연금 조기·정상·연기, 월배당 4%/8%, 4% 인출률 법칙(일시 지출 반영 여부), 은퇴 설계(생활비 일정·곡선·일시 지출), 건강보험료 절감(일반 계좌 vs 연금계좌, 배당 1,000만원 선), 인출 전략(연 1,500만원 한도·비과세 원금·퇴직연금 연차)을 <a href="scenarios.html">시나리오</a> 페이지에서 주제별로 찾아 열 수 있습니다. 대표 예:  <a href="learn.html">연금·투자 가이드</a>의 '55세 vs 65세 수령' 예시는 <a href="simulator.html?case=pension-55">시뮬레이터</a>에서 그대로 재현하고 <a href="compare.html?cases=pension-55,pension-65">나란히 비교</a>할 수 있습니다. 가이드의 총 세금 1,045만원과 880만원이 시뮬레이터 계산과 일치합니다.</div>
+    <div class="tip"><strong>가이드 사례(25개):</strong> 51세 퇴직(무소득·재취업), 연금저축 55세/65세 수령, ISA→연금저축 이전, 국민연금 조기·정상·연기, 월배당 4%/8%, 4% 인출률 법칙(일시 지출 반영 여부), 은퇴 설계(생활비 일정·곡선·일시 지출), 건강보험료 절감(일반 계좌 vs 연금계좌, 배당 1,000만원 선), 인출 전략(연 1,500만원 한도·비과세 원금·퇴직연금 연차)을 <a href="scenarios.html">시나리오</a> 페이지에서 주제별로 찾아 열 수 있습니다. 대표 예:  <a href="learn.html">연금·투자 가이드</a>의 '55세 vs 65세 수령' 예시는 <a href="index.html?case=pension-55">시뮬레이터</a>에서 그대로 재현하고 <a href="compare.html?cases=pension-55,pension-65">나란히 비교</a>할 수 있습니다. 가이드의 총 세금 1,045만원과 880만원이 시뮬레이터 계산과 일치합니다.</div>
 
-<div class="tip"><strong>55세 생애설계:</strong> <a href="index.html">55세 생애설계과정</a>은 인생 6영역(<a href="life-work.html">일</a>·<a href="life-health.html">건강</a>·<a href="life-finance.html">재무</a>·<a href="life-family.html">가족</a>·<a href="life-relation.html">관계</a>·<a href="life-leisure.html">여가</a>)의 준비 상태를 체크리스트로 점검하고, 정년퇴직 전까지의 목표와 계획을 적어 두는 페이지입니다. 기록은 이 브라우저에만 저장됩니다.</div>
+<div class="tip"><strong>55세 생애설계:</strong> <a href="life-design.html">55세 생애설계과정</a>은 인생 6영역(<a href="life-work.html">일</a>·<a href="life-health.html">건강</a>·<a href="life-finance.html">재무</a>·<a href="life-family.html">가족</a>·<a href="life-relation.html">관계</a>·<a href="life-leisure.html">여가</a>)의 준비 상태를 체크리스트로 점검하고, 정년퇴직 전까지의 목표와 계획을 적어 두는 페이지입니다. 기록은 이 브라우저에만 저장됩니다.</div>
 <div class="tip"><strong>퇴직 후 건강보험:</strong> 퇴직 후 36개월 임의계속가입과 지역가입자 보험료를 월별로 비교하고 36개월 뒤 보험료, 피부양자 가능성을 <a href="nhis.html">퇴직 후 건강보험</a>에서 점검합니다. 임의계속 보험료의 본인 부담 비율은 확정하지 못해 50%와 100% 두 가정을 보여 줍니다.</div>
 <div class="tip"><strong>퇴직금 IRP 이전:</strong> 퇴직급여와 근속연수로 퇴직소득세(연분연승)를 계산하고, IRP로 옮겨 연금으로 받을 때 줄어드는 세금과 수령 기간별 차이를 <a href="severance.html">퇴직금 IRP 이전 시뮬레이션</a>에서 비교합니다.</div>
 <div class="tip"><strong>소득 공백 브리지:</strong> 퇴직 후 연금계좌(55세)·국민연금(65세) 수령 전까지 일반 자산과 재취업 소득으로 버틸 수 있는지, 필요한 금액이 얼마인지 <a href="bridge.html">소득 공백 브리지 플래너</a>에서 계산합니다. 세금·건보료는 생활비에 포함해 넣는 단순 계산이므로 정밀한 결과는 시뮬레이터에서 확인하세요.</div>
@@ -206,7 +206,7 @@
 
         <h2 id="s6">6. 목표 CIF 자동조절과 최적 조합 추천</h2>
     <ol>
-      <li><a href="simulator.html#target-panel">목표 CIF 패널</a>에서 자동조절을 켭니다.</li>
+      <li><a href="index.html#target-panel">목표 CIF 패널</a>에서 자동조절을 켭니다.</li>
       <li>목표 월 금액과 기준을 고릅니다: 세후/세전 × 현재가치(매년 물가만큼 증액)/명목 고정.</li>
       <li>적용 시작 나이를 정합니다. 계좌형 연금의 개시 나이가 이 값에 맞춰 연동됩니다.</li>
       <li>우선순위 목록에서 자동조절할 자산을 체크하고 순서를 정합니다(체크 해제 = 직접 설정 고정).</li>
@@ -222,14 +222,14 @@
       <li><strong>중간기</strong>(기본 75~84세)와 <strong>후기</strong>(85세~)에는 입력한 비율(기본 85%, 80%)만큼 줄어듭니다.</li>
       <li><strong>의료·돌봄비</strong>는 시작 나이(기본 75세)부터 월 금액(기본 50만원, 현재가치)이 더해지고, 일반 물가보다 연 1.5%p 더 빠르게 오릅니다.</li>
       <li>목표 CIF 자동조절을 켜야 효과가 나타납니다. 그래프의 노란 점선과 표의 "목표/부족" 열이 연령별로 달라지고, 부족 연수와 목표 역산·몬테카를로 확률에도 반영됩니다.</li>
-      <li><a href="simulator.html">시뮬레이터</a> 목표 패널의 "📉 연령별 목표 월 현금흐름" 미리보기에서 나이별 금액을 확인할 수 있습니다. 목표 역산의 금액은 활동기 기준 기본 생활비입니다.</li>
+      <li><a href="index.html">시뮬레이터</a> 목표 패널의 "📉 연령별 목표 월 현금흐름" 미리보기에서 나이별 금액을 확인할 수 있습니다. 목표 역산의 금액은 활동기 기준 기본 생활비입니다.</li>
     </ul>
 
         <h2 id="s7">7. 활용 방법 (질문별 사용 예)</h2>
     <table>
       <tr><th>궁금한 점</th><th>이렇게 해 보세요</th></tr>
-      <tr><td>국민연금을 늦추는 게 이득일까?</td><td>상태를 저장한 뒤 개시 나이만 65 → 68세로 바꿔 저장하고, 75세 월 실수령과 종료 잔여 재산을 비교합니다. <a href="simulator.html?preset=3">연기연금 시나리오</a>를 출발점으로 쓸 수 있습니다.</td></tr>
-      <tr><td>조기은퇴(56세)가 가능한가?</td><td><a href="simulator.html?preset=2">조기은퇴 시나리오</a>를 열고 그래프의 소득 공백과 목표 달성 현황(미달 연수)을 확인합니다.</td></tr>
+      <tr><td>국민연금을 늦추는 게 이득일까?</td><td>상태를 저장한 뒤 개시 나이만 65 → 68세로 바꿔 저장하고, 75세 월 실수령과 종료 잔여 재산을 비교합니다. <a href="index.html?preset=3">연기연금 시나리오</a>를 출발점으로 쓸 수 있습니다.</td></tr>
+      <tr><td>조기은퇴(56세)가 가능한가?</td><td><a href="index.html?preset=2">조기은퇴 시나리오</a>를 열고 그래프의 소득 공백과 목표 달성 현황(미달 연수)을 확인합니다.</td></tr>
       <tr><td>생활비 월 500만원을 맞추려면?</td><td>목표 CIF를 5백만원, 세후·현재가치로 설정하고 자동조절을 켠 뒤 부족 연수가 0이 되는지 봅니다.</td></tr>
       <tr><td>건보료가 얼마나 부담될까?</td><td>상세 표의 건보료·재산세 열과 요약 지표의 실효 차감률을 봅니다. 사적연금 포함 옵션을 켜서 최악의 경우도 확인하세요.</td></tr>
       <tr><td>주택연금을 켜면 어떻게 될까?</td><td>켠 상태와 끈 상태를 각각 저장해 월 실수령(↑)과 종료 시점 순자산(↓)을 비교합니다.</td></tr>
@@ -261,7 +261,7 @@
     <h3>Q. 이전에 저장한 값이 사라졌습니다.</h3>
     <p>브라우저 저장소를 지웠거나 다른 브라우저·기기에서 연 경우입니다. 평소 JSON으로 내보내 백업해 두세요.</p>
     <h3>Q. 파일을 더블클릭했는데 저장이 안 되는 것 같습니다.</h3>
-    <p><code>simulator.html</code>을 직접 열면 브라우저 저장소를 사용합니다. 폴더 파일로 자동 저장하려면 <code>server.py</code>(또는 실행 .bat)로 여세요.</p>
+    <p><code>index.html</code>을 직접 열면 브라우저 저장소를 사용합니다. 폴더 파일로 자동 저장하려면 <code>server.py</code>(또는 실행 .bat)로 여세요.</p>
     <h3>Q. 결과를 세무 신고나 계약 판단에 써도 되나요?</h3>
     <p>안 됩니다. 계획 수립을 돕는 추정 도구이며 세무·재무 자문이 아닙니다. 중요한 결정은 공식 계산기와 전문가를 통해 확인하세요.</p>
   </main>

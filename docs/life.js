@@ -64,13 +64,6 @@
     paint();
   }
 
-  // 옛 주소 호환: 예전에는 index.html이 시뮬레이터였습니다. 시뮬레이터용 딥링크(?case= ?preset= ?wizard= #s= #패널)로 열리면 simulator.html로 보냅니다.
-  var hubPage = document.querySelectorAll("[data-life-card]").length > 0;
-  if (hubPage && typeof location !== "undefined" && (/[?&](case|preset|wizard)=/.test(location.search) || location.hash.length > 1)) {
-    location.replace("simulator.html" + location.search + location.hash);
-    return;
-  }
-
   // ---- 과정 소개(허브) ----
   var cards = document.querySelectorAll("[data-life-card]");
   if (cards.length) {

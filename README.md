@@ -35,7 +35,7 @@
     ├── share.js                 # 공유 링크 인코딩/복원 (#s=..., diff+압축, 입력 검증)
     ├── wizard.html              # 시작 마법사 (질문 → 초기값, 보기 전용으로 열림)
     ├── wizard.js                # 마법사 로직(답변 → 상태 변환·검증)
-    ├── simulator.html           # 시뮬레이터
+    ├── index.html               # 시뮬레이터 (진입점)
     ├── scenarios.html           # 시나리오 소개 (?preset=1~3 딥링크)
     ├── compare.html             # 저장 시나리오 나란히 비교
     ├── taxrates.js              # 연도별 보험료율·기준값 (2024~2027)
@@ -49,8 +49,7 @@
     ├── assumptions.html         # 가정·세법 기준
     ├── links.html               # 참고 링크 (공식 사이트 모음)
     ├── financial-income.html    # 금융소득 2,000만원 기준선 관리
-    ├── index.html               # 55세 생애설계과정 소개(6영역 허브, 사이트 첫 화면)
-    ├── life-design.html         # 옛 주소 → index.html 안내(이동)
+    ├── life-design.html         # 55세 생애설계과정 소개(6영역 허브)
     ├── life-work.html · life-health.html · life-finance.html · life-family.html · life-relation.html · life-leisure.html  # 6영역 점검·계획 페이지
     ├── life.js · life.css       # 생애설계 점검 저장(localStorage)·스타일
     ├── nhis.js                  # 퇴직 후 건강보험(임의계속 vs 지역가입자·피부양자) 계산·화면
@@ -106,7 +105,7 @@
 
 ## 실행 방법
 
-- **간단 실행:** `docs/simulator.html`을 크롬/엣지 등 브라우저에서 엽니다.
+- **간단 실행:** `docs/index.html`을 크롬/엣지 등 브라우저에서 엽니다.
   Python 없이 단독으로 동작하며, 브라우저 자동저장을 사용합니다.
 - **로컬 서버 실행(Python):**
   ```bash
@@ -121,9 +120,8 @@
 
 | 메뉴 | 주소 |
 |------|------|
-| 55세 생애설계 (첫 화면) | `docs/index.html` (6영역: `life-work`·`life-health`·`life-finance`·`life-family`·`life-relation`·`life-leisure` `.html`) |
 | 시작 마법사 | `docs/wizard.html` |
-| 시뮬레이터 | `docs/simulator.html` |
+| 시뮬레이터 | `docs/index.html` |
 | 시나리오 | `docs/scenarios.html` |
 | 시나리오 비교 | `docs/compare.html` |
 | 사용 가이드 | `docs/guide.html` |
@@ -134,8 +132,8 @@
 | 금융소득 관리 | `docs/financial-income.html` |
 | 연금·투자 가이드 | `docs/learn.html` (하위: `learn-top3.html`, `learn-guide.html`, `learn-accounts.html`) |
 
-시뮬레이터 안의 영역은 `simulator.html#kpi-area`, `#cif-chart`, `#detail-table`, `#target-panel`, `#settings-panel`, `#scenario-panel`로,
-시나리오는 `simulator.html?preset=1`~`3`, 가이드 사례는 `simulator.html?case=pension-55` / `?case=pension-65`, 사례 비교는 `compare.html?cases=pension-55,pension-65`로 바로 열 수 있습니다.
+시뮬레이터 안의 영역은 `index.html#kpi-area`, `#cif-chart`, `#detail-table`, `#target-panel`, `#settings-panel`, `#scenario-panel`로,
+시나리오는 `index.html?preset=1`~`3`, 가이드 사례는 `index.html?case=pension-55` / `?case=pension-65`, 사례 비교는 `compare.html?cases=pension-55,pension-65`로 바로 열 수 있습니다.
 
 ## 프리셋
 

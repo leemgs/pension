@@ -4237,7 +4237,7 @@
       const nb = document.getElementById("npBasis");
       if (nb) nb.addEventListener("change", renderNpPanel);
     }
-    // 주소의 #패널id 로 분석 패널을 바로 열기 (예: simulator.html#npPanel)
+    // 주소의 #패널id 로 분석 패널을 바로 열기 (예: index.html#npPanel)
     const hid = location.hash.slice(1);
     const hp = hid ? document.getElementById(hid) : null;
     if (hp && hp.tagName === "DETAILS") {
@@ -4325,7 +4325,7 @@
     await handleShareHash();
     window.addEventListener("hashchange", () => { handleShareHash(); });
 
-    // 시작 마법사 결과: simulator.html?wizard=1 → 마법사가 만든 상태를 보기 전용으로 열기(내 작업 상태는 보존)
+    // 시작 마법사 결과: index.html?wizard=1 → 마법사가 만든 상태를 보기 전용으로 열기(내 작업 상태는 보존)
     try {
       if (new URLSearchParams(location.search).get("wizard") === "1") {
         const raw = localStorage.getItem("fi_cif_wizard_state_v1");
@@ -4341,7 +4341,7 @@
       }
     } catch (_) {}
 
-    // 딥링크: simulator.html?case=pension-55 → 학습 자료의 사례를 시뮬레이터로 재현
+    // 딥링크: index.html?case=pension-55 → 학습 자료의 사례를 시뮬레이터로 재현
     try {
       const cid = new URLSearchParams(location.search).get("case");
       const c = cid && window.SimulatorCases ? window.SimulatorCases.get(cid) : null;
@@ -4355,7 +4355,7 @@
       }
     } catch (_) {}
 
-    // 딥링크: simulator.html?preset=2 → 이름이 "2."로 시작하는 프리셋을 자동 적용
+    // 딥링크: index.html?preset=2 → 이름이 "2."로 시작하는 프리셋을 자동 적용
     try {
       const want = new URLSearchParams(location.search).get("preset");
       if (want && Array.isArray(savedPresets)) {

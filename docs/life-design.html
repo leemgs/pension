@@ -5,19 +5,102 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow, noarchive" />
   <script src="assets/site.js"></script>
-  <title>55세 생애설계과정 이동 안내 | 노후 현금흐름(CIF) 시뮬레이터</title>
-  <meta http-equiv="refresh" content="0; url=index.html" />
+  <title>과정 소개 | 55세 생애설계과정</title>
+  <meta name="description" content="DX부문 55세 재직자 대상 생애설계과정: 인생 6영역(일·건강·재무·가족·관계·여가) 점검과 정년퇴직 전 계획 수립" />
   <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="learn.css" />
+  <link rel="stylesheet" href="life.css" />
 </head>
 <body>
   <nav id="siteNav"></nav>
-  <main class="doc-page">
+  <main class="doc-page learn life">
+    <nav class="life-tabs" aria-label="생애설계 6영역 메뉴">
+      <a href="life-design.html" class="active" aria-current="page">🧭 과정 소개</a>
+      <a href="life-work.html">💼 일</a>
+      <a href="life-health.html">🏃 건강</a>
+      <a href="life-finance.html">💰 재무</a>
+      <a href="life-family.html">👨‍👩‍👧 가족</a>
+      <a href="life-relation.html">🤝 관계</a>
+      <a href="life-leisure.html">🎨 여가</a>
+    </nav>
     <h1>🧭 55세 생애설계과정</h1>
-    <p>이 페이지는 <a href="index.html">index.html</a>로 옮겨졌습니다. 자동으로 이동하지 않으면 링크를 눌러 주세요.</p>
+    <p class="lead">50대 후반의 생애설계와 미래 준비의 시작. 인생 6영역(일·건강·재무·가족·관계·여가)의 현재 준비 상태를 점검하고, 정년퇴직 전까지의 영역별 목표와 실천 계획을 세웁니다.</p>
+
+    <div class="life-info">
+      <div><span>대상</span><strong>DX부문, 55세의 재직자 (당해년 기준)</strong></div>
+      <div><span>방식</span><strong>집합 교육, 1일 (8시간)</strong></div>
+      <div><span>목표</span><strong>인생 6영역에 대한 미래 준비 상황을 점검하고, 정년퇴직 전까지의 영역별 목표와 계획 수립</strong></div>
+    </div>
+
+    <h2>과정 구성</h2>
+    <ol class="life-flow">
+      <li><strong>도입 강의</strong> 50대 후반의 생애설계와 미래 준비의 시작</li>
+      <li><strong>6영역 점검과 계획</strong> 인생 6영역별 현재 준비 상태 점검, 실천 계획 수립</li>
+      <li><strong>정리</strong> 영역별 목표와 계획을 정년퇴직 전 시점까지 연결</li>
+    </ol>
+
+    <h2>인생 6영역</h2>
+    <p class="hint">영역을 눌러 점검과 계획 페이지로 이동합니다. 아래 점수는 각 영역에서 체크한 항목 수입니다(이 브라우저에 저장된 기록 기준).</p>
+    <div class="life-areas" id="lifeAreas">
+      <a class="life-area" href="life-work.html" data-life-card="work" data-total="7">
+        <span class="life-no">①</span>
+        <strong>💼 일</strong>
+        <span class="life-sub">조직 안의 역할과 책임, 업무의 가치를 높이는 방법</span>
+        <span class="life-mini"><i></i></span>
+        <span class="life-count">미점검</span>
+      </a>
+      <a class="life-area" href="life-health.html" data-life-card="health" data-total="8">
+        <span class="life-no">②</span>
+        <strong>🏃 건강</strong>
+        <span class="life-sub">중장년의 건강관리법, 배우자와 함께하는 건강관리</span>
+        <span class="life-mini"><i></i></span>
+        <span class="life-count">미점검</span>
+      </a>
+      <a class="life-area" href="life-finance.html" data-life-card="finance" data-total="8">
+        <span class="life-no">③</span>
+        <strong>💰 재무</strong>
+        <span class="life-sub">은퇴를 대비하는 안정적 재무관리, 연금관리 노하우</span>
+        <span class="life-mini"><i></i></span>
+        <span class="life-count">미점검</span>
+      </a>
+      <a class="life-area" href="life-family.html" data-life-card="family" data-total="8">
+        <span class="life-no">④</span>
+        <strong>👨‍👩‍👧 가족</strong>
+        <span class="life-sub">가족의 의미 재조명, 구성원 간의 관계 회복과 유지</span>
+        <span class="life-mini"><i></i></span>
+        <span class="life-count">미점검</span>
+      </a>
+      <a class="life-area" href="life-relation.html" data-life-card="relation" data-total="8">
+        <span class="life-no">⑤</span>
+        <strong>🤝 관계</strong>
+        <span class="life-sub">중장년의 관계 맺기, 다양한 세대와의 관계 형성</span>
+        <span class="life-mini"><i></i></span>
+        <span class="life-count">미점검</span>
+      </a>
+      <a class="life-area" href="life-leisure.html" data-life-card="leisure" data-total="8">
+        <span class="life-no">⑥</span>
+        <strong>🎨 여가</strong>
+        <span class="life-sub">나에게 있어 여가란?, 내게 맞는 여가생활의 선택</span>
+        <span class="life-mini"><i></i></span>
+        <span class="life-count">미점검</span>
+      </a>
+    </div>
+
+    <div class="life-summary">
+      <div id="lifeTotal" aria-live="polite"></div>
+      <div class="life-actions">
+        <button type="button" id="lifePrint" class="btn">🖨️ 내 점검·계획 요약 인쇄</button>
+        <button type="button" id="lifeReset" class="btn">기록 지우기</button>
+      </div>
+    </div>
+    <div id="lifePrintArea" class="life-print" hidden></div>
+
+    <div class="callout note"><strong>재무 영역과 시뮬레이터</strong><p>재무 영역은 이 사이트의 <a href="index.html">은퇴 현금흐름 시뮬레이터</a>와 <a href="wizard.html">시작 마법사</a>, <a href="bridge.html">소득 공백 브리지</a>, <a href="severance.html">퇴직금 IRP 이전</a>, <a href="nhis.html">퇴직 후 건강보험</a> 도구로 실제 숫자를 확인할 수 있습니다.</p></div>
   </main>
   <footer class="disclaimer">
-    ⚠️ 이 자료는 생애설계를 돕는 일반적인 참고 내용이며 의료·세무·재무·법률 자문이 아닙니다.
+    ⚠️ 이 자료는 생애설계를 돕는 일반적인 참고 내용이며 의료·세무·재무·법률 자문이 아닙니다. 점검 결과와 계획은 이 브라우저에만 저장되며 서버로 전송되지 않습니다. 중요한 결정 전에는 공식 자료와 전문가를 통해 확인하세요.
   </footer>
+  <script src="life.js"></script>
   <script src="nav.js"></script>
 </body>
 </html>
