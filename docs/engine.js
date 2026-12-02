@@ -918,13 +918,18 @@
    * - in: 일반 투자 계좌(꺼져 있으면 현금처럼 잔액만 보유)에 입금
    * - out: 출처 순서대로 인출, 모자라면 unfunded로 기록
    * infl: 해당 시점 물가 배율(현재가치 금액을 명목으로 환산)
+   * 이벤트: { label, age, amount, kind, years?, fixed? } — years가 2 이상이면 매년 같은 금액이 반복됩니다.
    */
   function applyEvents(events, s, age, infl) {
     const res = { inNominal: 0, outNominal: 0, unfunded: 0, items: [] };
     if (!events || !events.length) return res;
     for (const ev of events) {
-      if (!ev || Math.round(num(ev.age)) !== age) continue;
-      const amt = Math.max(0, num(ev.amount)) * infl;
+      if (!ev) continue;
+      // years(기본 1): 시작 나이부터 매년 반복되는 이벤트(대출 상환·교육비·돌봄비 등). fixed: 물가 연동 없이 명목 금액 고정(대출 원리금)
+      const start = Math.round(num(ev.age));
+      const years = Math.max(1, Math.min(60, Math.round(num(ev.years, 1))));
+      if (age < start || age >= start + years) continue;
+      const amt = Math.max(0, num(ev.amount)) * (ev.fixed ? 1 : infl);
       if (amt <= 0) continue;
       if (ev.kind === "in") {
         s.stock.bal += amt;

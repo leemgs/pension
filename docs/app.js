@@ -3589,6 +3589,10 @@
     { label: "퇴직금·보험 일시금", kind: "in", amount: 100, age: 60 },
     { label: "상속·증여 수령", kind: "in", amount: 200, age: 65 },
     { label: "주택 매각 순수령액", kind: "in", amount: 300, age: 75 },
+    // 반복(연 단위) 템플릿: years 동안 매년 같은 금액. fixed는 물가 연동 없이 명목 고정(대출 원리금)
+    { label: "주택담보대출 원리금 상환(연)", kind: "out", amount: 15, age: 55, years: 10, fixed: true },
+    { label: "자녀 교육비(연)", kind: "out", amount: 10, age: 55, years: 4 },
+    { label: "부모 돌봄·부양비(연)", kind: "out", amount: 12, age: 60, years: 10 },
   ];
 
   function renderEventsPanel() {
@@ -3608,12 +3612,43 @@
     sel.addEventListener("change", () => {
       if (sel.value === "") return;
       const p = sel.value === "custom" ? { label: "새 이벤트", kind: "out", amount: 10, age: Math.max(currentState.meta.currentAge + 1, 60) } : EVENT_PRESETS[Number(sel.value)];
-      evs.push({ label: p.label, kind: p.kind, amount: p.amount, age: p.age });
+      evs.push({ label: p.label, kind: p.kind, amount: p.amount, age: p.age, ...(p.years > 1 ? { years: p.years } : {}), ...(p.fixed ? { fixed: true } : {}) });
       renderEventsPanel();
       done();
     });
     addRow.appendChild(sel);
     box.appendChild(addRow);
+
+    // 대출 상환 계산기: 잔액·금리·남은 기간 → 연 상환액을 구해 반복 지출 이벤트로 추가
+    if (window.SimulatorDebt) {
+      const det = document.createElement("details");
+      det.className = "ev-loan";
+      det.innerHTML = `<summary>🏦 대출 상환 계산해서 추가</summary>
+        <div class="ev-grid">
+          <label>대출 잔액(백만원)<input type="number" class="num-input lo-bal" min="0" step="10" value="150" /></label>
+          <label>연 금리(%)<input type="number" class="num-input lo-rate" min="0" max="30" step="0.1" value="4.5" /></label>
+          <label>남은 기간(년)<input type="number" class="num-input lo-years" min="1" max="40" step="1" value="10" /></label>
+          <label>상환 방식<select class="select-input lo-method"><option value="annuity">원리금균등</option><option value="principal">원금균등(첫해 기준)</option></select></label>
+        </div>
+        <div class="hint lo-out" aria-live="polite"></div>
+        <button type="button" class="btn lo-add">이 대출을 지출 이벤트로 추가</button>`;
+      const g = (c) => det.querySelector(c);
+      const calc = () => window.SimulatorDebt.loanPlan({ balance: g(".lo-bal").value, ratePct: g(".lo-rate").value, years: g(".lo-years").value, method: g(".lo-method").value });
+      const show = () => {
+        const r = calc();
+        g(".lo-out").textContent = `첫해 연 상환액 약 ${r.yearlyFirst.toFixed(1)}백만원(월 약 ${(r.monthlyFirst * 100).toFixed(0)}만원), 총 이자 약 ${r.totalInterest.toFixed(1)}백만원. 이벤트는 매년 같은 금액(원리금균등 기준)으로 들어가며 물가 연동은 하지 않습니다. 변동금리·중도상환은 반영하지 않습니다.`;
+      };
+      det.querySelectorAll("input,select").forEach((el) => el.addEventListener("input", show));
+      g(".lo-add").addEventListener("click", () => {
+        const r = calc();
+        if (!(r.balance > 0)) return;
+        evs.push({ label: "대출 원리금 상환", kind: "out", amount: Math.round(r.yearlyFirst * 10) / 10, age: Math.max(currentState.meta.currentAge, 20), years: r.years, fixed: true });
+        renderEventsPanel();
+        done();
+      });
+      show();
+      box.appendChild(det);
+    }
 
     if (!evs.length) {
       const empty = document.createElement("div");
@@ -3633,9 +3668,11 @@
         <div class="ev-grid">
           <label>나이<input type="number" class="num-input ev-age" min="${currentState.meta.currentAge}" max="${currentState.meta.endAge}" step="1" value="${Number(e.age) || 60}" /></label>
           <label>금액(백만원)<input type="number" class="num-input ev-amt" min="0" step="1" value="${Number(e.amount) || 0}" /></label>
+          <label>기간(년)<input type="number" class="num-input ev-years" min="1" max="60" step="1" value="${Math.max(1, Math.round(Number(e.years) || 1))}" /></label>
           <label>구분<select class="select-input ev-kind"><option value="out"${e.kind !== "in" ? " selected" : ""}>지출 ▼</option><option value="in"${e.kind === "in" ? " selected" : ""}>수입 ▲</option></select></label>
           <button type="button" class="btn btn-danger ev-del" title="삭제" aria-label="이벤트 삭제">✕</button>
         </div>
+        <label class="ev-fixed"><input type="checkbox" class="ev-fix"${e.fixed ? " checked" : ""} /> 물가 연동 안 함(명목 금액 고정, 대출 원리금 등)</label>
         <div class="range-msg ev-msg" hidden></div>`;
       const msg = row.querySelector(".ev-msg");
       const check = () => {
@@ -3649,6 +3686,8 @@
       row.querySelector(".ev-age").addEventListener("input", (ev) => { e.age = Number(ev.target.value); check(); done(); });
       row.querySelector(".ev-amt").addEventListener("input", (ev) => { e.amount = Number(ev.target.value); check(); done(); });
       row.querySelector(".ev-kind").addEventListener("change", (ev) => { e.kind = ev.target.value; done(); });
+      row.querySelector(".ev-years").addEventListener("input", (ev) => { const v = Math.max(1, Math.min(60, Math.round(Number(ev.target.value)) || 1)); if (v > 1) e.years = v; else delete e.years; done(); });
+      row.querySelector(".ev-fix").addEventListener("change", (ev) => { if (ev.target.checked) e.fixed = true; else delete e.fixed; done(); });
       row.querySelector(".ev-del").addEventListener("click", () => { evs.splice(i, 1); renderEventsPanel(); done(); });
       check();
       box.appendChild(row);
@@ -3656,7 +3695,7 @@
     const note = document.createElement("div");
     note.className = "hint";
     note.style.marginTop = "6px";
-    note.textContent = "금액은 현재가치(물가만큼 증액)이며 연초에 반영됩니다. 지출은 일반 투자 → ISA → 연금저축 → IRP → DC 순으로 인출하고(연금계좌는 55세 이후), 세금은 반영하지 않습니다.";
+    note.textContent = "금액은 현재가치(물가만큼 증액, '물가 연동 안 함'을 켜면 명목 고정)이며 연초에 반영됩니다. 기간이 2년 이상이면 시작 나이부터 매년 반복됩니다. 지출은 일반 투자 → ISA → 연금저축 → IRP → DC 순으로 인출하고(연금계좌는 55세 이후), 세금은 반영하지 않습니다.";
     box.appendChild(note);
   }
 
@@ -3742,7 +3781,7 @@
         <tr><th>값 기준</th><td>${modeTxt}</td><th>보험료율 기준</th><td>${rateTxt} (건보 ${tx.nhisRate}%, 장기요양 ${tx.ltciRateOfNhis}%, 점수당 ${tx.nhisPointValue}원)</td></tr>
         <tr><th>목표 CIF</th><td>${t.enabled ? `월 ${t.netMonthly}백만원 (${t.measure === "net" ? "세후" : "세전"}, ${t.basis === "real" ? "현재가치" : "명목"}, ${t.startAge}세부터)` : "미설정"}</td><th>사적연금 과세</th><td>${esc(tx.privatePensionOver15MMode)}</td></tr>
       </tbody></table>
-      ${(currentState.events || []).length ? `<h3>생애 이벤트</h3><table class="ps-table"><tbody>${[...currentState.events].sort((x, y) => x.age - y.age).map((e) => `<tr><td>${esc(e.age)}세</td><td>${esc(e.label || "")}</td><td>${e.kind === "in" ? "수입 +" : "지출 -"}${esc(e.amount)}백만원(현재가치)</td></tr>`).join("")}</tbody></table>` : ""}
+      ${(currentState.events || []).length ? `<h3>생애 이벤트</h3><table class="ps-table"><tbody>${[...currentState.events].sort((x, y) => x.age - y.age).map((e) => `<tr><td>${esc(e.age)}세</td><td>${esc(e.label || "")}</td><td>${e.kind === "in" ? "수입 +" : "지출 -"}${esc(e.amount)}백만원${Number(e.years) > 1 ? ` × ${esc(e.years)}년` : ""}${e.fixed ? "(명목 고정)" : "(현재가치)"}</td></tr>`).join("")}</tbody></table>` : ""}
       <h3>자산별 입력 요약</h3>
       <table class="ps-table"><tbody>${rows}</tbody></table>`;
   }

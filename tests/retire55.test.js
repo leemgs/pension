@@ -26,7 +26,7 @@ test("55세 퇴직: 56~60세 재취업 소득이 있으면 금융자산 소진�
 
 test("55세 퇴직 사례가 주제 묶음에 있고 비교 링크가 맞다", () => {
   const t = sb.SimulatorCases.groups().find((x) => x.topic.id === "retire55");
-  assert.strictEqual(t.groups[0].compare, "retire55-base,retire55-work,retire55-phased");
+  assert.strictEqual(t.groups[0].compare, "retire55-base,retire55-work,retire55-phased,retire55-loan");
 });
 
 test("모든 사례: 화면이 다시 계산하는 수익률(성장/배당 가중평균)과 사례의 수익률이 같다", () => {

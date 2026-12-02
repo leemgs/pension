@@ -54,12 +54,16 @@
     if ("events" in out) {
       var evs = Array.isArray(out.events) ? out.events : [];
       out.events = evs.slice(0, 50).filter(isObj).map(function (e) {
-        return {
+        var o = {
           label: String(e.label == null ? "" : e.label).slice(0, 40),
           age: Math.round(Number(e.age)) || 0,
           amount: isFinite(Number(e.amount)) ? Math.max(0, Math.min(1e6, Number(e.amount))) : 0,
           kind: e.kind === "in" ? "in" : "out",
         };
+        var yrs = Math.max(1, Math.min(60, Math.round(Number(e.years)) || 1));
+        if (yrs > 1) o.years = yrs;           // 반복 이벤트(기본값 1은 생략해 기존 링크와 같게 유지)
+        if (e.fixed === true) o.fixed = true; // 물가 연동 안 함
+        return o;
       });
     }
     // 추가 근로 구간(재취업 계획): 최대 10개, 숫자 범위 제한
