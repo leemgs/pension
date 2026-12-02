@@ -81,6 +81,9 @@
           startAge: 52, // 근로 시작 나이
           workYears: 6, // 근로 기간 (몇 년 동안, 52~57세)
           monthlyGrossSalary: 5.0, // 세전 월 급여 (백만원, 500만원)
+          // 추가 근로 구간(재취업 단계·소득 감소·쉬는 기간·겹치는 부업 등): { startAge, years, monthlyGross(백만원, 세전), change(연 증감률 %) }
+          // 위 기본 구간과 합쳐서 계산하며 같은 나이에 겹치면 월 급여를 더합니다. 최대 10개.
+          phases: [],
         },
         // 1. 국민연금
         nationalPension: {
@@ -980,6 +983,39 @@
     privatePension: 0,
   };
 
+  /** 근로소득 구간 목록: 기본 구간(startAge·workYears·monthlyGrossSalary) + 추가 구간(phases). 비정상 값은 보정합니다. */
+  function earnedSegments(ei) {
+    const segs = [];
+    if (!ei) return segs;
+    if (num(ei.workYears) > 0) segs.push({ startAge: num(ei.startAge), years: num(ei.workYears), monthly: Math.max(0, num(ei.monthlyGrossSalary)), change: 0 });
+    const ph = Array.isArray(ei.phases) ? ei.phases.slice(0, 10) : [];
+    for (const p of ph) {
+      if (!p || typeof p !== "object") continue;
+      const years = Math.max(0, Math.min(60, num(p.years)));
+      if (years <= 0) continue;
+      segs.push({
+        startAge: Math.max(0, Math.min(110, num(p.startAge))),
+        years,
+        monthly: Math.max(0, Math.min(100, num(p.monthlyGross))),
+        change: Math.max(-30, Math.min(30, num(p.change))),
+      });
+    }
+    return segs;
+  }
+
+  /** 해당 나이의 세전 월 근로소득(백만원)과 근무 중 여부. 구간이 겹치면 더하고 구간별 연 증감률을 구간 시작 나이부터 적용합니다. */
+  function earnedGrossAt(ei, age) {
+    if (!ei || !ei.enabled) return { gross: 0, employed: false };
+    let gross = 0, employed = false;
+    for (const sg of earnedSegments(ei)) {
+      if (age >= sg.startAge && age < sg.startAge + sg.years) {
+        employed = true;
+        gross += sg.monthly * Math.pow(1 + sg.change / 100, age - sg.startAge);
+      }
+    }
+    return { gross, employed };
+  }
+
   function num(v, d = 0) {
     const n = Number(v);
     return Number.isFinite(n) ? n : d;
@@ -1169,13 +1205,10 @@ function simulateYear(ctx, s, yIdx, fill) {
     let salaryTaxMonthly = 0;
     let salaryFourMajorMonthly = 0;
     let salaryCalcResult = null;
-    const isEmployed = Boolean(
-      ei && ei.enabled &&
-      age >= num(ei.startAge) &&
-      age < num(ei.startAge) + num(ei.workYears)
-    );
+    const earnedAt = earnedGrossAt(ei, age);
+    const isEmployed = earnedAt.employed;
     if (isEmployed) {
-      salaryGrossMonthly = num(ei.monthlyGrossSalary);
+      salaryGrossMonthly = earnedAt.gross;
       salaryCalcResult = calcEarnedIncomeMonthly(salaryGrossMonthly, 1.5, taxConfig);
       salaryNetMonthly = salaryCalcResult.netMonthly;
       salaryTaxMonthly = salaryCalcResult.taxMonthly;
@@ -2203,6 +2236,8 @@ function solveYearForTarget(ctx, s0, yIdx, order, targetNominal, measure) {
       calcNhisPropertyMonthly,
       calcMonthlyHousingPropertyTax,
       calcEarnedIncomeMonthly,
+      earnedGrossAt,
+      earnedSegments,
     },
   };
 })(typeof window !== "undefined" ? window : globalThis);

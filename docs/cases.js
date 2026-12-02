@@ -127,7 +127,11 @@
     st.meta.title = title;
     st.meta.currentAge = 55; st.meta.endAge = 95; st.meta.inflationRate = 2.2; st.meta.valueMode = "nominal";
     Object.keys(st.assets).forEach((k) => { st.assets[k].enabled = false; });
-    Object.assign(st.assets.earnedIncome, { enabled: !!work, startAge: 56, workYears: 5, monthlyGrossSalary: 2.5 });
+    // work: false(무소득) | true(56~60세 5년 월 250만원) | "phased"(단계별: 56~58세 월 250만원 → 59세 쉼 → 60~62세 월 150만원)
+    Object.assign(st.assets.earnedIncome, {
+      enabled: !!work, startAge: 56, workYears: work === "phased" ? 0 : 5, monthlyGrossSalary: 2.5,
+      phases: work === "phased" ? [{ startAge: 56, years: 3, monthlyGross: 2.5, change: 0 }, { startAge: 60, years: 3, monthlyGross: 1.5, change: 0 }] : [],
+    });
     Object.assign(st.assets.nationalPension, { enabled: true, startAge: 65, baseAge: 65, applyDeferralRule: true, monthlyAmountAtStart: 1.3, linkToInflation: true, taxableRatio: 90 });
     Object.assign(st.assets.irp, {
       enabled: true, currentBalance: 300, contribEndAge: 0, monthlyContrib: 0, growthRatio: 100, dividendRatio: 0, growthReturnRate: 4, dividendReturnRate: 0, returnRate: 4, dividendRate: 0,
@@ -227,7 +231,7 @@
       title: "55세 퇴직 · 무소득 + 월 300만원 생활",
       desc: "55세에 정년퇴직해 소득이 없고, 퇴직금(IRP 3억)·연금저축 1억·일반 투자 3억으로 월 300만원(세후·현재가치)을 쓰는 경우입니다. 연금계좌는 55세부터 바로 수령할 수 있지만 국민연금은 65세(월 130만원 가정)부터라서, 그 10년을 일반 투자자산과 연금계좌로 버팁니다. 그 밖의 가정: 물가 2.2%, 60세 자녀 결혼 지원 1억원, 생활비 곡선과 78세부터 의료·돌봄비, 주택 7억원 보유(주택연금 미사용), 퇴직소득세 실효세율 4.1%(퇴직금 3억·근속 25년), 건강보험료는 퇴직 직후부터 지역가입자 기준(임의계속가입 36개월은 미반영). 금액은 예시이니 내 값으로 바꿔 보세요.",
       guide: "learn.html",
-      compare: "retire55-base,retire55-work",
+      compare: "retire55-base,retire55-work,retire55-phased",
       build: (E) => retire55(E, false, "시나리오: 55세 퇴직 · 무소득"),
       check: (sim) => {
         const dep = depletionAge(sim);
@@ -241,8 +245,22 @@
       title: "55세 퇴직 · 56~60세 재취업(월 250만원)",
       desc: "같은 조건에서 56~60세 5년간 재취업(세전 월 250만원)을 더합니다. 근로소득이 생활비 일부를 대신해 일반 투자자산과 연금계좌 소진이 늦춰지고 자산이 더 오래 갑니다. 재취업 소득은 가정이며 실제 50대 후반 이후 재취업은 소득이 더 낮거나 불안정할 수 있습니다. 실업급여와 재취업 시 직장 건강보험 전환은 단순화했습니다.",
       guide: "learn.html",
-      compare: "retire55-base,retire55-work",
+      compare: "retire55-base,retire55-work,retire55-phased",
       build: (E) => retire55(E, true, "시나리오: 55세 퇴직 · 재취업"),
+      check: (sim) => {
+        const dep = depletionAge(sim);
+        const r65 = sim.yearlyRecords.find((r) => r.age === 65);
+        const stockOut = (sim.yearlyRecords.find((r) => r.balances.stock < 0.5) || {}).age;
+        return { text: `목표 미달 ${sim.summary.shortfallYears}년${sim.summary.firstShortfallAge ? ` (${sim.summary.firstShortfallAge}세부터)` : ""} · ${dep ? dep + "세에 금융자산 소진" : "금융자산 유지"} · 일반 투자자산 ${stockOut ? stockOut + "세 소진" : "유지"} · 65세 시점 연금계좌 ${won(r65.balances.irp + r65.balances.ps + r65.balances.dc)}`, ok: true };
+      },
+    },
+    {
+      id: "retire55-phased",
+      title: "55세 퇴직 · 단계별 재취업(56~58세 월 250만원 → 쉼 → 60~62세 월 150만원)",
+      desc: "재취업 소득이 단계별로 달라지는 경우입니다. 56~58세 3년은 월 250만원, 59세는 쉬고, 60~62세 3년은 월 150만원으로 줄어듭니다(세전). 시뮬레이터의 근로소득 카드 '추가 근로 구간'에서 구간을 바꿔 볼 수 있습니다. 국민연금은 65세 개시라 조기 수령 감액은 해당하지 않습니다.",
+      guide: "learn.html",
+      compare: "retire55-base,retire55-work,retire55-phased",
+      build: (E) => retire55(E, "phased", "시나리오: 55세 퇴직 · 단계별 재취업"),
       check: (sim) => {
         const dep = depletionAge(sim);
         const r65 = sim.yearlyRecords.find((r) => r.age === 65);
@@ -489,9 +507,9 @@
 
   // 묶음: key = compare 문자열(없으면 사례 id). short = 버튼 이름, insight = 핵심 결과 한 줄(가이드 설명과 같은 값)
   const GROUPS = [
-    { topic: "retire55", key: "retire55-base,retire55-work", title: "55세 정년퇴직 — 무소득 vs 56~60세 재취업", guideLabel: "내 상황 점검",
+    { topic: "retire55", key: "retire55-base,retire55-work,retire55-phased", title: "55세 정년퇴직 — 무소득 vs 재취업 5년 vs 단계별 재취업", guideLabel: "내 상황 점검",
       desc: "퇴직금 3억·연금저축 1억·일반 투자 3억, 목표 월 300만원 가정에서 56~60세 재취업 5년이 자산 수명을 얼마나 늘리는지 비교합니다.",
-      insight: "무소득은 80세부터 목표 미달 → 재취업 5년이면 87세부터", links: [{ text: "🏦 퇴직금 IRP 이전", href: "severance.html" }, { text: "🩺 퇴직 후 건강보험", href: "nhis.html" }], short: { "retire55-base": "무소득", "retire55-work": "재취업 5년" } },
+      insight: "무소득은 80세부터 목표 미달 → 재취업 5년이면 87세부터, 단계별(250만→쉼→150만원)이면 86세부터", links: [{ text: "🏦 퇴직금 IRP 이전", href: "severance.html" }, { text: "🩺 퇴직 후 건강보험", href: "nhis.html" }], short: { "retire55-base": "무소득", "retire55-work": "재취업 5년", "retire55-phased": "단계별 재취업" } },
     { topic: "timing", key: "pension-55,pension-65", title: "연금저축 2억원 — 55세 vs 65세부터 수령", guideLabel: "가이드 3-4",
       desc: "2억원을 매년 1,000만원씩 20년간 받을 때, 늦게 시작할수록 낮은 세율 구간을 더 많이 씁니다.",
       insight: "총 세금 1,045만원(55세 시작) → 880만원(65세 시작)", short: { "pension-55": "55세 시작", "pension-65": "65세 시작" } },

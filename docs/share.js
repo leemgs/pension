@@ -62,6 +62,14 @@
         };
       });
     }
+    // 추가 근로 구간(재취업 계획): 최대 10개, 숫자 범위 제한
+    if (out.assets && isObj(out.assets.earnedIncome) && "phases" in out.assets.earnedIncome) {
+      var ph = Array.isArray(out.assets.earnedIncome.phases) ? out.assets.earnedIncome.phases : [];
+      var clampN = function (v, lo, hi) { v = Number(v); return isFinite(v) ? Math.max(lo, Math.min(hi, v)) : 0; };
+      out.assets.earnedIncome.phases = ph.slice(0, 10).filter(isObj).map(function (p) {
+        return { startAge: Math.round(clampN(p.startAge, 0, 110)), years: Math.round(clampN(p.years, 0, 60)), monthlyGross: clampN(p.monthlyGross, 0, 100), change: clampN(p.change, -30, 30) };
+      });
+    }
     if (out.meta && typeof out.meta.title === "string") out.meta.title = out.meta.title.slice(0, 60);
     return out;
   }

@@ -50,6 +50,7 @@
     // ---- 국민연금 ----
     { id: "np-rate", cat: "국민연금", name: "국민연금 보험료율", value: "9.5% (근로자 4.75%, 2026년), 2027년 10% 예정", year: "2026~2027", src: "nps", status: "official", vol: "high", where: ["시뮬레이터"], note: "기준소득월액 상한은 2026.7 기준 659만원입니다." },
     { id: "np-timing", cat: "국민연금", name: "조기·연기 수령 증감률", value: "조기 −6%/년(최대 −30%), 연기 +7.2%/년(최대 +36%)", year: "현행", src: "nps", status: "official", vol: "mid", where: ["시뮬레이터", "가이드 사례"], note: "수급 개시 나이는 출생연도별로 다릅니다(최대 65세)." },
+    { id: "np-earned-cut", cat: "국민연금", name: "조기노령연금 수급 중 소득 있는 업무 종사 시 감액", value: "소득이 월 일정 금액(A값, 매년 고시)을 넘으면 초과분에 따라 연금 일부 감액(최대 5년)", year: "현행", src: "nps", status: "secondary", vol: "high", where: ["시뮬레이터(경고만)"], note: "기준 금액과 감액률은 이 도구에서 계산하지 않고, 조기 수령 중 근로 구간이 있으면 경고만 표시합니다. 국민연금공단에서 확인하세요." },
     // ---- 주택 ----
     { id: "hf-rm", cat: "주택", name: "주택연금(일반주택, 종신지급 정액형)", value: "가입 55세 이상, 지급액은 연령·주택가격별 지급률표(시뮬레이터는 근사 표), 주택가격 상한 12억원", year: "현행", src: "hf", status: "secondary", vol: "high", where: ["시뮬레이터"], note: "실제 지급액은 한국주택금융공사 모의계산으로 확인하세요." },
     { id: "prop-tax", cat: "주택", name: "재산세", value: "1세대 1주택 특례세율, 지방교육세 20%·도시지역분 0.14% 포함", year: "현행", src: "law", status: "official", vol: "high", where: ["시뮬레이터"], note: "" },

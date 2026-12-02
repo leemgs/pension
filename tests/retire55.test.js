@@ -26,7 +26,7 @@ test("55세 퇴직: 56~60세 재취업 소득이 있으면 금융자산 소진�
 
 test("55세 퇴직 사례가 주제 묶음에 있고 비교 링크가 맞다", () => {
   const t = sb.SimulatorCases.groups().find((x) => x.topic.id === "retire55");
-  assert.strictEqual(t.groups[0].compare, "retire55-base,retire55-work");
+  assert.strictEqual(t.groups[0].compare, "retire55-base,retire55-work,retire55-phased");
 });
 
 test("모든 사례: 화면이 다시 계산하는 수익률(성장/배당 가중평균)과 사례의 수익률이 같다", () => {
@@ -40,4 +40,13 @@ test("모든 사례: 화면이 다시 계산하는 수익률(성장/배당 가�
       assert.ok(Math.abs(ret - (a.returnRate + 0)) < 0.2 || Math.abs(ret - (a.growthReturnRate * g + a.dividendRate * d)) < 0.2, c.id + " " + k + " " + ret + " vs " + a.returnRate);
     }
   }
+});
+
+test("단계별 재취업 사례: 쉬는 해(59세)에는 근로소득이 없고 60~62세에는 월 150만원 구간이다", () => {
+  const sim = run("retire55-phased");
+  const at = (a) => sim.yearlyRecords.find((r) => r.age === a);
+  assert.ok(at(57).salaryNet > 0);
+  assert.strictEqual(at(59).salaryNet, 0);
+  assert.ok(at(61).salaryNet > 0 && at(61).salaryNet < at(57).salaryNet);
+  assert.strictEqual(at(63).salaryNet, 0);
 });

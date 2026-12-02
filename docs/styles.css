@@ -1044,3 +1044,14 @@ html { scroll-behavior: smooth; }
 .topic-desc { color: var(--text-secondary); margin-bottom: 4px; }
 .scn-insight { font-weight: 600; }
 .scn-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* 추가 근로 구간(재취업 계획) 편집기 */
+.ph-box { margin-top: 10px; padding: 10px 12px; border: 1px dashed var(--border-color); border-radius: 8px; }
+.ph-title { font-weight: 700; font-size: 13px; }
+.ph-help { font-size: 11.5px; color: var(--text-muted); line-height: 1.5; margin: 4px 0 8px; }
+.ph-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; padding: 8px 0; border-top: 1px solid var(--border-color); }
+.ph-field { display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--text-secondary); min-width: 0; flex: 1 1 90px; }
+.ph-field input { width: 100%; box-sizing: border-box; }
+.ph-add, .ph-del { cursor: pointer; }
+.ph-add { margin-top: 6px; }
+.ph-note { margin-top: 8px; padding: 6px 8px; border-radius: 6px; font-size: 11.5px; line-height: 1.5; background: rgba(245,158,11,.1); border-left: 3px solid var(--accent-amber); }

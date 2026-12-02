@@ -1269,7 +1269,7 @@
         title: "0. 근로소득 (은퇴 전·재취업 급여)",
         color: ASSET_COLORS.salary,
         badgeFn: (a) =>
-          `${a.startAge}세부터 ${a.workYears}년 동안 · 월 ${fmtKoreanMoneyHint(a.monthlyGrossSalary)}(세전)`,
+          `${a.startAge}세부터 ${a.workYears}년 동안 · 월 ${fmtKoreanMoneyHint(a.monthlyGrossSalary)}(세전)${Array.isArray(a.phases) && a.phases.length ? ` · 추가 구간 ${a.phases.length}개` : ""}`,
         buildBody: (body, a, rerender) => {
           const infoBox = document.createElement("div");
           infoBox.style.cssText =
@@ -1346,6 +1346,95 @@
 
           updateSalaryInfoBox();
           body.appendChild(infoBox);
+
+          // ---- 추가 근로 구간(재취업 단계·소득 감소·쉬는 기간·겹치는 부업) ----
+          if (!Array.isArray(a.phases)) a.phases = [];
+          const phBox = document.createElement("div");
+          phBox.className = "ph-box";
+          const phTitle = document.createElement("div");
+          phTitle.className = "ph-title";
+          phTitle.textContent = "➕ 추가 근로 구간 (재취업 단계·소득 감소·부업)";
+          const phHelp = document.createElement("div");
+          phHelp.className = "ph-help";
+          phHelp.textContent = "위 기본 구간 외에 구간을 더해 단계별로 소득이 달라지는 경우를 표현합니다. 구간 사이를 비우면 쉬는 기간이 되고, 같은 나이에 겹치면 월 급여를 더합니다. 연 증감률은 구간 시작 나이부터 매년 적용됩니다(최대 10개).";
+          const phList = document.createElement("div");
+          phList.className = "ph-list";
+          const phNote = document.createElement("div");
+          phNote.className = "ph-note";
+          const phAdd = document.createElement("button");
+          phAdd.type = "button";
+          phAdd.className = "btn ph-add";
+          phAdd.textContent = "＋ 구간 추가";
+
+          const refreshNote = () => {
+            const np = currentState.assets.nationalPension;
+            const segs = window.SimulatorEngine._internal && window.SimulatorEngine._internal.earnedSegments ? window.SimulatorEngine._internal.earnedSegments(a) : [];
+            const earlyNp = np && np.enabled && Number(np.startAge) < 65;
+            const overlaps = earlyNp && segs.some((sg) => sg.monthly > 0 && sg.startAge + sg.years > Number(np.startAge));
+            phNote.textContent = overlaps
+              ? "⚠️ 국민연금을 " + np.startAge + "세에 조기 수령하는데 그 이후에도 근로 구간이 있습니다. 조기 수령 중 소득이 일정 금액(매년 고시)을 넘으면 연금이 감액될 수 있으며, 이 도구는 감액을 계산하지 않습니다."
+              : "";
+            phNote.style.display = overlaps ? "" : "none";
+          };
+          const onPhChange = () => {
+            updateAssetBadges();
+            refreshNote();
+            recalculateAndRender();
+            scheduleAutoSave();
+          };
+          const numInput = (label, val, min, max, step, onInput) => {
+            const wrap = document.createElement("label");
+            wrap.className = "ph-field";
+            const sp = document.createElement("span");
+            sp.textContent = label;
+            const inp = document.createElement("input");
+            inp.type = "number";
+            inp.className = "num-input";
+            inp.min = String(min); inp.max = String(max); inp.step = String(step);
+            inp.value = String(val);
+            inp.addEventListener("input", () => {
+              const v = Number(inp.value);
+              if (Number.isFinite(v)) onInput(Math.max(min, Math.min(max, v)));
+            });
+            wrap.appendChild(sp); wrap.appendChild(inp);
+            return wrap;
+          };
+          const renderPhases = () => {
+            phList.textContent = "";
+            a.phases.forEach((p, i) => {
+              const row = document.createElement("div");
+              row.className = "ph-row";
+              row.appendChild(numInput("시작 나이", p.startAge, 20, 100, 1, (v) => { p.startAge = Math.round(v); onPhChange(); }));
+              row.appendChild(numInput("기간(년)", p.years, 1, 40, 1, (v) => { p.years = Math.round(v); onPhChange(); }));
+              row.appendChild(numInput("세전 월급(백만원)", p.monthlyGross, 0, 30, 0.1, (v) => { p.monthlyGross = v; onPhChange(); }));
+              row.appendChild(numInput("연 증감률(%)", p.change, -20, 20, 0.5, (v) => { p.change = v; onPhChange(); }));
+              const del = document.createElement("button");
+              del.type = "button";
+              del.className = "btn ph-del";
+              del.textContent = "삭제";
+              del.setAttribute("aria-label", (i + 1) + "번째 구간 삭제");
+              del.addEventListener("click", () => { a.phases.splice(i, 1); renderPhases(); onPhChange(); });
+              row.appendChild(del);
+              phList.appendChild(row);
+            });
+            phAdd.disabled = a.phases.length >= 10;
+          };
+          phAdd.addEventListener("click", () => {
+            if (a.phases.length >= 10) return;
+            const last = a.phases[a.phases.length - 1];
+            const start = last ? Number(last.startAge) + Number(last.years) : Number(a.startAge) + Number(a.workYears);
+            a.phases.push({ startAge: Math.min(100, start), years: 2, monthlyGross: 2.0, change: 0 });
+            renderPhases();
+            onPhChange();
+          });
+          phBox.appendChild(phTitle);
+          phBox.appendChild(phHelp);
+          phBox.appendChild(phList);
+          phBox.appendChild(phAdd);
+          phBox.appendChild(phNote);
+          body.appendChild(phBox);
+          renderPhases();
+          refreshNote();
         },
       },
       {
@@ -2393,7 +2482,7 @@
   function updateAssetBadges() {
     const a = currentState.assets;
     const map = {
-      earnedIncome: `${a.earnedIncome.startAge}세부터 ${a.earnedIncome.workYears}년 동안 · 월 ${fmtKoreanMoneyHint(a.earnedIncome.monthlyGrossSalary)}(세전)`,
+      earnedIncome: `${a.earnedIncome.startAge}세부터 ${a.earnedIncome.workYears}년 동안 · 월 ${fmtKoreanMoneyHint(a.earnedIncome.monthlyGrossSalary)}(세전)${Array.isArray(a.earnedIncome.phases) && a.earnedIncome.phases.length ? ` · 추가 구간 ${a.earnedIncome.phases.length}개` : ""}`,
       nationalPension: `${a.nationalPension.startAge}세 개시 · 월 ${fmtKoreanMoneyHint(
         a.nationalPension.monthlyAmountAtStart
       )}`,
