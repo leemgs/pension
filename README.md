@@ -18,6 +18,7 @@
 │   ├── events.test.js           # 생애 이벤트(일시 수입·지출) 검증
 │   ├── spending.test.js         # 생활비 곡선(지출 모델) 검증
 │   ├── wizard.test.js           # 시작 마법사 검증
+│   ├── npextend.test.js         # 국민연금 추가 납부 계산 검증
 │   ├── housing.test.js          # 주택 매각(다운사이징·월세 전환)·주택 활용 비교 검증
 │   ├── risk.test.js             # 위험 시나리오(순서 위험·물가·장수·의료비) 검증
 │   ├── bpsim.test.js            # 기초연금 시뮬레이터 반영·자동 판정 검증
@@ -60,6 +61,7 @@
     ├── links.html               # 참고 링크 (공식 사이트 모음)
     ├── financial-income.html    # 금융소득 2,000만원 기준선 관리
     ├── basic-pension.html · basic.js  # 기초연금 모의판정(소득인정액·선정기준액)
+    ├── np-extend.html · npextend.js  # 국민연금 추가 납부(임의계속가입) 효과 계산
     ├── debt.js                  # 대출 상환 계산(원리금균등·원금균등)
     ├── rules.html · rules.js    # 법령·제도 기준 표(값·기준 시점·근거·확인 상태·변동성)
     ├── nhis.js                  # 퇴직 후 건강보험(임의계속 vs 지역가입자·피부양자) 계산·화면

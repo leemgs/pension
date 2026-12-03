@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <script src="assets/site.js"></script>
+  <title>국민연금 추가 납부 | 노후 현금흐름(CIF) 시뮬레이터</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="learn.css" />
+  <style>
+    .fi-wrap { display: grid; grid-template-columns: 340px 1fr; gap: 18px; align-items: start; margin-top: 14px; }
+    .fi-wrap > * { min-width: 0; }
+    .fi-form, .fi-result { background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 14px; padding: 16px; }
+    .fi-form label { display: block; font-size: 12.5px; color: var(--text-secondary); margin: 12px 0 4px; }
+    .fi-form label:first-child { margin-top: 0; }
+    .fi-form input, .fi-form select { width: 100%; box-sizing: border-box; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 15px; }
+    .fi-help { font-size: 11.5px; color: var(--text-muted); margin-top: 3px; }
+    .fi-big { font-size: 36px; font-weight: 800; line-height: 1.1; }
+    .fi-big.pos { color: var(--accent-emerald); } .fi-big.warn { color: var(--accent-amber); } .fi-big.neg { color: var(--accent-rose); }
+    .fi-sub { font-size: 13px; color: var(--text-secondary); margin-top: 4px; line-height: 1.55; }
+    .fi-barwrap { position: relative; height: 14px; background: var(--bg-input); border-radius: 999px; overflow: hidden; margin-top: 12px; }
+    .fi-bar { height: 100%; background: linear-gradient(90deg, #38bdf8, #10b981); width: 0; transition: width .2s; }
+    .fi-bar.warn { background: linear-gradient(90deg, #f59e0b, #fbbf24); } .fi-bar.neg { background: linear-gradient(90deg, #f43f5e, #fb7185); }
+    .fi-taxline { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-color); }
+    .fi-tax { font-size: 26px; font-weight: 800; }
+    .fi-result td:nth-child(n+2), .fi-result th:nth-child(n+2) { text-align: right; }
+    .fi-cur td { background: rgba(56,189,248,.14); font-weight: 700; }
+    .fi-note { padding: 8px 12px; border-radius: 8px; margin-top: 8px; font-size: 13px; line-height: 1.55; border-left: 4px solid var(--accent-blue); background: rgba(56,189,248,.08); }
+    .fi-note.fi-warn { border-color: var(--accent-amber); background: rgba(245,158,11,.1); }
+    .fi-load { margin-top: 14px; padding: 10px 12px; border: 1px dashed var(--border-color); border-radius: 10px; }
+    .fi-load[hidden] { display: none; }
+    .fi-load button { margin-top: 8px; width: 100%; padding: 9px; border-radius: 8px; border: 0; background: var(--accent-blue); color: #07131f; font-weight: 700; cursor: pointer; }
+    @media (max-width: 800px) { .fi-wrap { grid-template-columns: minmax(0, 1fr); } .fi-big { font-size: 28px; } }
+    .br-short td { background: rgba(244,63,94,.14); }
+    .br-phase-gap { color: var(--accent-amber); } .br-phase-account { color: var(--accent-blue); } .br-phase-np { color: var(--accent-emerald); }
+    .fi-result td:nth-child(2), .fi-result th:nth-child(2) { text-align: left; }
+  </style>
+</head>
+<body>
+  <nav id="siteNav"></nav>
+  <main class="doc-page learn">
+    <h1>🏛️ 국민연금 추가 납부 효과 계산</h1>
+    <p class="lead">55세에 퇴직하면 60세까지 보험료를 내지 않아 가입기간이 짧아집니다. 퇴직 후에도 보험료를 더 내면(60세 이후는 임의계속가입, 65세 전날까지 신청) 월 연금이 얼마나 늘고 몇 세에 본전인지 추정합니다. 금액은 만원, 월 기준입니다.</p>
+
+    <div class="fi-wrap">
+      <form class="fi-form" id="neForm" onsubmit="return false" autocomplete="off">
+        <label for="ne_currentYears">지금까지 국민연금 가입기간 (년)</label>
+        <input id="ne_currentYears" type="number" inputmode="decimal" min="0" step="1" value="25" />
+        <div class="fi-help">국민연금공단 '내 연금 알아보기'의 가입기간</div>
+        <label for="ne_currentMonthlyPension">공단 조회 예상 월 연금 (만원)</label>
+        <input id="ne_currentMonthlyPension" type="number" inputmode="decimal" min="0" step="10" value="130" />
+        <div class="fi-help">현재 가입기간 기준 예상 월 수령액</div>
+        <label for="ne_extraYears">추가로 납부할 기간 (년)</label>
+        <input id="ne_extraYears" type="number" inputmode="decimal" min="0" step="1" value="5" />
+        <div class="fi-help">60세 이후 65세 전날까지 신청할 수 있어 보통 최대 5년</div>
+        <label for="ne_monthlyIncome">납부 기준 월 소득 (만원)</label>
+        <input id="ne_monthlyIncome" type="number" inputmode="decimal" min="0" step="10" value="300" />
+        <div class="fi-help">기준소득월액은 본인이 정하며 하한 40만원~상한 659만원입니다. 많이 낼수록 연금도 더 늘어납니다.</div>
+        <label for="ne_startAge">연금 수령 시작 나이</label>
+        <input id="ne_startAge" type="number" inputmode="decimal" min="0" step="1" value="65" />
+        <div class="fi-help">조기·연기 수령 증감은 반영하지 않습니다.</div>
+      </form>
+
+      <section class="fi-result" aria-live="polite">
+        <div class="fi-big pos" id="neBig">-</div>
+        <div class="fi-sub" id="neSub"></div>
+        <div id="neNotes"></div>
+        <h3>수령 누적 이득 (총 납부액 대비)</h3>
+        <div class="tbl-wrap"><table><thead><tr><th>나이</th><th>늘어난 연금 누적</th><th>납부액을 뺀 순이득</th></tr></thead><tbody id="neRows"></tbody></table></div>
+      </section>
+    </div>
+
+    <h2>계산 기준 (2026년)</h2>
+    <ul>
+      <li><strong>임의계속가입:</strong> 국민연금 가입 이력이 있고 60세에 도달한 사람이 65세 전날까지 신청해 보험료를 계속 낼 수 있습니다. 보험료는 기준소득월액의 9.5%를 본인이 전액 부담하며, 반환일시금을 받았거나 노령연금을 받는 중이면 신청할 수 없습니다.</li>
+      <li><strong>연금 증가 근사:</strong> 1년 추가 가입 시 월 연금 증가분 ≈ (소득대체율 43% ÷ 40) × (A값 + 납부 기준소득월액) ÷ 2. A값은 2026년 월 3,193,511원입니다. 실제 기본연금액 산식과 정확히 같지 않은 근사식입니다.</li>
+      <li><strong>소득대체율 43%</strong>는 2026년 1월 1일 이후 가입기간에 적용되며, 이미 쌓인 가입기간의 비율과는 다를 수 있습니다.</li>
+      <li>55~59세 사이의 납부(지역가입자 보험료 납부, 납부예외 후 추후납부)는 이 계산기로 정확히 계산하지 않습니다. 같은 근사식으로 "추가 납부 기간"만 늘려 대략을 볼 수 있습니다.</li>
+    </ul>
+    <div class="callout warn"><strong>확인이 필요한 부분</strong><p>A값과 소득대체율, 보험료율은 검색으로 확인한 2차 자료 기준이며 공단 공식 안내와 대조하지 못했습니다. 기본연금액의 정확한 산식, 부양가족연금, 보험료 소득공제·세액공제 효과, 물가 연동은 반영하지 않았습니다. 실제 증가액은 국민연금공단(1355)의 모의계산으로 확인하세요.</p></div>
+
+    <p class="pager"><a href="basic-pension.html">← 기초연금</a><a href="index.html">시뮬레이터 →</a></p>
+  </main>
+  <footer class="disclaimer">
+    ⚠️ 결과는 입력 가정에 따른 참고용 추정치이며 세무·재무·법률 자문이 아닙니다. 중요한 결정 전에는 공식 자료와 전문가를 통해 확인하세요.
+  </footer>
+  <script src="npextend.js"></script>
+  <script src="nav.js"></script>
+</body>
+</html>
