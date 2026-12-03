@@ -1067,3 +1067,19 @@ html { scroll-behavior: smooth; }
 
 /* 연금 수령 순서·시기 추천: 이유 설명 */
 .opt-why { margin: 8px 0; padding: 8px 10px; border-radius: 8px; font-size: 11.5px; line-height: 1.6; background: rgba(16,185,129,.08); border-left: 3px solid var(--accent-emerald); color: #cbd5e1; }
+
+/* 퇴직·가계 옵션 패널(접기/펼치기) + 플랜 신호등 */
+.opt-heading { font-size: 13px; font-weight: 700; margin: 6px 2px 0; color: var(--text-secondary); }
+.opt-heading .hint { font-weight: 400; }
+.opt-panel > summary { list-style: none; cursor: pointer; margin-bottom: 0; border-bottom: 0; padding-bottom: 0; }
+.opt-panel > summary::-webkit-details-marker { display: none; }
+.opt-panel[open] > summary { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border-color); }
+.opt-panel > summary::after { content: "▸"; margin-left: auto; color: var(--text-muted); }
+.opt-panel[open] > summary::after { content: "▾"; }
+.opt-badge { font-size: 11.5px; padding: 2px 8px; border-radius: 999px; background: var(--bg-input); color: var(--text-muted); white-space: nowrap; }
+.opt-badge.on { background: rgba(16,185,129,.18); color: var(--accent-emerald); font-weight: 700; }
+.plan-signal { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+.sig { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-panel); font-size: 13px; line-height: 1.4; flex: 1 1 200px; }
+.sig .dot { width: 12px; height: 12px; border-radius: 50%; flex: none; background: #64748b; }
+.sig.g .dot { background: var(--accent-emerald); } .sig.y .dot { background: var(--accent-amber); } .sig.r .dot { background: var(--accent-rose, #f43f5e); }
+.sig b { display: block; font-size: 12px; color: var(--text-secondary); font-weight: 600; }

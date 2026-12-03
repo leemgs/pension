@@ -80,37 +80,30 @@
         <div id="eventsContainer"></div>
       </section>
 
+      <div class="opt-heading" id="optHeading">🧩 퇴직·가계 옵션 <span class="hint">(필요한 것만 켜서 쓰세요. 꺼진 항목은 계산에 영향이 없습니다)</span></div>
       <!-- 배우자 (부부 합산 모드) -->
-      <section class="panel-box" id="spouse-panel">
-        <div class="panel-box-header">
-          <div class="panel-box-title">👫 배우자 (부부 합산)</div>
-        </div>
+      <details class="panel-box opt-panel" id="spouse-panel">
+        <summary class="panel-box-header"><span class="panel-box-title">👫 배우자 (부부 합산)</span> <span class="opt-badge" id="spouse-panel-badge">꺼짐</span></summary>
         <div id="spouseContainer"></div>
-      </section>
+      </details>
 
       <!-- 기초연금 -->
-      <section class="panel-box" id="basic-pension-panel">
-        <div class="panel-box-header">
-          <div class="panel-box-title">🧓 기초연금</div>
-        </div>
+      <details class="panel-box opt-panel" id="basic-pension-panel">
+        <summary class="panel-box-header"><span class="panel-box-title">🧓 기초연금</span> <span class="opt-badge" id="basic-pension-panel-badge">꺼짐</span></summary>
         <div id="basicPensionContainer"></div>
-      </section>
+      </details>
 
       <!-- 건강보험 임의계속가입 -->
-      <section class="panel-box" id="nhis-continue-panel">
-        <div class="panel-box-header">
-          <div class="panel-box-title">🩺 건강보험 임의계속가입</div>
-        </div>
+      <details class="panel-box opt-panel" id="nhis-continue-panel">
+        <summary class="panel-box-header"><span class="panel-box-title">🩺 건강보험 임의계속가입</span> <span class="opt-badge" id="nhis-continue-panel-badge">꺼짐</span></summary>
         <div id="nhisContinueContainer"></div>
-      </section>
+      </details>
 
       <!-- 실업급여(구직급여) -->
-      <section class="panel-box" id="unemployment-panel">
-        <div class="panel-box-header">
-          <div class="panel-box-title">🧾 실업급여 (구직급여)</div>
-        </div>
+      <details class="panel-box opt-panel" id="unemployment-panel">
+        <summary class="panel-box-header"><span class="panel-box-title">🧾 실업급여 (구직급여)</span> <span class="opt-badge" id="unemployment-panel-badge">꺼짐</span></summary>
         <div id="unemploymentContainer"></div>
-      </section>
+      </details>
 
       <!-- 2. 시뮬레이션 기본 시간축 / 물가 / 세법 환경 -->
       <section class="panel-box" id="settings-panel">
@@ -127,6 +120,9 @@
 
     <!-- 우측: KPI 요약 + 메인 월간 CIF 그래프 + 보조 잔여자산 그래프 + 연도별 상세 표 -->
     <section class="dashboard-area" id="result-area">
+      <!-- 내 플랜 신호등 -->
+      <div class="plan-signal" id="planSignal" aria-label="내 플랜 요약" aria-live="polite"></div>
+
       <!-- 상단 핵심 요약 지표 -->
       <div class="kpi-grid" id="kpi-area">
         <div class="kpi-card">

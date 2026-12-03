@@ -2623,6 +2623,7 @@
     renderPresetList();
     renderTargetPanel();
     renderEventsPanel();
+    updateOptionBadges(true);
     renderSpousePanel();
     renderUnemploymentPanel();
     renderNhisContinuePanel();
@@ -2656,6 +2657,53 @@
   // =========================================================================
   // KPI 카드 및 상세 테이블 업데이트
   // =========================================================================
+
+  // ---- 퇴직·가계 옵션 패널 배지(켜짐/꺼짐 요약)와 내 플랜 신호등 ----
+  function updateOptionBadges(autoOpen) {
+    const st = currentState;
+    const man = (v) => `${Math.round(v * 100).toLocaleString("ko-KR")}만원`;
+    const info = {
+      "spouse-panel": st.spouse && st.spouse.enabled ? `켜짐 · 배우자 ${Number(st.meta.currentAge) + Number(st.spouse.ageDiff)}세 가정` : null,
+      "nhis-continue-panel": st.nhisContinue && st.nhisContinue.enabled ? `켜짐 · ${st.nhisContinue.startAge}세부터 36개월` : null,
+      "basic-pension-panel": st.basicPension && st.basicPension.enabled ? `켜짐 · ${st.basicPension.startAge}세부터 월 ${man(st.basicPension.monthly)}` : null,
+      "unemployment-panel": null,
+    };
+    if (st.unemployment && st.unemployment.enabled) {
+      const p = window.SimulatorEngine._internal.planUnemployment(st.unemployment, Number(st.meta.currentAge));
+      info["unemployment-panel"] = p && p.eligible ? `켜짐 · ${st.unemployment.startAge}세 · 총 약 ${man(p.total)}` : "켜짐 · 수급 자격 없음";
+    }
+    for (const id of Object.keys(info)) {
+      const panel = document.getElementById(id), badge = document.getElementById(id + "-badge");
+      if (!panel || !badge) continue;
+      badge.textContent = info[id] || "꺼짐";
+      badge.classList.toggle("on", !!info[id]);
+      if (autoOpen) panel.open = !!info[id];
+    }
+  }
+
+  function renderPlanSignal(sim) {
+    const box = document.getElementById("planSignal");
+    if (!box || !sim) return;
+    const rec = sim.yearlyRecords, s = sim.summary, last = rec[rec.length - 1];
+    const dep = rec.find((r, i) => i > 0 && r.balances.financialTotal < 0.05 && rec[i - 1].balances.financialTotal >= 0.05);
+    const depAge = dep && dep.age < last.age ? dep.age : null;
+    const sigs = [];
+    const light = (c, label, text) => `<div class="sig ${c}"><span class="dot" aria-hidden="true"></span><span><b>${label}</b>${text}</span></div>`;
+    // 1) 자금 수명
+    if (depAge === null) sigs.push(light("g", "자금 수명", `종료 나이(${last.age}세)까지 금융자산 유지`));
+    else sigs.push(light(depAge >= 85 ? "y" : "r", "자금 수명", `${depAge}세에 금융자산 소진`));
+    // 2) 목표 충족
+    if (s.targetEnabled) {
+      const sy = s.shortfallYears;
+      sigs.push(light(sy === 0 ? "g" : sy <= 3 ? "y" : "r", "목표 월 생활비", sy === 0 ? "전 기간 충족" : `${sy}년 미달 (${s.firstShortfallAge}세부터)`));
+    } else sigs.push(light("", "목표 월 생활비", "목표 CIF 꺼짐"));
+    // 3) 세금·보험료 부담
+    const eff = Number(s.effectiveDeductionRate);
+    if (Number.isFinite(eff)) sigs.push(light(eff < 10 ? "g" : eff < 15 ? "y" : "r", "세금·보험료 부담", `수입의 약 ${eff.toFixed(1)}%`));
+    // 4) 목표 CIF 미달 아님 + 이벤트 자금 부족
+    if (s.eventUnfundedTotal > 0.05) sigs.push(light("r", "일시 지출", `자금 부족 ${s.firstEventUnfundedAge}세부터`));
+    box.innerHTML = sigs.join("");
+  }
 
   function renderKpisAndTable(simResult) {
     const s = simResult.summary;
@@ -4598,6 +4646,8 @@
   function performRenderNow() {
     renderRafId = null;
     latestSimResult = window.SimulatorEngine.runSimulation(currentState);
+    renderPlanSignal(latestSimResult);
+    updateOptionBadges(false);
     renderKpisAndTable(latestSimResult);
     drawCifChart(latestSimResult);
     drawBalanceChart(latestSimResult);
