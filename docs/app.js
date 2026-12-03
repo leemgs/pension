@@ -1411,7 +1411,7 @@
             const earlyNp = np && np.enabled && Number(np.startAge) < 65;
             const overlaps = earlyNp && segs.some((sg) => sg.monthly > 0 && sg.startAge + sg.years > Number(np.startAge));
             phNote.textContent = overlaps
-              ? "⚠️ 국민연금을 " + np.startAge + "세에 조기 수령하는데 그 이후에도 근로 구간이 있습니다. 조기 수령 중 소득이 일정 금액(매년 고시)을 넘으면 연금이 감액될 수 있으며, 이 도구는 감액을 계산하지 않습니다."
+              ? "⚠️ 국민연금을 " + np.startAge + "세에 조기 수령하는데 그 이후에도 근로 구간이 있습니다. 조기 수령 중 소득이 일정 금액(매년 고시)을 넘으면 연금이 감액되거나 정지될 수 있습니다. 국민연금 카드의 '조기 수령 중 소득 감액' 옵션을 켜면 보수적으로(기준 초과 달은 연금 0) 반영할 수 있습니다."
               : "";
             phNote.style.display = overlaps ? "" : "none";
           };
@@ -1570,6 +1570,34 @@
               },
             })
           );
+
+          // 조기 수령 중 소득 감액(단순화): 근로소득이 기준을 넘는 달은 국민연금 지급 정지
+          const early = Number(a.startAge) < Number(a.baseAge || 65);
+          if (early) {
+            const eb = document.createElement("div");
+            eb.className = "ph-box";
+            const lab = document.createElement("label");
+            lab.className = "ev-fixed";
+            const chk = document.createElement("input");
+            chk.type = "checkbox"; chk.checked = !!a.earlyIncomeStop;
+            chk.addEventListener("change", () => { a.earlyIncomeStop = chk.checked; rerender(); recalculateAndRender(); scheduleAutoSave(); });
+            lab.appendChild(chk);
+            lab.appendChild(document.createTextNode(" 조기 수령 중 근로소득이 기준을 넘으면 국민연금 지급 정지로 계산"));
+            eb.appendChild(lab);
+            if (a.earlyIncomeStop) {
+              eb.appendChild(createSliderNumberRow({
+                label: "소득 기준 월 금액 (백만원, 기본 = 2026년 A값 약 319만원)",
+                value: a.earlyIncomeLimit === undefined ? 3.193511 : a.earlyIncomeLimit,
+                min: 1, max: 8, step: 0.05, unit: "백만", isMoney: true,
+                onChange: (v) => { a.earlyIncomeLimit = v; recalculateAndRender(); scheduleAutoSave(); },
+              }));
+            }
+            const hp = document.createElement("div");
+            hp.className = "ph-help";
+            hp.textContent = "조기노령연금은 소득 있는 업무에 종사하는 동안 소득이 일정 금액(A값 등)을 넘으면 연금이 감액되거나 정지될 수 있고, 기준은 개정이 잦습니다. 이 옵션은 세전 월 근로소득이 기준을 넘는 달에 연금을 0으로 보는 보수적 단순화이며, 기본은 꺼짐입니다. 정확한 기준은 국민연금공단(1355)에서 확인하세요.";
+            eb.appendChild(hp);
+            body.appendChild(eb);
+          }
         },
       },
       {

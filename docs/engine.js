@@ -114,6 +114,10 @@
           linkToInflation: true, // 물가상승률 연동 여부
           customGrowthRate: 2.2, // 직접 지정 시 연 상승률 (%)
           taxableRatio: 90, // 과세대상 연금소득 비중 (%, 2002년 이후 납입분 비율)
+          // 조기 수령 중 소득 감액(단순화): 켜면 조기 수령(startAge < baseAge) 기간(최대 baseAge 전까지)에 월 근로소득(세전)이 earlyIncomeLimit(백만원)를 넘는 달은
+          // 국민연금을 지급하지 않는 것으로 계산합니다. 실제 규정(소득 기준·감액 또는 정지 방식)은 개정이 잦아 공단 확인이 필요합니다.
+          earlyIncomeStop: false,
+          earlyIncomeLimit: 3.193511,
         },
         // 2. 퇴직연금 DC
         dcPension: {
@@ -1390,6 +1394,7 @@ function simulateYear(ctx, s, yIdx, fill) {
     const months = [];
     let eventRes = null;
     let saleCash = 0;
+    let npStoppedMonths = 0;
 
     for (let m = 0; m < 12; m++) {
       const monthIndex = yIdx * 12 + m;
@@ -1409,6 +1414,11 @@ function simulateYear(ctx, s, yIdx, fill) {
         }
         const g = np.linkToInflation ? inflationRate : num(np.customGrowthRate) / 100.0;
         mNp = baseMonthly * Math.pow(1 + g, yIdx + m / 12.0);
+        // 조기 수령 중 소득이 기준을 넘으면 지급 정지(옵션)
+        if (np.earlyIncomeStop && num(np.startAge) < num(np.baseAge, 65) && age < num(np.baseAge, 65) && salaryGrossMonthly > num(np.earlyIncomeLimit, 3.193511)) {
+          mNp = 0;
+          npStoppedMonths += 1;
+        }
       }
 
       // 1-2) 배우자 소득(부부 합산 모드): 국민연금 + 근로소득(세전). 세금·보험료는 연 단위로 아래에서 반영
@@ -1859,7 +1869,7 @@ function simulateYear(ctx, s, yIdx, fill) {
     const avgGross = annualGross / 12.0;
     const avgNet = avgGross - taxAndNhis.totalMonthlyCost;
 
-    return { age, calendarYear, months, sums, taxAndNhis, avgGross, avgNet, eventRes, fillTotals, manualTotals, limits, dcOver, irpOver, psOver, dcStartBal, irpStartBal, psStartBal, isEmployed, salaryCalcResult, spouseInfo, nhisContInfo, saleCash };
+    return { age, calendarYear, months, sums, taxAndNhis, avgGross, avgNet, eventRes, fillTotals, manualTotals, limits, dcOver, irpOver, psOver, dcStartBal, irpStartBal, psStartBal, isEmployed, salaryCalcResult, spouseInfo, nhisContInfo, saleCash, npStoppedMonths };
   }
 function solveYearForTarget(ctx, s0, yIdx, order, targetNominal, measure) {
     const trial = (G) => {
@@ -2146,6 +2156,7 @@ function solveYearForTarget(ctx, s0, yIdx, order, targetNominal, measure) {
         isaTax: conv(yr.sums.isaTax, yf),
         isaTransfer: conv(yr.sums.isaTransfer, yf),
         isaCredit: conv(tx.isaCreditApplied || 0, yf),
+        npStoppedMonths: yr.npStoppedMonths || 0,
         housingSale: conv(yr.saleCash || 0, yf),
         unemployment: conv(yr.sums.ui / 12, yf),
         basicPension: conv(yr.sums.bp / 12, yf),
