@@ -4358,6 +4358,52 @@
     }
   }
 
+  // ---- 위험 시나리오 점검 ----
+  let riskRunning = false, riskKey = null;
+  async function runRiskUi() {
+    if (riskRunning) return;
+    const out = document.getElementById("riskBody");
+    const btn = document.getElementById("riskRun");
+    riskRunning = true;
+    btn.disabled = true;
+    const key = JSON.stringify(currentState);
+    try {
+      const r = await window.SimulatorAnalysis.runRiskScenarios(window.SimulatorEngine, currentState, {
+        onProgress: (p) => { btn.textContent = `계산 중… ${Math.round(p * 100)}%`; },
+      });
+      riskKey = key;
+      const t = currentState.target;
+      const unit = `${t.measure === "net" ? "세후" : "세전"}·${t.basis === "real" ? "현재가치" : "명목"}`;
+      const man = (v) => `${Math.round(v * 100).toLocaleString("ko-KR")}만원`;
+      const sgn = (v, f) => `${v >= 0 ? "+" : "−"}${f(Math.abs(v))}`;
+      const cls = (v, eps) => (Math.abs(v) < eps ? "" : v > 0 ? "pos" : "neg");
+      const base = r.rows[0];
+      const lede = r.rows.slice(1).reduce((a, b) => (b.safeDelta < a.safeDelta ? b : a), r.rows[1]);
+      out.innerHTML = `
+        <p>지금 자산으로 지킬 수 있는 월 생활비(${unit})는 기준 <strong>${man(base.safeMonthly)}</strong>입니다. 가장 크게 줄이는 위험은 <strong>${esc(lede.label)}</strong>(${esc(lede.note)})로 <strong>${man(lede.safeMonthly)}</strong>까지 낮아집니다(${sgn(lede.safeDelta, man)}).</p>
+        <div class="table-wrapper"><table class="sim-table"><thead><tr>
+          <th>시나리오</th><th>가정</th><th>자산 소진</th><th>목표 미달</th><th>종료 금융자산(백만원)</th><th>지킬 수 있는 월 생활비</th><th>기준 대비</th></tr></thead><tbody>
+          ${r.rows.map((x) => `<tr><td><strong>${esc(x.label)}</strong></td><td style="text-align:left">${esc(x.note)}</td>
+            <td>${x.depletionAge ? x.depletionAge + "세" : "유지"}</td>
+            <td>${x.shortfallYears ? x.shortfallYears + "년 (" + x.firstShortfallAge + "세~)" : "없음"}</td>
+            <td>${x.finalFinancial.toFixed(0)}</td>
+            <td><strong>${man(x.safeMonthly)}</strong></td>
+            <td class="${cls(x.safeDelta, 0.005)}">${x.key === "base" ? "—" : sgn(x.safeDelta, man)}</td></tr>`).join("")}
+        </tbody></table></div>
+        <p class="hint">"같은 하락이 나중에"와 비교하면 같은 충격이라도 퇴직 직후에 오면 훨씬 불리한 <strong>순서 위험</strong>을 볼 수 있습니다. 충격은 주식형 자산(주식, 계좌형 연금의 성장형 비중)의 연 수익률에 더한 값이며 개인연금·국민연금·주택은 변동하지 않습니다. "지킬 수 있는 월 생활비"는 목표 CIF 방식으로 시작 나이부터 종료 나이까지 매년 채울 수 있는 최대 금액입니다. 같은 입력은 항상 같은 결과가 나옵니다.</p>`;
+    } catch (e) {
+      out.innerHTML = '<p class="hint">계산 중 오류가 발생했습니다: ' + esc(e.message) + "</p>";
+    } finally {
+      riskRunning = false;
+      btn.disabled = false;
+      btn.textContent = "▶ 다시 실행";
+    }
+  }
+  function markRiskStale() {
+    const note = document.getElementById("riskStale");
+    if (note) note.hidden = !(riskKey && riskKey !== JSON.stringify(currentState));
+  }
+
   function markMcStale() {
     const note = document.getElementById("mcStale");
     if (note) note.hidden = !(mcKey && mcKey !== JSON.stringify(currentState));
@@ -4445,6 +4491,7 @@
     scheduleIsaCompare();
     scheduleNp();
     markMcStale();
+    markRiskStale();
     renderCaseBanner(latestSimResult);
     renderReplacement();
   }
@@ -4646,6 +4693,8 @@
     if (rvi) rvi.addEventListener("input", () => { rvi.dataset.touched = "1"; });
     const mcb = document.getElementById("mcRun");
     if (mcb) mcb.addEventListener("click", runMonteCarloUi);
+    const rkb = document.getElementById("riskRun");
+    if (rkb) rkb.addEventListener("click", runRiskUi);
     const npp = document.getElementById("npPanel");
     if (npp) {
       npp.addEventListener("toggle", () => { if (npp.open) renderNpPanel(); });

@@ -85,10 +85,10 @@
   }
 
   /** 비교용 핵심 지표(현재가치 기준). 입력 state는 변경하지 않습니다. */
-  function summarizeScenario(E, state) {
+  function summarizeScenario(E, state, shocks) {
     const st = clone(state);
     st.meta.valueMode = "real";
-    const sim = E.runSimulation(st);
+    const sim = E.runSimulation(st, shocks ? { shocks } : undefined);
     const rec = sim.yearlyRecords;
     const s = sim.summary;
     const dep = rec.find((r, i) => i > 0 && r.balances.financialTotal < 0.05 && rec[i - 1].balances.financialTotal >= 0.05);
@@ -380,9 +380,9 @@
     return { st, keys };
   }
 
-  function feasible(E, state, targetMonthly, assetScale) {
+  function feasible(E, state, targetMonthly, assetScale, shocks) {
     const { st } = prepReverse(E, state, targetMonthly, assetScale);
-    const sm = E.runSimulation(st, { lite: true }).summary;
+    const sm = E.runSimulation(st, shocks ? { lite: true, shocks } : { lite: true }).summary;
     return sm.shortfallYears === 0;
   }
 
@@ -434,6 +434,64 @@
       gap: requiredScale === null ? null : requiredScale * currentFinancial - currentFinancial,
       accounts: keys, note,
     };
+  }
+
+  // ---- 위험 시나리오 점검 (순서 위험·물가·장수·큰 의료비) ----
+  /** 연 수익률 충격 배열: from년차부터 count년 동안 drop(예: -0.2)을 주식형 자산 수익률에 더합니다. */
+  function crashShocks(years, from, count, drop) {
+    const a = new Array(years).fill(0);
+    for (let i = from; i < Math.min(years, from + count); i++) a[i] = drop;
+    return a;
+  }
+
+  /** 지금 자산으로 해마다 목표를 채울 수 있는 최대 월 현금흐름(백만원, 목표 기준 단위). 목표를 못 채우면 0에 가깝게 나옵니다. shocks가 있으면 그 충격 아래에서 판단. */
+  function maxSustainable(E, state, shocks) {
+    const tgt = state.target.netMonthly || 3;
+    let lo = 0, hi = Math.max(5, tgt * 2, 10);
+    while (feasible(E, state, hi, undefined, shocks) && hi < 400) { lo = hi; hi *= 2; }
+    if (feasible(E, state, hi, undefined, shocks)) return hi;
+    for (let i = 0; i < 12; i++) {
+      const mid = (lo + hi) / 2;
+      if (feasible(E, state, mid, undefined, shocks)) lo = mid; else hi = mid;
+    }
+    return lo;
+  }
+
+  /**
+   * 위험 시나리오를 한꺼번에 돌려 기준과 비교합니다.
+   * 충격은 주식형 자산(주식, 계좌형 연금의 성장형 비중)의 연 수익률에 더해지는 값입니다. 개인연금·국민연금·주택은 변동하지 않습니다.
+   * opts: { drop=-0.2, crashYears=3, inflationAdd=1.5, extraYears=5, medical=100, onProgress }
+   */
+  async function runRiskScenarios(E, state, opts) {
+    opts = opts || {};
+    const drop = opts.drop === undefined ? -0.2 : opts.drop, crashYears = opts.crashYears || 3;
+    const inflAdd = opts.inflationAdd === undefined ? 1.5 : opts.inflationAdd, extra = opts.extraYears || 5, medical = opts.medical === undefined ? 100 : opts.medical;
+    const years0 = Math.max(1, (state.meta.endAge || 95) - (state.meta.currentAge || 52) + 1);
+    const longer = (st, y) => { st.meta.endAge = Math.min(110, st.meta.endAge + y); return st; };
+    const lateFrom = Math.max(crashYears, Math.min(years0 - crashYears - 1, 15));
+    const defs = [
+      { key: "base", label: "기준", note: "입력값 그대로", st: clone(state), shocks: null },
+      { key: "early", label: "퇴직 직후 시장 하락", note: `첫 ${crashYears}년 연 ${Math.round(drop * 100)}%p 충격`, st: clone(state), shocks: (y) => crashShocks(y, 0, crashYears, drop) },
+      { key: "late", label: "같은 하락이 나중에", note: `${lateFrom}년차부터 ${crashYears}년 같은 충격(순서만 다름)`, st: clone(state), shocks: (y) => crashShocks(y, lateFrom, crashYears, drop) },
+      { key: "infl", label: "물가가 계속 높음", note: `물가상승률 +${inflAdd}%p`, st: shiftInflation(clone(state), inflAdd), shocks: null },
+      { key: "long", label: "오래 삶", note: `종료 나이 +${extra}년`, st: longer(clone(state), extra), shocks: null },
+      { key: "med", label: "큰 의료비", note: `75세에 ${medical}백만원(현재가치) 일시 지출`, st: (() => { const st = clone(state); st.events = (st.events || []).concat([{ label: "큰 의료비", age: 75, amount: medical, kind: "out" }]); return st; })(), shocks: null },
+      { key: "combo", label: "복합 최악", note: "첫 하락 + 물가 +1%p + 오래 삶", st: longer(shiftInflation(clone(state), 1), extra), shocks: (y) => crashShocks(y, 0, crashYears, drop) },
+    ];
+    const rows = [];
+    for (let i = 0; i < defs.length; i++) {
+      const d = defs[i];
+      const years = Math.max(1, (d.st.meta.endAge || 95) - (d.st.meta.currentAge || 52) + 1);
+      const shocks = d.shocks ? d.shocks(years) : null;
+      const r = summarizeScenario(E, d.st, shocks);
+      const safe = maxSustainable(E, d.st, shocks);
+      rows.push({ key: d.key, label: d.label, note: d.note, depletionAge: r.depletionAge, shortfallYears: r.shortfallYears, firstShortfallAge: r.sim.summary.firstShortfallAge, finalFinancial: r.finalFinancial, avgNet: r.avgNet, safeMonthly: safe, endAge: d.st.meta.endAge });
+      if (opts.onProgress) opts.onProgress((i + 1) / defs.length);
+      await new Promise((res) => setTimeout(res, 0));
+    }
+    const base = rows[0];
+    rows.forEach((r) => { r.safeDelta = r.safeMonthly - base.safeMonthly; r.finalDelta = r.finalFinancial - base.finalFinancial; });
+    return { rows, targetEnabled: Boolean(state.target && state.target.enabled), baseSafe: base.safeMonthly };
   }
 
   // ---- 세금 기준선 점검 (금융소득 2,000만원 · 배당 1,000만원 · 사적연금 1,500만원) ----
@@ -613,5 +671,5 @@
     return { ok: true, ref, first, endAge, userEndAge: state.meta.endAge, options, lines: { gross: Object.fromEntries(Object.keys(runs).map((a) => [a, lineOf(a, "grossCum")])), net: Object.fromEntries(Object.keys(runs).map((a) => [a, lineOf(a, "netCum")])) } };
   }
 
-  global.SimulatorAnalysis = { npBreakeven, incomeReplacement, replacementFromRecords, runIsaStrategies, analyzeThresholds, solveReverse, runMonteCarlo, runWithdrawalStrategies, analyzeInputs, analyzeWarnings, summarizeScenario, runStress, runSensitivity };
+  global.SimulatorAnalysis = { npBreakeven, incomeReplacement, replacementFromRecords, runIsaStrategies, analyzeThresholds, solveReverse, runMonteCarlo, runRiskScenarios, crashShocks, maxSustainable, runWithdrawalStrategies, analyzeInputs, analyzeWarnings, summarizeScenario, runStress, runSensitivity };
 })(typeof window !== "undefined" ? window : globalThis);
