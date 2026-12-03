@@ -494,6 +494,55 @@
     return { rows, targetEnabled: Boolean(state.target && state.target.enabled), baseSafe: base.safeMonthly };
   }
 
+  // ---- 주택 활용 비교 (유지 · 주택연금 · 다운사이징 · 월세 전환) ----
+  /**
+   * 같은 조건에서 주택을 어떻게 쓰느냐에 따른 결과를 비교합니다. 거주주택이 꺼져 있으면 null.
+   * opts: { saleAge, downsizeRatio=60(%), costRate=3(%), rentMonthly=1.0(백만원, 현재가치), depositRatio=10(%), rmAges=[65,70] }
+   * 월세 전환은 매각 후 월세를 반복 지출 이벤트로 넣고, 보증금은 매각대금에서 빼되 종료 나이에 반환되는 것으로 계산합니다.
+   */
+  async function compareHousing(E, state, opts) {
+    opts = opts || {};
+    const hs0 = state.assets && state.assets.housing;
+    if (!hs0 || !hs0.enabled) return null;
+    const m = state.meta, cur = Number(m.currentAge), end = Number(m.endAge);
+    const saleAge = Math.max(cur, Math.min(end - 1, Math.round(opts.saleAge === undefined ? Math.max(cur, 70) : opts.saleAge)));
+    const ratio = opts.downsizeRatio === undefined ? 60 : opts.downsizeRatio;
+    const cost = opts.costRate === undefined ? 3 : opts.costRate;
+    const rent = opts.rentMonthly === undefined ? 1.0 : opts.rentMonthly;
+    const dep = opts.depositRatio === undefined ? 10 : opts.depositRatio;
+    const rmAges = (opts.rmAges || [65, 70]).filter((a) => a >= 55 && a < end);
+    const infl = Number(m.inflationRate) / 100, g = Number(hs0.priceGrowthRate) / 100;
+    const n = saleAge - cur;
+    const priceAtSaleReal = Number(hs0.currentMarketPrice) * Math.pow((1 + g) / (1 + infl), n); // 매각 시점 시세(현재가치)
+
+    const mk = (patch) => { const st = clone(state); st.target = Object.assign({}, st.target); st.assets.housing = Object.assign({}, st.assets.housing, patch.housing || {}); st.events = (st.events || []).concat(patch.events || []); return st; };
+    const defs = [
+      { key: "keep", label: "그대로 거주", note: "주택 유지, 주택연금 미가입", st: mk({ housing: { useReverseMortgage: false, sale: { enabled: false } } }) },
+      ...rmAges.map((a) => ({ key: "rm" + a, label: `주택연금 ${a}세 가입`, note: "거주하면서 종신 월 지급(대출잔액 누적)", st: mk({ housing: { useReverseMortgage: true, rmStartAge: a, sale: { enabled: false } } }) })),
+      { key: "down", label: `${saleAge}세 다운사이징`, note: `이사 주택 ${ratio}% 가격, 거래비용 ${cost}%`, st: mk({ housing: { useReverseMortgage: false, sale: { enabled: true, age: saleAge, newPriceRatio: ratio, costRate: cost, depositRatio: 0 } } }) },
+      { key: "rent", label: `${saleAge}세 매각 후 월세`, note: `월세 ${Math.round(rent * 100)}만원(현재가치), 보증금 ${dep}%(종료 시 반환)`, st: mk({
+        housing: { useReverseMortgage: false, sale: { enabled: true, age: saleAge, newPriceRatio: 0, costRate: cost, depositRatio: dep } },
+        events: [
+          { label: "월세", age: saleAge, amount: rent * 12, kind: "out", years: Math.max(1, end - saleAge + 1) },
+          { label: "보증금 반환", age: end, amount: priceAtSaleReal * dep / 100, kind: "in" },
+        ] }) },
+    ];
+    const rows = [];
+    for (let i = 0; i < defs.length; i++) {
+      const d = defs[i];
+      const r = summarizeScenario(E, d.st);
+      const safe = maxSustainable(E, d.st);
+      rows.push({ key: d.key, label: d.label, note: d.note, depletionAge: r.depletionAge, shortfallYears: r.shortfallYears, firstShortfallAge: r.sim.summary.firstShortfallAge, finalFinancial: r.finalFinancial, finalNetWorth: r.finalNetWorth, avgNet: r.avgNet, avgNhis: r.avgNhis, totalTax: r.totalTax, safeMonthly: safe });
+      if (opts.onProgress) opts.onProgress((i + 1) / defs.length);
+      await new Promise((res) => setTimeout(res, 0));
+    }
+    const base = rows[0];
+    rows.forEach((r) => { r.safeDelta = r.safeMonthly - base.safeMonthly; r.netWorthDelta = r.finalNetWorth - base.finalNetWorth; });
+    const bestSafe = rows.reduce((a, b) => (b.safeMonthly > a.safeMonthly + 1e-9 ? b : a), rows[0]);
+    const bestWealth = rows.reduce((a, b) => (b.finalNetWorth > a.finalNetWorth + 1e-9 ? b : a), rows[0]);
+    return { rows, saleAge, bestSafe: bestSafe.key, bestWealth: bestWealth.key };
+  }
+
   // ---- 세금 기준선 점검 (금융소득 2,000만원 · 배당 1,000만원 · 사적연금 1,500만원) ----
   /** 연령별 값 배열에서 기준선을 넘는/근접한 구간을 찾아 문장 조각으로 만듭니다. */
   function lineHits(rec, valueOf, limit, nearRatio) {
@@ -671,5 +720,5 @@
     return { ok: true, ref, first, endAge, userEndAge: state.meta.endAge, options, lines: { gross: Object.fromEntries(Object.keys(runs).map((a) => [a, lineOf(a, "grossCum")])), net: Object.fromEntries(Object.keys(runs).map((a) => [a, lineOf(a, "netCum")])) } };
   }
 
-  global.SimulatorAnalysis = { npBreakeven, incomeReplacement, replacementFromRecords, runIsaStrategies, analyzeThresholds, solveReverse, runMonteCarlo, runRiskScenarios, crashShocks, maxSustainable, runWithdrawalStrategies, analyzeInputs, analyzeWarnings, summarizeScenario, runStress, runSensitivity };
+  global.SimulatorAnalysis = { npBreakeven, incomeReplacement, replacementFromRecords, runIsaStrategies, analyzeThresholds, solveReverse, runMonteCarlo, runRiskScenarios, compareHousing, crashShocks, maxSustainable, runWithdrawalStrategies, analyzeInputs, analyzeWarnings, summarizeScenario, runStress, runSensitivity };
 })(typeof window !== "undefined" ? window : globalThis);

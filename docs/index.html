@@ -273,6 +273,20 @@
         <div id="riskBody" class="stress-body"><p class="hint">실행을 누르면 퇴직 직후 시장 하락(순서 위험), 같은 하락이 나중에 올 때, 물가 상승, 장수, 큰 의료비, 복합 최악을 각각 계산해 소진 시점과 지킬 수 있는 월 생활비를 비교합니다(약 5초).</p></div>
       </details>
 
+      <!-- 주택 활용 비교 -->
+      <details class="chart-card" id="housingPanel">
+        <summary class="stress-summary"><strong>🏠 주택 활용 비교 — 유지 · 주택연금 · 다운사이징 · 월세 전환</strong> <span class="hint">(눌러서 펼치기)</span></summary>
+        <div class="mc-controls">
+          <label>매각·이사 나이 <input id="hsAge" type="number" class="num-input" min="55" max="95" step="1" value="70" /></label>
+          <label>다운사이징 후 가격(%) <input id="hsRatio" type="number" class="num-input" min="10" max="100" step="5" value="60" /></label>
+          <label>월세(만원/월) <input id="hsRent" type="number" class="num-input" min="0" max="500" step="10" value="100" /></label>
+          <label>보증금(매각가 %) <input id="hsDeposit" type="number" class="num-input" min="0" max="50" step="1" value="10" /></label>
+          <button id="hsRun" type="button" class="btn btn-primary">▶ 실행</button>
+          <span id="hsStale" class="hint" hidden>⚠️ 입력이 바뀌었습니다. 다시 실행하세요.</span>
+        </div>
+        <div id="hsBody" class="stress-body"><p class="hint">거주주택 카드를 켜 둔 상태에서 실행하면 같은 조건으로 ① 그대로 거주, ② 주택연금 65·70세 가입, ③ 다운사이징, ④ 매각 후 월세를 비교해 자산 소진 시점, 종료 순자산, 지킬 수 있는 월 생활비를 보여 줍니다(약 3초).</p></div>
+      </details>
+
       <!-- 국민연금 손익분기 -->
       <details class="chart-card" id="npPanel">
         <summary class="stress-summary"><strong>📅 국민연금 언제 받을까? — 개시 나이별 손익분기</strong> <span class="hint">(눌러서 펼치기)</span></summary>

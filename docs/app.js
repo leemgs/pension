@@ -2441,6 +2441,46 @@
               })
             );
           }
+
+          // ---- 주택 매각(다운사이징·월세 전환) ----
+          if (!a.sale || typeof a.sale !== "object") a.sale = { enabled: false, age: 70, newPriceRatio: 60, costRate: 3, depositRatio: 0 };
+          const sale = a.sale;
+          const saleBox = document.createElement("div");
+          saleBox.className = "ph-box";
+          const saleTitle = document.createElement("label");
+          saleTitle.className = "ev-fixed";
+          const saleChk = document.createElement("input");
+          saleChk.type = "checkbox";
+          saleChk.checked = !!sale.enabled;
+          saleChk.addEventListener("change", () => { sale.enabled = saleChk.checked; rerender(); recalculateAndRender(); scheduleAutoSave(); });
+          saleTitle.appendChild(saleChk);
+          saleTitle.appendChild(document.createTextNode(" 🏠 주택 매각(다운사이징·월세 전환) — 주택연금 가입 후에는 적용 안 됨"));
+          saleBox.appendChild(saleTitle);
+          if (sale.enabled) {
+            const row = document.createElement("div");
+            row.className = "ph-row";
+            const f = (label, val, min, max, step, on) => {
+              const w = document.createElement("label");
+              w.className = "ph-field";
+              const sp = document.createElement("span");
+              sp.textContent = label;
+              const i = document.createElement("input");
+              i.type = "number"; i.className = "num-input"; i.min = String(min); i.max = String(max); i.step = String(step); i.value = String(val);
+              i.addEventListener("input", () => { const v = Number(i.value); if (Number.isFinite(v)) { on(Math.max(min, Math.min(max, v))); recalculateAndRender(); scheduleAutoSave(); } });
+              w.appendChild(sp); w.appendChild(i);
+              return w;
+            };
+            row.appendChild(f("매각 나이", sale.age, 55, 100, 1, (v) => { sale.age = Math.round(v); }));
+            row.appendChild(f("이사 후 주택가격(매각가 %, 0=월세)", sale.newPriceRatio, 0, 100, 5, (v) => { sale.newPriceRatio = v; }));
+            row.appendChild(f("거래비용(%)", sale.costRate, 0, 30, 0.5, (v) => { sale.costRate = v; }));
+            row.appendChild(f("월세 보증금(매각가 %)", sale.depositRatio, 0, 100, 1, (v) => { sale.depositRatio = v; }));
+            saleBox.appendChild(row);
+            const hint = document.createElement("div");
+            hint.className = "ph-help";
+            hint.textContent = "해당 나이 1월에 매각해 (매각가 − 거래비용 − 이사 후 주택가격 − 보증금)을 주식 투자 계좌에 넣습니다. 월세는 생애 이벤트에 반복 지출로, 보증금 반환은 일시 수입으로 직접 넣으세요. 두 방법을 나란히 비교하려면 하단 '주택 활용 비교'를 쓰세요.";
+            saleBox.appendChild(hint);
+          }
+          body.appendChild(saleBox);
         },
       },
     ];
@@ -4399,6 +4439,55 @@
       btn.textContent = "▶ 다시 실행";
     }
   }
+  // ---- 주택 활용 비교 ----
+  let hsRunning = false, hsKey = null;
+  async function runHousingUi() {
+    if (hsRunning) return;
+    const out = document.getElementById("hsBody");
+    const btn = document.getElementById("hsRun");
+    const v = (id) => Number(document.getElementById(id).value);
+    hsRunning = true;
+    btn.disabled = true;
+    const key = JSON.stringify(currentState);
+    try {
+      const r = await window.SimulatorAnalysis.compareHousing(window.SimulatorEngine, currentState, {
+        saleAge: v("hsAge"), downsizeRatio: v("hsRatio"), rentMonthly: v("hsRent") / 100, depositRatio: v("hsDeposit"),
+        onProgress: (p) => { btn.textContent = `계산 중… ${Math.round(p * 100)}%`; },
+      });
+      hsKey = key;
+      if (!r) { out.innerHTML = '<p class="hint">거주주택 카드가 꺼져 있습니다. 아래 자산 카드에서 "거주주택"을 켠 뒤 실행하세요.</p>'; return; }
+      const t = currentState.target;
+      const unit = `${t.measure === "net" ? "세후" : "세전"}·${t.basis === "real" ? "현재가치" : "명목"}`;
+      const man = (x) => `${Math.round(x * 100).toLocaleString("ko-KR")}만원`;
+      const eok = (x) => `${Math.round(x).toLocaleString("ko-KR")}`;
+      const label = (k) => (r.rows.find((x) => x.key === k) || {}).label;
+      const sgn = (x, f) => `${x >= 0 ? "+" : "−"}${f(Math.abs(x))}`;
+      const cls = (x, eps) => (Math.abs(x) < eps ? "" : x > 0 ? "pos" : "neg");
+      out.innerHTML = `
+        <p>지킬 수 있는 월 생활비(${unit})가 가장 큰 방법은 <strong>${esc(label(r.bestSafe))}</strong>, 종료 시점 순자산이 가장 큰 방법은 <strong>${esc(label(r.bestWealth))}</strong>입니다. 두 기준이 다르면 "생활비 여유"와 "물려줄 자산" 중 무엇을 더 중시하는지에 따라 선택이 달라집니다.</p>
+        <div class="table-wrapper"><table class="sim-table"><thead><tr>
+          <th>방법</th><th>가정</th><th>자산 소진</th><th>목표 미달</th><th>종료 금융자산</th><th>종료 순자산(주택 포함)</th><th>지킬 수 있는 월 생활비</th><th>기준 대비</th></tr></thead><tbody>
+          ${r.rows.map((x) => `<tr><td><strong>${esc(x.label)}</strong></td><td style="text-align:left">${esc(x.note)}</td>
+            <td>${x.depletionAge ? x.depletionAge + "세" : "유지"}</td>
+            <td>${x.shortfallYears ? x.shortfallYears + "년 (" + x.firstShortfallAge + "세~)" : "없음"}</td>
+            <td>${eok(x.finalFinancial)}</td><td>${eok(x.finalNetWorth)}</td>
+            <td><strong>${man(x.safeMonthly)}</strong></td>
+            <td class="${cls(x.safeDelta, 0.005)}">${x.key === "keep" ? "—" : sgn(x.safeDelta, man)}</td></tr>`).join("")}
+        </tbody></table></div>
+        <p class="hint">금액 단위 백만원(현재가치). 주택연금은 대출잔액이 누적되어 종료 순자산(주택가치 − 대출잔액)이 줄어드는 대신 평생 월 지급을 받습니다. 다운사이징·월세 전환은 매각 대금이 주식 투자 계좌로 들어가 수익을 내는 것으로 계산하며, 이사 비용은 거래비용 비율로만 반영합니다. 주택 가격 변동·월세 인상·주거 안정성(이사 부담, 집값 하락 위험)은 숫자에 담기지 않으니 함께 판단하세요. 매각 후 월세의 보증금은 종료 나이에 돌려받는 것으로 계산합니다.</p>`;
+    } catch (e) {
+      out.innerHTML = '<p class="hint">계산 중 오류가 발생했습니다: ' + esc(e.message) + "</p>";
+    } finally {
+      hsRunning = false;
+      btn.disabled = false;
+      btn.textContent = "▶ 다시 실행";
+    }
+  }
+  function markHousingStale() {
+    const note = document.getElementById("hsStale");
+    if (note) note.hidden = !(hsKey && hsKey !== JSON.stringify(currentState));
+  }
+
   function markRiskStale() {
     const note = document.getElementById("riskStale");
     if (note) note.hidden = !(riskKey && riskKey !== JSON.stringify(currentState));
@@ -4492,6 +4581,7 @@
     scheduleNp();
     markMcStale();
     markRiskStale();
+    markHousingStale();
     renderCaseBanner(latestSimResult);
     renderReplacement();
   }
@@ -4693,6 +4783,8 @@
     if (rvi) rvi.addEventListener("input", () => { rvi.dataset.touched = "1"; });
     const mcb = document.getElementById("mcRun");
     if (mcb) mcb.addEventListener("click", runMonteCarloUi);
+    const hsb = document.getElementById("hsRun");
+    if (hsb) hsb.addEventListener("click", runHousingUi);
     const rkb = document.getElementById("riskRun");
     if (rkb) rkb.addEventListener("click", runRiskUi);
     const npp = document.getElementById("npPanel");

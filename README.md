@@ -18,6 +18,7 @@
 │   ├── events.test.js           # 생애 이벤트(일시 수입·지출) 검증
 │   ├── spending.test.js         # 생활비 곡선(지출 모델) 검증
 │   ├── wizard.test.js           # 시작 마법사 검증
+│   ├── housing.test.js          # 주택 매각(다운사이징·월세 전환)·주택 활용 비교 검증
 │   ├── risk.test.js             # 위험 시나리오(순서 위험·물가·장수·의료비) 검증
 │   ├── bpsim.test.js            # 기초연금 시뮬레이터 반영·자동 판정 검증
 │   ├── nhiscont.test.js         # 건강보험 임의계속가입(시뮬레이터 통합) 검증

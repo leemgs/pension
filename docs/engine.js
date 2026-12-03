@@ -244,6 +244,10 @@
           rmManualMonthly: 1.8, // 직접 입력 시 월 수령액 (백만원)
           rmLoanRate: 4.5, // 주택연금 대출잔액 누적 금리+연보증료 (%/년)
           rmInitialFeeRate: 1.5, // 가입 시 초기보증료 (주택가격 대비 %)
+          // 주택 매각(다운사이징·월세 전환): age 해 초에 매각해 순수령액을 주식 투자 계좌에 넣고, 이사 후 주택가격은 매각가의 newPriceRatio %(0이면 월세 전환).
+          // 거래비용은 매각가의 costRate %, depositRatio는 매각가 대비 월세 보증금 % (보증금은 묶인 돈이라 현금에서 빼며 반환은 이벤트로 따로 입력).
+          // 주택연금에 이미 가입한 뒤에는 적용하지 않습니다. 월세는 생애 이벤트(반복 지출)로 따로 넣으세요.
+          sale: { enabled: false, age: 70, newPriceRatio: 60, costRate: 3, depositRatio: 0 },
         },
       },
     };
@@ -1385,6 +1389,7 @@ function simulateYear(ctx, s, yIdx, fill) {
 
     const months = [];
     let eventRes = null;
+    let saleCash = 0;
 
     for (let m = 0; m < 12; m++) {
       const monthIndex = yIdx * 12 + m;
@@ -1553,6 +1558,20 @@ function simulateYear(ctx, s, yIdx, fill) {
           sums.isaTransfer += transfer;
           sums.isaCredit += transfer * ISA_TRANSFER_CREDIT_RATE;
         }
+      }
+
+      // 4-0) 주택 매각(다운사이징·월세 전환): 해당 나이 해 초(1월)에 한 번
+      if (hs.enabled && hs.sale && hs.sale.enabled && m === 0 && age === Math.round(num(hs.sale.age)) && s.house.price > 0 && s.house.lockedRm === null && !s.house.sold) {
+        const price = s.house.price;
+        const newPrice = price * Math.max(0, Math.min(100, num(hs.sale.newPriceRatio, 60))) / 100.0;
+        const proceeds = price * (1 - Math.max(0, Math.min(30, num(hs.sale.costRate, 3))) / 100.0);
+        const deposit = price * Math.max(0, Math.min(100, num(hs.sale.depositRatio, 0))) / 100.0;
+        const cash = Math.max(0, proceeds - newPrice - deposit);
+        s.stock.bal += cash;
+        s.stock.principal += cash;
+        s.house.price = newPrice;
+        s.house.sold = true;
+        saleCash += cash;
       }
 
       // 4) 거주주택 + 주택연금 (대출잔액 누적: 지급액 + 이자/보증료)
@@ -1840,7 +1859,7 @@ function simulateYear(ctx, s, yIdx, fill) {
     const avgGross = annualGross / 12.0;
     const avgNet = avgGross - taxAndNhis.totalMonthlyCost;
 
-    return { age, calendarYear, months, sums, taxAndNhis, avgGross, avgNet, eventRes, fillTotals, manualTotals, limits, dcOver, irpOver, psOver, dcStartBal, irpStartBal, psStartBal, isEmployed, salaryCalcResult, spouseInfo, nhisContInfo };
+    return { age, calendarYear, months, sums, taxAndNhis, avgGross, avgNet, eventRes, fillTotals, manualTotals, limits, dcOver, irpOver, psOver, dcStartBal, irpStartBal, psStartBal, isEmployed, salaryCalcResult, spouseInfo, nhisContInfo, saleCash };
   }
 function solveYearForTarget(ctx, s0, yIdx, order, targetNominal, measure) {
     const trial = (G) => {
@@ -2127,6 +2146,7 @@ function solveYearForTarget(ctx, s0, yIdx, order, targetNominal, measure) {
         isaTax: conv(yr.sums.isaTax, yf),
         isaTransfer: conv(yr.sums.isaTransfer, yf),
         isaCredit: conv(tx.isaCreditApplied || 0, yf),
+        housingSale: conv(yr.saleCash || 0, yf),
         unemployment: conv(yr.sums.ui / 12, yf),
         basicPension: conv(yr.sums.bp / 12, yf),
         nhisContinue: yr.nhisContInfo ? { months: yr.nhisContInfo.months, contMonthly: conv(yr.nhisContInfo.contMonthly, yf), localMonthly: conv(yr.nhisContInfo.localMonthly, yf) } : null,
