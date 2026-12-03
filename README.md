@@ -18,6 +18,7 @@
 │   ├── events.test.js           # 생애 이벤트(일시 수입·지출) 검증
 │   ├── spending.test.js         # 생활비 곡선(지출 모델) 검증
 │   ├── wizard.test.js           # 시작 마법사 검증
+│   ├── verify.test.js           # 교차 검증 표의 손계산 일치 검증
 │   ├── care.test.js             # 의료·돌봄 비용(연 추가 인상 이벤트) 검증
 │   ├── gift.test.js             # 증여세·상속세 간이 계산 검증
 │   ├── uipanels.test.js         # 옵션 패널 접기/펼치기·플랜 신호등 연결 검증
@@ -65,6 +66,7 @@
     ├── links.html               # 참고 링크 (공식 사이트 모음)
     ├── financial-income.html    # 금융소득 2,000만원 기준선 관리
     ├── basic-pension.html · basic.js  # 기초연금 모의판정(소득인정액·선정기준액)
+    ├── verify.html · verify.js  # 교차 검증 표(손계산 vs 이 도구, 공식 모의계산 링크)
     ├── gift.html · gift.js      # 증여세·상속세 간이 계산
     ├── np-extend.html · npextend.js  # 국민연금 추가 납부(임의계속가입) 효과 계산
     ├── debt.js                  # 대출 상환 계산(원리금균등·원금균등)

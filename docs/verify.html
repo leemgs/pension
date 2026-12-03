@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <script src="assets/site.js"></script>
+  <title>교차 검증 | 노후 현금흐름(CIF) 시뮬레이터</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="learn.css" />
+  <style>
+    .fi-wrap { display: grid; grid-template-columns: 340px 1fr; gap: 18px; align-items: start; margin-top: 14px; }
+    .fi-wrap > * { min-width: 0; }
+    .fi-form, .fi-result { background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 14px; padding: 16px; }
+    .fi-form label { display: block; font-size: 12.5px; color: var(--text-secondary); margin: 12px 0 4px; }
+    .fi-form label:first-child { margin-top: 0; }
+    .fi-form input, .fi-form select { width: 100%; box-sizing: border-box; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 15px; }
+    .fi-help { font-size: 11.5px; color: var(--text-muted); margin-top: 3px; }
+    .fi-big { font-size: 36px; font-weight: 800; line-height: 1.1; }
+    .fi-big.pos { color: var(--accent-emerald); } .fi-big.warn { color: var(--accent-amber); } .fi-big.neg { color: var(--accent-rose); }
+    .fi-sub { font-size: 13px; color: var(--text-secondary); margin-top: 4px; line-height: 1.55; }
+    .fi-barwrap { position: relative; height: 14px; background: var(--bg-input); border-radius: 999px; overflow: hidden; margin-top: 12px; }
+    .fi-bar { height: 100%; background: linear-gradient(90deg, #38bdf8, #10b981); width: 0; transition: width .2s; }
+    .fi-bar.warn { background: linear-gradient(90deg, #f59e0b, #fbbf24); } .fi-bar.neg { background: linear-gradient(90deg, #f43f5e, #fb7185); }
+    .fi-taxline { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-color); }
+    .fi-tax { font-size: 26px; font-weight: 800; }
+    .fi-result td:nth-child(n+2), .fi-result th:nth-child(n+2) { text-align: right; }
+    .fi-cur td { background: rgba(56,189,248,.14); font-weight: 700; }
+    .fi-note { padding: 8px 12px; border-radius: 8px; margin-top: 8px; font-size: 13px; line-height: 1.55; border-left: 4px solid var(--accent-blue); background: rgba(56,189,248,.08); }
+    .fi-note.fi-warn { border-color: var(--accent-amber); background: rgba(245,158,11,.1); }
+    .fi-load { margin-top: 14px; padding: 10px 12px; border: 1px dashed var(--border-color); border-radius: 10px; }
+    .fi-load[hidden] { display: none; }
+    .fi-load button { margin-top: 8px; width: 100%; padding: 9px; border-radius: 8px; border: 0; background: var(--accent-blue); color: #07131f; font-weight: 700; cursor: pointer; }
+    @media (max-width: 800px) { .fi-wrap { grid-template-columns: minmax(0, 1fr); } .fi-big { font-size: 28px; } }
+    .br-short td { background: rgba(244,63,94,.14); }
+    .br-phase-gap { color: var(--accent-amber); } .br-phase-account { color: var(--accent-blue); } .br-phase-np { color: var(--accent-emerald); }
+    .fi-result td:nth-child(2), .fi-result th:nth-child(2) { text-align: left; }
+    .vf-wrap { overflow-x: auto; margin: 10px 0; }
+    .vf-wrap table { min-width: 880px; }
+    .vf-wrap td, .vf-wrap th { vertical-align: top; text-align: left; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <nav id="siteNav"></nav>
+  <main class="doc-page learn">
+    <h1>✅ 교차 검증 표</h1>
+    <p class="lead">대표 입력에 대해 이 도구의 계산값을 <strong>손계산</strong>(공식을 직접 풀어 적은 값)과 나란히 보여 줍니다. 이 페이지를 열 때마다 실제 계산 코드를 다시 실행하므로, 계산이 어긋나면 바로 표시됩니다. 오른쪽 링크의 <strong>공식 모의계산</strong>에 같은 값을 넣어 직접 대조해 보세요.</p>
+    <div class="fi-big pos" id="vfSummary">-</div>
+    <div class="callout warn"><strong>이 표가 보증하는 것</strong><p>"일치"는 이 도구가 알려진 산식을 그대로 구현했다는 뜻이며, 공식 사이트 모의계산 결과와 같다는 보증은 아닙니다. 법령과 고시 값이 바뀌었거나 이 도구가 단순화한 부분(근사식 등)은 공식 값과 다를 수 있으니, 중요한 결정 전에는 공식 계산기와 직접 비교하세요. 기준 값의 확인 상태는 <a href="rules.html">법령·제도 기준 표</a>에서 볼 수 있습니다.</p></div>
+    <div class="vf-wrap"><table><thead><tr><th>분야</th><th>사례</th><th>손계산 기대값</th><th>이 도구 계산값</th><th>결과</th><th>산식 · 공식 모의계산</th></tr></thead><tbody id="vfBody"></tbody></table></div>
+    <p class="pager"><a href="rules.html">← 법령·제도 기준</a><a href="index.html">시뮬레이터 →</a></p>
+  </main>
+  <footer class="disclaimer">
+    ⚠️ 결과는 입력 가정에 따른 참고용 추정치이며 세무·재무·법률 자문이 아닙니다. 중요한 결정 전에는 공식 자료와 전문가를 통해 확인하세요.
+  </footer>
+  <script src="taxrates.js"></script>
+  <script src="engine.js"></script>
+  <script src="severance.js"></script>
+  <script src="gift.js"></script>
+  <script src="debt.js"></script>
+  <script src="nhis.js"></script>
+  <script src="basic.js"></script>
+  <script src="npextend.js"></script>
+  <script src="verify.js"></script>
+  <script src="nav.js"></script>
+</body>
+</html>
