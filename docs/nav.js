@@ -15,6 +15,7 @@
     { href: "bridge.html", label: "🌉 소득 공백 브리지" },
     { href: "basic-pension.html", label: "🧓 기초연금" },
     { href: "np-extend.html", label: "🏛️ 국민연금 추가납부" },
+    { href: "gift.html", label: "🎁 증여세·상속세" },
     { href: "severance.html", label: "🏦 퇴직금 IRP 이전" },
     { href: "nhis.html", label: "🩺 퇴직 후 건강보험" },
     { href: "links.html", label: "🔗 참고 링크" },
