@@ -3752,6 +3752,9 @@
     { label: "주택담보대출 원리금 상환(연)", kind: "out", amount: 15, age: 55, years: 10, fixed: true },
     { label: "자녀 교육비(연)", kind: "out", amount: 10, age: 55, years: 4 },
     { label: "부모 돌봄·부양비(연)", kind: "out", amount: 12, age: 60, years: 10 },
+    // 의료·돌봄: 보험료는 해마다 오르므로 growth(%) 사용. 금액은 예시이며 직접 바꾸세요
+    { label: "실손·간병보험료(연, 연 5% 인상)", kind: "out", amount: 1.8, age: 55, years: 40, growth: 5 },
+    { label: "장기요양·돌봄 본인부담(연)", kind: "out", amount: 18, age: 82, years: 5 },
   ];
 
   // ---- 기초연금 패널 ----
@@ -4015,12 +4018,52 @@
     sel.addEventListener("change", () => {
       if (sel.value === "") return;
       const p = sel.value === "custom" ? { label: "새 이벤트", kind: "out", amount: 10, age: Math.max(currentState.meta.currentAge + 1, 60) } : EVENT_PRESETS[Number(sel.value)];
-      evs.push({ label: p.label, kind: p.kind, amount: p.amount, age: p.age, ...(p.years > 1 ? { years: p.years } : {}), ...(p.fixed ? { fixed: true } : {}) });
+      evs.push({ label: p.label, kind: p.kind, amount: p.amount, age: p.age, ...(p.years > 1 ? { years: p.years } : {}), ...(p.fixed ? { fixed: true } : {}), ...(p.growth ? { growth: p.growth } : {}) });
       renderEventsPanel();
       done();
     });
     addRow.appendChild(sel);
     box.appendChild(addRow);
+
+    // 의료·돌봄 비용 추가: 실손·간병보험료(해마다 인상) + 장기요양·돌봄 본인부담(기간 한정)을 반복 이벤트로 넣어 줌
+    {
+      const det = document.createElement("details");
+      det.className = "ev-loan";
+      det.innerHTML = `<summary>🩺 의료·돌봄 비용 계산해서 추가</summary>
+        <div class="ev-grid">
+          <label>실손·간병보험료(만원/월)<input type="number" class="num-input mc-prem" min="0" step="1" value="15" /></label>
+          <label>가입 시작 나이<input type="number" class="num-input mc-from" min="20" max="100" step="1" value="${Math.max(currentState.meta.currentAge, 55)}" /></label>
+          <label>연 인상률(%)<input type="number" class="num-input mc-g" min="0" max="15" step="0.5" value="5" /></label>
+          <label>유지 기간(년)<input type="number" class="num-input mc-y" min="1" max="50" step="1" value="30" /></label>
+          <label>돌봄 본인부담(만원/월)<input type="number" class="num-input mc-care" min="0" step="10" value="150" /></label>
+          <label>돌봄 시작 나이<input type="number" class="num-input mc-cfrom" min="60" max="100" step="1" value="82" /></label>
+          <label>돌봄 기간(년)<input type="number" class="num-input mc-cy" min="1" max="30" step="1" value="5" /></label>
+        </div>
+        <div class="hint mc-out" aria-live="polite"></div>
+        <button type="button" class="btn mc-add">보험료·돌봄비를 지출 이벤트로 추가</button>`;
+      const q = (c) => det.querySelector(c), v = (c) => Number(q(c).value) || 0;
+      const calc = () => {
+        const prem = v(".mc-prem") * 12 / 100, from = Math.round(v(".mc-from")), g = v(".mc-g"), y = Math.max(1, Math.round(v(".mc-y")));
+        const care = v(".mc-care") * 12 / 100, cfrom = Math.round(v(".mc-cfrom")), cy = Math.max(1, Math.round(v(".mc-cy")));
+        let premTotal = 0;
+        for (let i = 0; i < y; i++) premTotal += prem * Math.pow(1 + g / 100, i);
+        return { prem, from, g, y, care, cfrom, cy, premTotal, careTotal: care * cy };
+      };
+      const show = () => {
+        const c = calc();
+        q(".mc-out").textContent = `보험료 연 ${(c.prem * 100).toFixed(0)}만원에서 시작해 ${c.y}년간 약 ${(c.premTotal).toFixed(1)}백만원(물가 반영 전, 인상률 ${c.g}%), 돌봄비 ${c.cy}년간 약 ${c.careTotal.toFixed(1)}백만원(현재가치). 합계 약 ${(c.premTotal + c.careTotal).toFixed(1)}백만원. 금액은 예시이며 실제 보험료·장기요양 본인부담(급여·비급여·간병인 비용)을 확인해 넣으세요.`;
+      };
+      det.querySelectorAll("input").forEach((el) => el.addEventListener("input", show));
+      q(".mc-add").addEventListener("click", () => {
+        const c = calc();
+        if (c.prem > 0) evs.push({ label: "실손·간병보험료", kind: "out", amount: Math.round(c.prem * 100) / 100, age: c.from, years: c.y, ...(c.g ? { growth: c.g } : {}) });
+        if (c.care > 0) evs.push({ label: "장기요양·돌봄 본인부담", kind: "out", amount: Math.round(c.care * 100) / 100, age: c.cfrom, years: c.cy });
+        renderEventsPanel();
+        done();
+      });
+      show();
+      box.appendChild(det);
+    }
 
     // 대출 상환 계산기: 잔액·금리·남은 기간 → 연 상환액을 구해 반복 지출 이벤트로 추가
     if (window.SimulatorDebt) {
@@ -4076,6 +4119,7 @@
           <button type="button" class="btn btn-danger ev-del" title="삭제" aria-label="이벤트 삭제">✕</button>
         </div>
         <label class="ev-fixed"><input type="checkbox" class="ev-fix"${e.fixed ? " checked" : ""} /> 물가 연동 안 함(명목 금액 고정, 대출 원리금 등)</label>
+        <label class="ev-fixed">연 추가 인상(%) <input type="number" class="num-input ev-growth" min="-20" max="30" step="0.5" value="${Number(e.growth) || 0}" style="width:70px" /> <span class="hint">기간이 2년 이상일 때(보험료 인상 등)</span></label>
         <div class="range-msg ev-msg" hidden></div>`;
       const msg = row.querySelector(".ev-msg");
       const check = () => {
@@ -4090,6 +4134,7 @@
       row.querySelector(".ev-amt").addEventListener("input", (ev) => { e.amount = Number(ev.target.value); check(); done(); });
       row.querySelector(".ev-kind").addEventListener("change", (ev) => { e.kind = ev.target.value; done(); });
       row.querySelector(".ev-years").addEventListener("input", (ev) => { const v = Math.max(1, Math.min(60, Math.round(Number(ev.target.value)) || 1)); if (v > 1) e.years = v; else delete e.years; done(); });
+      row.querySelector(".ev-growth").addEventListener("input", (ev) => { const g = Number(ev.target.value); if (Number.isFinite(g) && g !== 0) e.growth = Math.max(-20, Math.min(30, g)); else delete e.growth; done(); });
       row.querySelector(".ev-fix").addEventListener("change", (ev) => { if (ev.target.checked) e.fixed = true; else delete e.fixed; done(); });
       row.querySelector(".ev-del").addEventListener("click", () => { evs.splice(i, 1); renderEventsPanel(); done(); });
       check();
@@ -4184,7 +4229,7 @@
         <tr><th>값 기준</th><td>${modeTxt}</td><th>보험료율 기준</th><td>${rateTxt} (건보 ${tx.nhisRate}%, 장기요양 ${tx.ltciRateOfNhis}%, 점수당 ${tx.nhisPointValue}원)</td></tr>
         <tr><th>목표 CIF</th><td>${t.enabled ? `월 ${t.netMonthly}백만원 (${t.measure === "net" ? "세후" : "세전"}, ${t.basis === "real" ? "현재가치" : "명목"}, ${t.startAge}세부터)` : "미설정"}</td><th>사적연금 과세</th><td>${esc(tx.privatePensionOver15MMode)}</td></tr>
       </tbody></table>
-      ${(currentState.events || []).length ? `<h3>생애 이벤트</h3><table class="ps-table"><tbody>${[...currentState.events].sort((x, y) => x.age - y.age).map((e) => `<tr><td>${esc(e.age)}세</td><td>${esc(e.label || "")}</td><td>${e.kind === "in" ? "수입 +" : "지출 -"}${esc(e.amount)}백만원${Number(e.years) > 1 ? ` × ${esc(e.years)}년` : ""}${e.fixed ? "(명목 고정)" : "(현재가치)"}</td></tr>`).join("")}</tbody></table>` : ""}
+      ${(currentState.events || []).length ? `<h3>생애 이벤트</h3><table class="ps-table"><tbody>${[...currentState.events].sort((x, y) => x.age - y.age).map((e) => `<tr><td>${esc(e.age)}세</td><td>${esc(e.label || "")}</td><td>${e.kind === "in" ? "수입 +" : "지출 -"}${esc(e.amount)}백만원${Number(e.years) > 1 ? ` × ${esc(e.years)}년` : ""}${Number(e.growth) ? ` (연 ${esc(e.growth)}% 인상)` : ""}${e.fixed ? "(명목 고정)" : "(현재가치)"}</td></tr>`).join("")}</tbody></table>` : ""}
       <h3>자산별 입력 요약</h3>
       <table class="ps-table"><tbody>${rows}</tbody></table>`;
   }

@@ -63,6 +63,8 @@
         var yrs = Math.max(1, Math.min(60, Math.round(Number(e.years)) || 1));
         if (yrs > 1) o.years = yrs;           // 반복 이벤트(기본값 1은 생략해 기존 링크와 같게 유지)
         if (e.fixed === true) o.fixed = true; // 물가 연동 안 함
+        var gr = Number(e.growth);
+        if (isFinite(gr) && gr !== 0) o.growth = Math.max(-20, Math.min(30, gr)); // 연 추가 인상률(%)
         return o;
       });
     }

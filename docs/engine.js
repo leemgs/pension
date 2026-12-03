@@ -945,7 +945,7 @@
    * - in: 일반 투자 계좌(꺼져 있으면 현금처럼 잔액만 보유)에 입금
    * - out: 출처 순서대로 인출, 모자라면 unfunded로 기록
    * infl: 해당 시점 물가 배율(현재가치 금액을 명목으로 환산)
-   * 이벤트: { label, age, amount, kind, years?, fixed? } — years가 2 이상이면 매년 같은 금액이 반복됩니다.
+   * 이벤트: { label, age, amount, kind, years?, fixed?, growth? } — years가 2 이상이면 매년 반복되고, growth(%)는 반복 시 매년 추가로 오르는 비율입니다.
    */
   function applyEvents(events, s, age, infl) {
     const res = { inNominal: 0, outNominal: 0, unfunded: 0, items: [] };
@@ -956,7 +956,9 @@
       const start = Math.round(num(ev.age));
       const years = Math.max(1, Math.min(60, Math.round(num(ev.years, 1))));
       if (age < start || age >= start + years) continue;
-      const amt = Math.max(0, num(ev.amount)) * (ev.fixed ? 1 : infl);
+      // growth: 시작 나이부터 매년 추가로 오르는 비율(%, 물가와 별도 — 보험료 인상 등). 기본 0
+      const growth = Math.pow(1 + Math.max(-20, Math.min(30, num(ev.growth, 0))) / 100.0, age - start);
+      const amt = Math.max(0, num(ev.amount)) * (ev.fixed ? 1 : infl) * growth;
       if (amt <= 0) continue;
       if (ev.kind === "in") {
         s.stock.bal += amt;
