@@ -231,7 +231,7 @@
       title: "55세 퇴직 · 무소득 + 월 300만원 생활",
       desc: "55세에 정년퇴직해 소득이 없고, 퇴직금(IRP 3억)·연금저축 1억·일반 투자 3억으로 월 300만원(세후·현재가치)을 쓰는 경우입니다. 연금계좌는 55세부터 바로 수령할 수 있지만 국민연금은 65세(월 130만원 가정)부터라서, 그 10년을 일반 투자자산과 연금계좌로 버팁니다. 그 밖의 가정: 물가 2.2%, 60세 자녀 결혼 지원 1억원, 생활비 곡선과 78세부터 의료·돌봄비, 주택 7억원 보유(주택연금 미사용), 퇴직소득세 실효세율 4.1%(퇴직금 3억·근속 25년), 건강보험료는 퇴직 직후부터 지역가입자 기준(임의계속가입 36개월은 미반영). 금액은 예시이니 내 값으로 바꿔 보세요.",
       guide: "learn.html",
-      compare: "retire55-base,retire55-work,retire55-phased,retire55-loan,retire55-couple",
+      compare: "retire55-base,retire55-work,retire55-phased,retire55-loan,retire55-couple,retire55-ui",
       build: (E) => retire55(E, false, "시나리오: 55세 퇴직 · 무소득"),
       check: (sim) => {
         const dep = depletionAge(sim);
@@ -245,7 +245,7 @@
       title: "55세 퇴직 · 56~60세 재취업(월 250만원)",
       desc: "같은 조건에서 56~60세 5년간 재취업(세전 월 250만원)을 더합니다. 근로소득이 생활비 일부를 대신해 일반 투자자산과 연금계좌 소진이 늦춰지고 자산이 더 오래 갑니다. 재취업 소득은 가정이며 실제 50대 후반 이후 재취업은 소득이 더 낮거나 불안정할 수 있습니다. 실업급여와 재취업 시 직장 건강보험 전환은 단순화했습니다.",
       guide: "learn.html",
-      compare: "retire55-base,retire55-work,retire55-phased,retire55-loan,retire55-couple",
+      compare: "retire55-base,retire55-work,retire55-phased,retire55-loan,retire55-couple,retire55-ui",
       build: (E) => retire55(E, true, "시나리오: 55세 퇴직 · 재취업"),
       check: (sim) => {
         const dep = depletionAge(sim);
@@ -259,7 +259,7 @@
       title: "55세 퇴직 · 단계별 재취업(56~58세 월 250만원 → 쉼 → 60~62세 월 150만원)",
       desc: "재취업 소득이 단계별로 달라지는 경우입니다. 56~58세 3년은 월 250만원, 59세는 쉬고, 60~62세 3년은 월 150만원으로 줄어듭니다(세전). 시뮬레이터의 근로소득 카드 '추가 근로 구간'에서 구간을 바꿔 볼 수 있습니다. 국민연금은 65세 개시라 조기 수령 감액은 해당하지 않습니다.",
       guide: "learn.html",
-      compare: "retire55-base,retire55-work,retire55-phased,retire55-loan,retire55-couple",
+      compare: "retire55-base,retire55-work,retire55-phased,retire55-loan,retire55-couple,retire55-ui",
       build: (E) => retire55(E, "phased", "시나리오: 55세 퇴직 · 단계별 재취업"),
       check: (sim) => {
         const dep = depletionAge(sim);
@@ -273,7 +273,7 @@
       title: "55세 퇴직 · 무소득 + 주택담보대출 상환(잔액 1.5억·4.5%·10년)",
       desc: "무소득 사례에 주택담보대출 1.5억원(연 4.5%, 남은 10년, 원리금균등)을 더합니다. 연 상환액 약 1,870만원(월 약 155만원)이 55~64세 매년 나가며, 대출 원리금은 물가 연동 없이 고정됩니다. 시뮬레이터의 '생애 이벤트 > 대출 상환 계산해서 추가'에서 잔액·금리·기간을 바꿔 볼 수 있습니다. 변동금리·중도상환은 반영하지 않습니다.",
       guide: "learn.html",
-      compare: "retire55-base,retire55-work,retire55-phased,retire55-loan,retire55-couple",
+      compare: "retire55-base,retire55-work,retire55-phased,retire55-loan,retire55-couple,retire55-ui",
       build: (E) => {
         const st = retire55(E, false, "시나리오: 55세 퇴직 · 대출 상환");
         // 원리금균등 월 상환액 × 12 (debt.js의 loanPlan과 같은 값: 잔액 150백만원·연 4.5%·10년 → 연 약 18.7백만원)
@@ -294,7 +294,7 @@
       title: "55세 퇴직 · 부부 합산(배우자 2세 연하: 근로 월 200만원 5년 + 국민연금 월 80만원)",
       desc: "무소득 사례에 배우자를 더합니다. 배우자는 2세 연하(본인 55세에 53세)로 53~57세 5년간 월 200만원(세전)을 벌고 65세부터 국민연금 월 80만원(본인 67세)을 받습니다. 배우자가 직장에 다니는 동안 본인은 소득·재산 요건(소득 연 2,000만원 이하·재산 과세표준 5.4억원 이하)을 충족하면 피부양자가 되어 건강보험료가 0원이 되고, 배우자의 소득세와 4대보험은 따로 계산해 가계에서 뺍니다. 배우자 자산은 입력하지 않았습니다. 시뮬레이터의 '배우자 (부부 합산)' 패널에서 바꿔 볼 수 있습니다.",
       guide: "learn.html",
-      compare: "retire55-base,retire55-work,retire55-phased,retire55-loan,retire55-couple",
+      compare: "retire55-base,retire55-work,retire55-phased,retire55-loan,retire55-couple,retire55-ui",
       build: (E) => {
         const st = retire55(E, false, "시나리오: 55세 퇴직 · 부부 합산");
         st.spouse = {
@@ -310,6 +310,25 @@
         const stockOut = (sim.yearlyRecords.find((r) => r.balances.stock < 0.5) || {}).age;
         const depYears = sim.yearlyRecords.filter((r) => r.spouse && r.spouse.primaryDependent).length;
         return { text: `목표 미달 ${sim.summary.shortfallYears}년${sim.summary.firstShortfallAge ? ` (${sim.summary.firstShortfallAge}세부터)` : ""} · ${dep ? dep + "세에 금융자산 소진" : "금융자산 유지"} · 일반 투자자산 ${stockOut ? stockOut + "세 소진" : "유지"} · 65세 시점 연금계좌 ${won(r65.balances.irp + r65.balances.ps + r65.balances.dc)} · 본인 피부양자 ${depYears}년`, ok: true };
+      },
+    },
+    {
+      id: "retire55-ui",
+      title: "55세 퇴직 · 무소득 + 실업급여(월 임금 500만원·피보험 25년)",
+      desc: "무소득 사례에 실업급여를 더합니다. 정년퇴직으로 55세 1월부터 받고, 퇴직 전 3개월 평균 월 임금 500만원이면 평균임금의 60%가 1일 상한 68,100원을 넘어 상한이 적용됩니다. 50세 이상·피보험 10년 이상이라 소정급여일수는 270일(약 9개월)이며 총 약 1,839만원, 월 약 204만원입니다. 비과세이고 건강보험료 소득에 반영되지 않습니다. 시뮬레이터의 '실업급여' 패널에서 임금·피보험기간·재취업 시점을 바꿔 볼 수 있습니다. 대기기간과 구직활동 인정은 반영하지 않습니다.",
+      guide: "learn.html",
+      compare: "retire55-base,retire55-work,retire55-phased,retire55-loan,retire55-couple,retire55-ui",
+      build: (E) => {
+        const st = retire55(E, false, "시나리오: 55세 퇴직 · 실업급여");
+        st.unemployment = { enabled: true, startAge: 55, startMonth: 1, monthlyAvgWage: 5.0, insuredYears: 25, eligible: true, reemployMonths: 0 };
+        return st;
+      },
+      check: (sim) => {
+        const dep = depletionAge(sim);
+        const r65 = sim.yearlyRecords.find((r) => r.age === 65);
+        const stockOut = (sim.yearlyRecords.find((r) => r.balances.stock < 0.5) || {}).age;
+        const got = sim.yearlyRecords.reduce((a, r) => a + (r.unemployment || 0) * 12, 0);
+        return { text: `목표 미달 ${sim.summary.shortfallYears}년${sim.summary.firstShortfallAge ? ` (${sim.summary.firstShortfallAge}세부터)` : ""} · ${dep ? dep + "세에 금융자산 소진" : "금융자산 유지"} · 일반 투자자산 ${stockOut ? stockOut + "세 소진" : "유지"} · 65세 시점 연금계좌 ${won(r65.balances.irp + r65.balances.ps + r65.balances.dc)} · 실업급여 합계 ${won(got)}`, ok: true };
       },
     },
     {
@@ -551,9 +570,9 @@
 
   // 묶음: key = compare 문자열(없으면 사례 id). short = 버튼 이름, insight = 핵심 결과 한 줄(가이드 설명과 같은 값)
   const GROUPS = [
-    { topic: "retire55", key: "retire55-base,retire55-work,retire55-phased,retire55-loan,retire55-couple", title: "55세 정년퇴직 — 무소득 · 재취업 · 단계별 재취업 · 대출 상환 · 부부 합산", guideLabel: "내 상황 점검",
+    { topic: "retire55", key: "retire55-base,retire55-work,retire55-phased,retire55-loan,retire55-couple,retire55-ui", title: "55세 정년퇴직 — 무소득 · 재취업 · 단계별 재취업 · 대출 상환 · 부부 합산 · 실업급여", guideLabel: "내 상황 점검",
       desc: "퇴직금 3억·연금저축 1억·일반 투자 3억, 목표 월 300만원 가정에서 56~60세 재취업 5년이 자산 수명을 얼마나 늘리는지 비교합니다.",
-      insight: "무소득은 80세부터 목표 미달 → 재취업 5년이면 87세부터, 단계별(250만→쉼→150만원)이면 86세부터, 대출 1.5억 상환을 더하면 70세부터, 배우자 소득(근로 5년·국민연금)을 합치면 95세까지 거의 유지", links: [{ text: "🏦 퇴직금 IRP 이전", href: "severance.html" }, { text: "🩺 퇴직 후 건강보험", href: "nhis.html" }], short: { "retire55-base": "무소득", "retire55-work": "재취업 5년", "retire55-phased": "단계별 재취업", "retire55-loan": "대출 상환", "retire55-couple": "부부 합산" } },
+      insight: "무소득은 80세부터 목표 미달 → 재취업 5년이면 87세부터, 단계별(250만→쉼→150만원)이면 86세부터, 대출 1.5억 상환을 더하면 70세부터, 배우자 소득(근로 5년·국민연금)을 합치면 95세까지 거의 유지, 실업급여 9개월(약 1,839만원)만 더해도 81세부터", links: [{ text: "🏦 퇴직금 IRP 이전", href: "severance.html" }, { text: "🩺 퇴직 후 건강보험", href: "nhis.html" }], short: { "retire55-base": "무소득", "retire55-work": "재취업 5년", "retire55-phased": "단계별 재취업", "retire55-loan": "대출 상환", "retire55-couple": "부부 합산", "retire55-ui": "실업급여" } },
     { topic: "timing", key: "pension-55,pension-65", title: "연금저축 2억원 — 55세 vs 65세부터 수령", guideLabel: "가이드 3-4",
       desc: "2억원을 매년 1,000만원씩 20년간 받을 때, 늦게 시작할수록 낮은 세율 구간을 더 많이 씁니다.",
       insight: "총 세금 1,045만원(55세 시작) → 880만원(65세 시작)", short: { "pension-55": "55세 시작", "pension-65": "65세 시작" } },

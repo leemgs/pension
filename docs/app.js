@@ -78,6 +78,9 @@
       def.target.priorityOrder
     );
     if (Array.isArray(target.events)) def.events = deepClone(target.events);
+    if (target.unemployment && typeof target.unemployment === "object") {
+      Object.assign(def.unemployment, target.unemployment);
+    }
     if (target.spouse && typeof target.spouse === "object") {
       const sp = target.spouse;
       Object.assign(def.spouse, sp);
@@ -2523,6 +2526,7 @@
     renderTargetPanel();
     renderEventsPanel();
     renderSpousePanel();
+    renderUnemploymentPanel();
     renderGlobalConfig();
     renderAssetCards();
     syncTopSegmentButtons();
@@ -3601,6 +3605,60 @@
     { label: "자녀 교육비(연)", kind: "out", amount: 10, age: 55, years: 4 },
     { label: "부모 돌봄·부양비(연)", kind: "out", amount: 12, age: 60, years: 10 },
   ];
+
+  // ---- 실업급여(구직급여) 패널 ----
+  function renderUnemploymentPanel() {
+    const box = document.getElementById("unemploymentContainer");
+    if (!box) return;
+    if (!currentState.unemployment) currentState.unemployment = window.SimulatorEngine.createDefaultState().unemployment;
+    const un = currentState.unemployment;
+    box.textContent = "";
+    const done = () => { recalculateAndRender(); scheduleAutoSave(); };
+    const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+    const num = (label, val, min, max, step, on) => {
+      const w = mk("label", "ph-field");
+      w.appendChild(mk("span", null, label));
+      const i = document.createElement("input");
+      i.type = "number"; i.className = "num-input"; i.min = String(min); i.max = String(max); i.step = String(step); i.value = String(val);
+      i.addEventListener("input", () => { const v = Number(i.value); if (Number.isFinite(v)) on(Math.max(min, Math.min(max, v))); });
+      w.appendChild(i);
+      return w;
+    };
+    const check = (label, on, cb) => {
+      const w = mk("label", "ev-fixed");
+      const i = document.createElement("input");
+      i.type = "checkbox"; i.checked = !!on;
+      i.addEventListener("change", () => cb(i.checked));
+      w.appendChild(i); w.appendChild(document.createTextNode(" " + label));
+      return w;
+    };
+    box.appendChild(check("퇴직 후 실업급여(구직급여)를 받는다", un.enabled, (v) => { un.enabled = v; renderUnemploymentPanel(); done(); }));
+    if (!un.enabled) {
+      box.appendChild(mk("div", "hint", "정년퇴직 등 비자발적 이직이면 퇴직 후 소정급여일수 동안 평균임금의 60%(1일 상한 68,100원·하한 66,048원)를 받을 수 있습니다. 비과세이며 건강보험료 소득에 반영되지 않습니다. 자발적 퇴사는 원칙적으로 대상이 아닙니다."));
+      return;
+    }
+    const g1 = mk("div", "ph-row");
+    g1.appendChild(num("퇴직(수급 시작) 나이", un.startAge, 20, 100, 1, (v) => { un.startAge = Math.round(v); renderUnemploymentPanel(); done(); }));
+    g1.appendChild(num("수급 시작 월(0=해 초)", un.startMonth, 0, 11, 1, (v) => { un.startMonth = Math.round(v); done(); }));
+    g1.appendChild(num("퇴직 전 3개월 평균 월 임금(백만원)", un.monthlyAvgWage, 0, 30, 0.1, (v) => { un.monthlyAvgWage = v; renderUnemploymentPanel(); done(); }));
+    g1.appendChild(num("피보험기간(년)", un.insuredYears, 0, 45, 1, (v) => { un.insuredYears = v; renderUnemploymentPanel(); done(); }));
+    box.appendChild(g1);
+    box.appendChild(check("수급 자격 충족(비자발적 이직, 구직활동)", un.eligible !== false, (v) => { un.eligible = v; renderUnemploymentPanel(); done(); }));
+    const g2 = mk("div", "ph-row");
+    g2.appendChild(num("수급 중 재취업까지 개월(0=끝까지 수급)", un.reemployMonths, 0, 11, 1, (v) => { un.reemployMonths = Math.round(v); renderUnemploymentPanel(); done(); }));
+    box.appendChild(g2);
+    const plan = window.SimulatorEngine._internal.planUnemployment(un, Number(currentState.meta.currentAge));
+    let msg = "";
+    if (!plan) msg = "";
+    else if (!plan.eligible) msg = "수급 자격이 없는 것으로 계산합니다(피보험기간 180일 미만 또는 자격 미충족).";
+    else {
+      const capTxt = plan.capped === "upper" ? " (상한 적용)" : plan.capped === "lower" ? " (하한 적용)" : "";
+      msg = `1일 ${Math.round(plan.daily * 1e6).toLocaleString("ko-KR")}원${capTxt} × 소정급여일수 ${plan.days}일 = 총 약 ${(plan.total).toFixed(1)}백만원(월 약 ${(plan.daily * 30 * 100).toFixed(0)}만원).` +
+        (plan.early > 0 ? (plan.lump > 0 ? ` 조기 재취업수당 약 ${plan.lump.toFixed(1)}백만원 포함.` : " 소정급여일수의 절반 미만이 남아 조기 재취업수당은 없습니다.") : "");
+      if (plan.startIdx < 0) msg += " ⚠️ 수급 시작이 시뮬레이션 시작 나이보다 앞서 일부는 반영되지 않습니다.";
+    }
+    if (msg) box.appendChild(mk("div", "hint", msg + " 대기기간·구직활동 인정 등 절차는 반영하지 않고 월 30일 단위로 지급합니다."));
+  }
 
   // ---- 배우자(부부 합산) 패널 ----
   function renderSpousePanel() {

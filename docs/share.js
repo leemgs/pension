@@ -8,7 +8,7 @@
   var VERSION = "v1";
   var MAX_ENCODED = 120000;   // 인코딩된 문자열 최대 길이
   var MAX_DECODED = 200000;   // 복원 JSON 최대 길이(바이트)
-  var TOP_KEYS = ["meta", "target", "taxConfig", "assets", "events", "spouse"];
+  var TOP_KEYS = ["meta", "target", "taxConfig", "assets", "events", "spouse", "unemployment"];
   var BAD_KEYS = { "__proto__": 1, "constructor": 1, "prototype": 1 };
 
   function isObj(v) { return v !== null && typeof v === "object" && !Array.isArray(v); }
@@ -94,6 +94,20 @@
       if ("np" in sp) o2.np = pick(sp.np, { enabled: "bool", startAge: [60, 70], monthlyAmountAtStart: [0, 20], linkToInflation: "bool", taxableRatio: [0, 100] });
       if ("work" in sp) o2.work = pick(sp.work, { enabled: "bool", startAge: [0, 110, true], workYears: [0, 60, true], monthlyGrossSalary: [0, 100] });
       out.spouse = o2;
+    }
+    // 실업급여 설정: 허용 필드만, 있는 값만 범위 제한
+    if ("unemployment" in out) {
+      var un = isObj(out.unemployment) ? out.unemployment : {};
+      var clu = function (v, lo, hi) { v = Number(v); return isFinite(v) ? Math.max(lo, Math.min(hi, v)) : lo; };
+      var ou = {};
+      if ("enabled" in un) ou.enabled = un.enabled === true;
+      if ("eligible" in un) ou.eligible = un.eligible === true;
+      if ("startAge" in un) ou.startAge = Math.round(clu(un.startAge, 20, 100));
+      if ("startMonth" in un) ou.startMonth = Math.round(clu(un.startMonth, 0, 11));
+      if ("monthlyAvgWage" in un) ou.monthlyAvgWage = clu(un.monthlyAvgWage, 0, 100);
+      if ("insuredYears" in un) ou.insuredYears = clu(un.insuredYears, 0, 50);
+      if ("reemployMonths" in un) ou.reemployMonths = Math.round(clu(un.reemployMonths, 0, 11));
+      out.unemployment = ou;
     }
     if (out.meta && typeof out.meta.title === "string") out.meta.title = out.meta.title.slice(0, 60);
     return out;

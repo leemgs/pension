@@ -59,6 +59,10 @@
       // 생애 이벤트: 특정 나이에 한 번 들어오거나(in) 나가는(out) 돈. amount는 현재가치 백만원(물가만큼 증액)
       // { label, age, amount, kind: "out" | "in" }
       events: [],
+      // 실업급여(구직급여): 켜면 퇴직 시점부터 소정급여일수 동안 월 지급액이 현금흐름에 더해집니다(비과세, 건강보험료 소득 미반영).
+      // startAge·startMonth(해당 나이의 몇 월부터, 0~11), monthlyAvgWage(퇴직 전 3개월 평균 월 임금, 백만원), insuredYears(피보험기간),
+      // eligible(비자발적 이직 등 수급자격), reemployMonths(수급 중 재취업까지 개월 수, 0이면 끝까지 수급)
+      unemployment: { enabled: false, startAge: 55, startMonth: 1, monthlyAvgWage: 5.0, insuredYears: 25, eligible: true, reemployMonths: 0 },
       // 배우자(부부 합산 모드): 켜면 배우자의 국민연금·근로소득과 그 세금·건강보험을 가계 현금흐름에 더합니다.
       // 나이는 본인 나이 + ageDiff(배우자가 연상이면 양수). 금액 단위 백만원. 자세한 단순화는 assumptions.html 참고.
       spouse: {
@@ -997,6 +1001,58 @@
     privatePension: 0,
   };
 
+  // 구직급여(실업급여) 기준 — 2026년 1월 1일 이후 이직자: 평균임금 일액의 60%, 1일 상한 68,100원·하한 66,048원(최저임금 80%×8시간), 단위 백만원
+  const UB_RATE = 0.6, UB_UPPER = 0.0681, UB_LOWER = 0.066048;
+
+  /** 소정급여일수: 고용보험법 별표(50세 이상·장애인은 일수가 더 깁니다) */
+  function unemploymentDays(age50Plus, insuredYears) {
+    const y = Math.max(0, num(insuredYears));
+    const tbl = age50Plus ? [120, 180, 210, 240, 270] : [120, 150, 180, 210, 240];
+    return y < 1 ? tbl[0] : y < 3 ? tbl[1] : y < 5 ? tbl[2] : y < 10 ? tbl[3] : tbl[4];
+  }
+
+  /**
+   * 실업급여 지급 계획. 시뮬레이션 월 인덱스(yIdx*12+m) → 지급액(백만원) 표를 만듭니다. 꺼져 있으면 null.
+   * 단순화: 대기기간·구직활동 인정, 수급 중 재취업 신고 절차는 반영하지 않고, 월 30일 단위로 지급합니다.
+   */
+  function planUnemployment(un, simStartAge) {
+    if (!un || typeof un !== "object" || !un.enabled) return null;
+    const startAge = Math.round(num(un.startAge, 55));
+    const insured = Math.max(0, num(un.insuredYears, 0));
+    const eligible = un.eligible !== false && insured >= 0.5; // 이직 전 18개월 중 피보험단위기간 180일 이상
+    const out = { eligible, daily: 0, days: 0, total: 0, early: 0, payments: {}, startIdx: 0, rawDaily: 0, capped: "none", lump: 0 };
+    if (!eligible) return out;
+    const wageMonthly = Math.max(0, num(un.monthlyAvgWage, 0));
+    const raw = (wageMonthly * 12 / 365) * UB_RATE;
+    out.rawDaily = raw;
+    out.daily = Math.max(UB_LOWER, Math.min(UB_UPPER, raw));
+    out.capped = raw > UB_UPPER ? "upper" : raw < UB_LOWER ? "lower" : "none";
+    out.days = unemploymentDays(startAge >= 50, insured);
+    const months = Math.ceil(out.days / 30);
+    const startIdx = (startAge - simStartAge) * 12 + Math.max(0, Math.min(11, Math.round(num(un.startMonth, 1))));
+    out.startIdx = startIdx;
+    const early = Math.max(0, Math.min(11, Math.round(num(un.reemployMonths, 0))));
+    out.early = early;
+    const add = (idx, v) => { if (idx >= 0 && v > 0) out.payments[idx] = (out.payments[idx] || 0) + v; };
+    if (early > 0 && early < months) {
+      // 수급 중 재취업: 그때까지만 지급. 소정급여일수의 1/2 이상 남기고 재취업하면 남은 급여의 50%를 조기재취업수당으로 일시 지급
+      for (let k = 0; k < early; k++) { add(startIdx + k, 30 * out.daily); out.total += 30 * out.daily; }
+      const remainingDays = out.days - early * 30;
+      if (remainingDays >= out.days / 2) {
+        out.lump = remainingDays * out.daily * 0.5;
+        add(startIdx + early, out.lump);
+        out.total += out.lump;
+      }
+    } else {
+      for (let k = 0; k < months; k++) {
+        const d = k < months - 1 ? 30 : out.days - (months - 1) * 30;
+        add(startIdx + k, d * out.daily);
+        out.total += d * out.daily;
+      }
+    }
+    return out;
+  }
+
   /** 배우자 설정 정리(범위 보정). 꺼져 있으면 null */
   function normalizeSpouse(sp) {
     if (!sp || typeof sp !== "object" || !sp.enabled) return null;
@@ -1249,7 +1305,7 @@ function simulateYear(ctx, s, yIdx, fill) {
 
     const sums = {
       salaryGross: 0, salaryNet: 0, salaryTax: 0, salaryFourMajor: 0,
-      np: 0, spNp: 0, spWork: 0, dc: 0, irp: 0, ps: 0, priv: 0,
+      np: 0, ui: 0, spNp: 0, spWork: 0, dc: 0, irp: 0, ps: 0, priv: 0,
       stockDiv: 0, stockSell: 0, foreignGain: 0, rm: 0,
       isa: 0, isaTax: 0, isaTransfer: 0, isaCredit: 0,
     };
@@ -1330,6 +1386,9 @@ function simulateYear(ctx, s, yIdx, fill) {
         const w = earnedGrossAt({ enabled: sp2.work.enabled, startAge: sp2.work.startAge, workYears: sp2.work.workYears, monthlyGrossSalary: sp2.work.monthlyGrossSalary, phases: [] }, sAge);
         mSpWork = w.gross;
       }
+
+      // 1-3) 실업급여(구직급여): 비과세 현금 수입. 세금·건강보험료에는 반영하지 않음
+      const mUi = ctx.ui && ctx.ui.payments[monthIndex] ? ctx.ui.payments[monthIndex] : 0;
 
       // 2) 계좌형 연금 (DC / IRP / 연금저축 / 개인연금)
       const acc = { dc: 0, irp: 0, ps: 0, priv: 0 };
@@ -1558,6 +1617,7 @@ function simulateYear(ctx, s, yIdx, fill) {
       sums.salaryTax += salaryTaxMonthly;
       sums.salaryFourMajor += salaryFourMajorMonthly;
       sums.np += mNp;
+      sums.ui += mUi;
       sums.spNp += mSpNp;
       sums.spWork += mSpWork;
       sums.dc += acc.dc;
@@ -1592,7 +1652,7 @@ function simulateYear(ctx, s, yIdx, fill) {
         stockSell: mSell,
         housingRm: mRm,
         isa: mIsa,
-        grossCif: salaryGrossMonthly + mNp + mSpNp + mSpWork + acc.dc + acc.irp + acc.ps + acc.priv + mDiv + mSell + mRm + mIsa,
+        grossCif: salaryGrossMonthly + mNp + mUi + mSpNp + mSpWork + acc.dc + acc.irp + acc.ps + acc.priv + mDiv + mSell + mRm + mIsa,
         balances: {
           dc: s.acc.dcPension.bal,
           irp: s.acc.irp.bal,
@@ -1720,7 +1780,7 @@ function simulateYear(ctx, s, yIdx, fill) {
     }
 
     const annualGross =
-      sums.salaryGross + sums.np + sums.spNp + sums.spWork + sums.dc + sums.irp + sums.ps + sums.priv +
+      sums.salaryGross + sums.np + sums.ui + sums.spNp + sums.spWork + sums.dc + sums.irp + sums.ps + sums.priv +
       sums.stockDiv + sums.stockSell + sums.rm + sums.isa;
     const avgGross = annualGross / 12.0;
     const avgNet = avgGross - taxAndNhis.totalMonthlyCost;
@@ -1800,6 +1860,7 @@ function solveYearForTarget(ctx, s0, yIdx, order, targetNominal, measure) {
       shocks: opts.shocks || null,
       events: Array.isArray(state.events) ? state.events : [],
       spouse: normalizeSpouse(state.spouse),
+      ui: planUnemployment(state.unemployment, startAge),
     };
 
     const autoOrder = target.enabled
@@ -2009,6 +2070,7 @@ function solveYearForTarget(ctx, s0, yIdx, order, targetNominal, measure) {
         isaTax: conv(yr.sums.isaTax, yf),
         isaTransfer: conv(yr.sums.isaTransfer, yf),
         isaCredit: conv(tx.isaCreditApplied || 0, yf),
+        unemployment: conv(yr.sums.ui / 12, yf),
         spouse: yr.spouseInfo ? { np: conv(yr.spouseInfo.npAnnual / 12, yf), work: conv(yr.spouseInfo.workAnnual / 12, yf), tax: conv(yr.spouseInfo.taxAnnual / 12, yf), fourMajor: conv(yr.spouseInfo.fourMajorAnnual / 12, yf), nhis: conv(yr.spouseInfo.nhisAnnual / 12, yf), primaryDependent: yr.spouseInfo.primaryDependent } : null,
         grossCif: grossAvg,
         tax: mTaxAvg,
@@ -2327,6 +2389,8 @@ function solveYearForTarget(ctx, s0, yIdx, order, targetNominal, measure) {
       calcMonthlyHousingPropertyTax,
       calcEarnedIncomeMonthly,
       normalizeSpouse,
+      planUnemployment,
+      unemploymentDays,
       earnedGrossAt,
       earnedSegments,
     },
