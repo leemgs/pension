@@ -78,6 +78,9 @@
       def.target.priorityOrder
     );
     if (Array.isArray(target.events)) def.events = deepClone(target.events);
+    if (target.nhisContinue && typeof target.nhisContinue === "object") {
+      Object.assign(def.nhisContinue, target.nhisContinue);
+    }
     if (target.unemployment && typeof target.unemployment === "object") {
       Object.assign(def.unemployment, target.unemployment);
     }
@@ -2551,6 +2554,7 @@
     renderEventsPanel();
     renderSpousePanel();
     renderUnemploymentPanel();
+    renderNhisContinuePanel();
     renderGlobalConfig();
     renderAssetCards();
     syncTopSegmentButtons();
@@ -3629,6 +3633,55 @@
     { label: "자녀 교육비(연)", kind: "out", amount: 10, age: 55, years: 4 },
     { label: "부모 돌봄·부양비(연)", kind: "out", amount: 12, age: 60, years: 10 },
   ];
+
+  // ---- 건강보험 임의계속가입 패널 ----
+  function renderNhisContinuePanel() {
+    const box = document.getElementById("nhisContinueContainer");
+    if (!box) return;
+    if (!currentState.nhisContinue) currentState.nhisContinue = window.SimulatorEngine.createDefaultState().nhisContinue;
+    const nc = currentState.nhisContinue;
+    box.textContent = "";
+    const done = () => { recalculateAndRender(); scheduleAutoSave(); };
+    const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+    const num = (label, val, min, max, step, on) => {
+      const w = mk("label", "ph-field");
+      w.appendChild(mk("span", null, label));
+      const i = document.createElement("input");
+      i.type = "number"; i.className = "num-input"; i.min = String(min); i.max = String(max); i.step = String(step); i.value = String(val);
+      i.addEventListener("input", () => { const v = Number(i.value); if (Number.isFinite(v)) on(Math.max(min, Math.min(max, v))); });
+      w.appendChild(i);
+      return w;
+    };
+    const cb = document.createElement("label");
+    cb.className = "ev-fixed";
+    const chk = document.createElement("input");
+    chk.type = "checkbox"; chk.checked = !!nc.enabled;
+    chk.addEventListener("change", () => { nc.enabled = chk.checked; renderNhisContinuePanel(); done(); });
+    cb.appendChild(chk); cb.appendChild(document.createTextNode(" 퇴직 후 36개월은 임의계속가입 보험료로 계산"));
+    box.appendChild(cb);
+    if (!nc.enabled) {
+      box.appendChild(mk("div", "hint", "끄면 퇴직 직후부터 지역가입자 보험료로 계산합니다. 켜면 퇴직 후 36개월 동안 퇴직 전 평균 보수월액 기준 보험료를 냅니다. 어느 쪽이 유리한지는 퇴직 후 건강보험 페이지에서 먼저 비교해 보세요(신청은 첫 지역보험료 고지서 납부기한에서 2개월 안에)."));
+      const a = mk("a", null, "→ 퇴직 후 건강보험 비교 페이지");
+      a.href = "nhis.html";
+      box.appendChild(a);
+      return;
+    }
+    const g = mk("div", "ph-row");
+    g.appendChild(num("퇴직(가입 시작) 나이", nc.startAge, 20, 100, 1, (v) => { nc.startAge = Math.round(v); done(); }));
+    g.appendChild(num("시작 월(0=해 초)", nc.startMonth, 0, 11, 1, (v) => { nc.startMonth = Math.round(v); done(); }));
+    g.appendChild(num("퇴직 전 평균 보수월액(백만원)", nc.monthlyAvgWage, 0, 30, 0.1, (v) => { nc.monthlyAvgWage = v; done(); }));
+    const sel = mk("label", "ph-field");
+    sel.appendChild(mk("span", null, "본인 부담 비율"));
+    const s2 = document.createElement("select");
+    s2.className = "select-input";
+    s2.innerHTML = '<option value="50">50% (직장 때 본인 몫)</option><option value="100">100% (전액 본인)</option>';
+    s2.value = Number(nc.burdenPct) >= 75 ? "100" : "50";
+    s2.addEventListener("change", () => { nc.burdenPct = Number(s2.value); done(); });
+    sel.appendChild(s2);
+    g.appendChild(sel);
+    box.appendChild(g);
+    box.appendChild(mk("div", "hint", "임의계속 보험료의 본인 부담 비율은 공단 안내에서 확정하지 못해 50%와 100% 중 고르게 했습니다. 직장 근무 중에는 직장 4대보험이 적용되어 이 설정과 무관하며, 36개월이 끝나면 지역가입자 보험료로 돌아갑니다. 자격(퇴직 전 18개월 중 직장가입 통산 1년 이상)과 신청 기한은 직접 확인하세요."));
+  }
 
   // ---- 실업급여(구직급여) 패널 ----
   function renderUnemploymentPanel() {

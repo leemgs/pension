@@ -63,6 +63,9 @@
       // startAge·startMonth(해당 나이의 몇 월부터, 0~11), monthlyAvgWage(퇴직 전 3개월 평균 월 임금, 백만원), insuredYears(피보험기간),
       // eligible(비자발적 이직 등 수급자격), reemployMonths(수급 중 재취업까지 개월 수, 0이면 끝까지 수급)
       unemployment: { enabled: false, startAge: 55, startMonth: 1, monthlyAvgWage: 5.0, insuredYears: 25, eligible: true, reemployMonths: 0 },
+      // 건강보험 임의계속가입: 켜면 퇴직 후 36개월 동안 지역가입자 대신 퇴직 전 평균 보수월액 기준 보험료를 냅니다(직장 근무 중에는 해당 없음).
+      // startAge·startMonth(0~11), monthlyAvgWage(퇴직 전 12개월 평균 보수월액, 백만원), burdenPct(본인 부담 비율 %, 공단 안내에서 확정하지 못해 50 또는 100 선택)
+      nhisContinue: { enabled: false, startAge: 55, startMonth: 1, monthlyAvgWage: 5.0, burdenPct: 50 },
       // 배우자(부부 합산 모드): 켜면 배우자의 국민연금·근로소득과 그 세금·건강보험을 가계 현금흐름에 더합니다.
       // 나이는 본인 나이 + ageDiff(배우자가 연상이면 양수). 금액 단위 백만원. 자세한 단순화는 assumptions.html 참고.
       spouse: {
@@ -1053,6 +1056,22 @@
     return out;
   }
 
+  const NHIS_CONT_MONTHS = 36;           // 임의계속가입 최대 기간
+  const NHIS_LOW = 0.02016;              // 월 최저 보험료(백만원, 20,160원)
+  const NHIS_CAP = 9.18348;              // 직장 보수월액보험료 월 상한(백만원, 9,183,480원)
+
+  /** 임의계속가입 설정 정리(범위 보정). 꺼져 있으면 null */
+  function normalizeNhisContinue(c, simStartAge) {
+    if (!c || typeof c !== "object" || !c.enabled) return null;
+    const startAge = Math.round(num(c.startAge, 55));
+    const startIdx = (startAge - simStartAge) * 12 + Math.max(0, Math.min(11, Math.round(num(c.startMonth, 1))));
+    return {
+      startIdx, endIdx: startIdx + NHIS_CONT_MONTHS,
+      wage: Math.max(0, Math.min(100, num(c.monthlyAvgWage, 0))),
+      burden: num(c.burdenPct, 50) >= 75 ? 1 : 0.5,
+    };
+  }
+
   /** 배우자 설정 정리(범위 보정). 꺼져 있으면 null */
   function normalizeSpouse(sp) {
     if (!sp || typeof sp !== "object" || !sp.enabled) return null;
@@ -1736,6 +1755,26 @@ function simulateYear(ctx, s, yIdx, fill) {
     }
     taxAndNhis.isaCreditApplied = isaCreditApplied;
 
+    // 건강보험 임의계속가입: 해당 개월은 지역보험료 대신 (퇴직 전 평균 보수월액 × 보험료율 × 본인 부담 비율) + 장기요양
+    let nhisContInfo = null;
+    if (ctx.nhisCont && !isEmployed) {
+      const nc = ctx.nhisCont;
+      const yStart = yIdx * 12, yEnd = yStart + 12;
+      const overlap = Math.max(0, Math.min(nc.endIdx, yEnd) - Math.max(nc.startIdx, yStart));
+      if (overlap > 0) {
+        const rateNhis = (taxConfig.nhisRate || TR().legacy.nhisRate) / 100.0;
+        const rateLtci = (taxConfig.ltciRateOfNhis || TR().legacy.ltciRateOfNhis) / 100.0;
+        const contMonthly = Math.max(NHIS_LOW, Math.min(NHIS_CAP, nc.wage * rateNhis)) * nc.burden * (1 + rateLtci);
+        const local = taxAndNhis.monthlyNhis;
+        const blended = (overlap * contMonthly + (12 - overlap) * local) / 12.0;
+        taxAndNhis.totalMonthlyCost += blended - local;
+        taxAndNhis.monthlyNhisIncomePart = (overlap * contMonthly + (12 - overlap) * taxAndNhis.monthlyNhisIncomePart) / 12.0;
+        taxAndNhis.monthlyNhisPropertyPart = taxAndNhis.monthlyNhisPropertyPart * (12 - overlap) / 12.0;
+        taxAndNhis.monthlyNhis = blended;
+        nhisContInfo = { months: overlap, contMonthly, localMonthly: local };
+      }
+    }
+
     // 배우자 세금·건강보험(부부 합산 모드)
     let spouseInfo = null;
     if (ctx.spouse) {
@@ -1785,7 +1824,7 @@ function simulateYear(ctx, s, yIdx, fill) {
     const avgGross = annualGross / 12.0;
     const avgNet = avgGross - taxAndNhis.totalMonthlyCost;
 
-    return { age, calendarYear, months, sums, taxAndNhis, avgGross, avgNet, eventRes, fillTotals, manualTotals, limits, dcOver, irpOver, psOver, dcStartBal, irpStartBal, psStartBal, isEmployed, salaryCalcResult, spouseInfo };
+    return { age, calendarYear, months, sums, taxAndNhis, avgGross, avgNet, eventRes, fillTotals, manualTotals, limits, dcOver, irpOver, psOver, dcStartBal, irpStartBal, psStartBal, isEmployed, salaryCalcResult, spouseInfo, nhisContInfo };
   }
 function solveYearForTarget(ctx, s0, yIdx, order, targetNominal, measure) {
     const trial = (G) => {
@@ -1861,6 +1900,7 @@ function solveYearForTarget(ctx, s0, yIdx, order, targetNominal, measure) {
       events: Array.isArray(state.events) ? state.events : [],
       spouse: normalizeSpouse(state.spouse),
       ui: planUnemployment(state.unemployment, startAge),
+      nhisCont: normalizeNhisContinue(state.nhisContinue, startAge),
     };
 
     const autoOrder = target.enabled
@@ -2071,6 +2111,7 @@ function solveYearForTarget(ctx, s0, yIdx, order, targetNominal, measure) {
         isaTransfer: conv(yr.sums.isaTransfer, yf),
         isaCredit: conv(tx.isaCreditApplied || 0, yf),
         unemployment: conv(yr.sums.ui / 12, yf),
+        nhisContinue: yr.nhisContInfo ? { months: yr.nhisContInfo.months, contMonthly: conv(yr.nhisContInfo.contMonthly, yf), localMonthly: conv(yr.nhisContInfo.localMonthly, yf) } : null,
         spouse: yr.spouseInfo ? { np: conv(yr.spouseInfo.npAnnual / 12, yf), work: conv(yr.spouseInfo.workAnnual / 12, yf), tax: conv(yr.spouseInfo.taxAnnual / 12, yf), fourMajor: conv(yr.spouseInfo.fourMajorAnnual / 12, yf), nhis: conv(yr.spouseInfo.nhisAnnual / 12, yf), primaryDependent: yr.spouseInfo.primaryDependent } : null,
         grossCif: grossAvg,
         tax: mTaxAvg,
@@ -2424,6 +2465,7 @@ function solveYearForTarget(ctx, s0, yIdx, order, targetNominal, measure) {
       calcMonthlyHousingPropertyTax,
       calcEarnedIncomeMonthly,
       normalizeSpouse,
+      normalizeNhisContinue,
       buildWithdrawalTimeline,
       explainCombo,
       planUnemployment,

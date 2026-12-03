@@ -8,7 +8,7 @@
   var VERSION = "v1";
   var MAX_ENCODED = 120000;   // 인코딩된 문자열 최대 길이
   var MAX_DECODED = 200000;   // 복원 JSON 최대 길이(바이트)
-  var TOP_KEYS = ["meta", "target", "taxConfig", "assets", "events", "spouse", "unemployment"];
+  var TOP_KEYS = ["meta", "target", "taxConfig", "assets", "events", "spouse", "unemployment", "nhisContinue"];
   var BAD_KEYS = { "__proto__": 1, "constructor": 1, "prototype": 1 };
 
   function isObj(v) { return v !== null && typeof v === "object" && !Array.isArray(v); }
@@ -108,6 +108,18 @@
       if ("insuredYears" in un) ou.insuredYears = clu(un.insuredYears, 0, 50);
       if ("reemployMonths" in un) ou.reemployMonths = Math.round(clu(un.reemployMonths, 0, 11));
       out.unemployment = ou;
+    }
+    // 건강보험 임의계속가입 설정
+    if ("nhisContinue" in out) {
+      var nc = isObj(out.nhisContinue) ? out.nhisContinue : {};
+      var cln = function (v, lo, hi) { v = Number(v); return isFinite(v) ? Math.max(lo, Math.min(hi, v)) : lo; };
+      var on = {};
+      if ("enabled" in nc) on.enabled = nc.enabled === true;
+      if ("startAge" in nc) on.startAge = Math.round(cln(nc.startAge, 20, 100));
+      if ("startMonth" in nc) on.startMonth = Math.round(cln(nc.startMonth, 0, 11));
+      if ("monthlyAvgWage" in nc) on.monthlyAvgWage = cln(nc.monthlyAvgWage, 0, 100);
+      if ("burdenPct" in nc) on.burdenPct = Number(nc.burdenPct) >= 75 ? 100 : 50;
+      out.nhisContinue = on;
     }
     if (out.meta && typeof out.meta.title === "string") out.meta.title = out.meta.title.slice(0, 60);
     return out;
