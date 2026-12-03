@@ -18,6 +18,7 @@
 │   ├── events.test.js           # 생애 이벤트(일시 수입·지출) 검증
 │   ├── spending.test.js         # 생활비 곡선(지출 모델) 검증
 │   ├── wizard.test.js           # 시작 마법사 검증
+│   ├── optimize.test.js         # 연금 수령 순서·시기 추천(인출 타임라인·차이 설명) 검증
 │   ├── unemployment.test.js     # 실업급여(구직급여) 계획·조기재취업수당 검증
 │   ├── spouse.test.js           # 부부 합산(배우자 소득·세금·피부양자) 검증
 │   ├── basic.test.js            # 기초연금 모의판정 검증

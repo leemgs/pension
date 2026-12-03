@@ -2264,6 +2264,35 @@ function solveYearForTarget(ctx, s0, yIdx, order, targetNominal, measure) {
     return out;
   }
 
+  /** 인출 타임라인: 연도별로 자산을 꺼내는 계좌 조합이 같은 구간끼리 묶어 "55~60세 주식 매각 → 61~79세 IRP+연금저축"처럼 보여줍니다. */
+  function buildWithdrawalTimeline(records) {
+    const segs = [];
+    for (const r of records || []) {
+      const src = [];
+      if (r.stockSell > 0.01) src.push("주식 매각");
+      if (r.ps > 0.01) src.push("연금저축");
+      if (r.irp > 0.01) src.push("IRP");
+      if (r.dc > 0.01) src.push("퇴직DC");
+      if (r.priv > 0.01) src.push("개인연금");
+      const key = src.join("+");
+      const last = segs[segs.length - 1];
+      if (last && last.key === key) last.to = r.age;
+      else segs.push({ from: r.age, to: r.age, key, sources: src });
+    }
+    return segs.filter((g) => g.sources.length > 0);
+  }
+
+  /** 두 조합의 차이를 항목별로 설명합니다(양수 = best가 더 유리/많음). 금액은 백만원(명목). */
+  function explainCombo(best, base) {
+    if (!best || !base) return [];
+    return [
+      { key: "wealth", label: "종료 시점 잔여재산", delta: best.wealth - base.wealth },
+      { key: "tax", label: "평생 세금(소득세·퇴직소득세 등)", delta: base.totalTax - best.totalTax },
+      { key: "nhis", label: "평생 건강보험료·장기요양", delta: base.totalNhis - best.totalNhis },
+      { key: "shortfall", label: "목표 미달 연수", delta: base.shortfallYears - best.shortfallYears },
+    ];
+  }
+
   async function optimizeCombination(state, options = {}) {
     const onProgress = options.onProgress || (() => {});
     const keepManual = Boolean(options.keepManual);
@@ -2307,7 +2336,10 @@ function solveYearForTarget(ctx, s0, yIdx, order, targetNominal, measure) {
           st.assets.housing.rmStartAge = rm;
         }
       }
-      const sm = runSimulation(st, { lite: true }).summary;
+      const simRes = runSimulation(st, { lite: true });
+      const sm = simRes.summary;
+      let totalTax = 0, totalNhis = 0;
+      for (const r of simRes.yearlyRecords) { totalTax += r.tax * 12; totalNhis += r.nhis * 12; }
       const wealth = objective === "financial" ? sm.finalFinancialBalance : sm.finalNetWorth;
       const item = {
         order: order.slice(),
@@ -2320,6 +2352,9 @@ function solveYearForTarget(ctx, s0, yIdx, order, targetNominal, measure) {
         shortfallYears: sm.shortfallYears,
         firstShortfallAge: sm.firstShortfallAge,
         totalShortfall: sm.totalShortfallAnnual,
+        totalTax,
+        totalNhis,
+        timeline: buildWithdrawalTimeline(simRes.yearlyRecords),
         // 목표 미달은 강한 페널티 (부족액 1백만원당 잔여재산 100백만원 차감)
         score: wealth - 100 * sm.totalShortfallAnnual,
       };
@@ -2389,6 +2424,8 @@ function solveYearForTarget(ctx, s0, yIdx, order, targetNominal, measure) {
       calcMonthlyHousingPropertyTax,
       calcEarnedIncomeMonthly,
       normalizeSpouse,
+      buildWithdrawalTimeline,
+      explainCombo,
       planUnemployment,
       unemploymentDays,
       earnedGrossAt,

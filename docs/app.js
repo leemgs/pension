@@ -1174,7 +1174,7 @@
     const btn = document.createElement("button");
     btn.className = "btn btn-primary";
     btn.style.justifyContent = "center";
-    btn.textContent = optRunning ? "⏳ 계산 중..." : "🔍 최적 조합 추천 실행";
+    btn.textContent = optRunning ? "⏳ 계산 중..." : "🔍 연금 수령 순서·시기 추천 실행";
     btn.disabled = optRunning;
     container.appendChild(btn);
 
@@ -1221,6 +1221,29 @@
     head.innerHTML = `총 <b>${res.evaluated}</b>개 조합 계산 · 잔여재산은 종료 나이 시점 <b>명목</b>값<br/>현재 설정(자동조절 적용) 대비 <b style="color:#10b981">${gain >= 0 ? "+" : ""}${fmtKoreanMoneyHint(gain)}</b>`;
     box.appendChild(head);
 
+    // 추천이 현재 설정보다 나은 이유(항목별 차이)
+    const I = window.SimulatorEngine._internal;
+    if (res.best !== res.baseline && I && I.explainCombo) {
+      const why = document.createElement("div");
+      why.className = "opt-why";
+      const items = I.explainCombo(res.best, res.baseline).filter((x) => Math.abs(x.delta) > (x.key === "shortfall" ? 0 : 0.05));
+      why.innerHTML = `<b>⭐ 추천과 현재 설정의 차이</b> <span style="color:#94a3b8">(세금·보험료가 늘어도 잔여재산이 더 크면 추천됩니다)</span><br/>` + (items.length
+        ? items.map((x) => {
+            const good = x.delta >= 0;
+            const txt = x.key === "shortfall" ? (good ? `${Math.abs(x.delta)}년 감소` : `${Math.abs(x.delta)}년 증가`)
+              : x.key === "wealth" ? `${good ? "+" : "−"}${fmtKoreanMoneyHint(Math.abs(x.delta))}`
+              : good ? `${fmtKoreanMoneyHint(Math.abs(x.delta))} 절감` : `${fmtKoreanMoneyHint(Math.abs(x.delta))} 증가`;
+            return `${x.label}: <b style="color:${good ? "#10b981" : "#f43f5e"}">${txt}</b>`;
+          }).join("<br/>")
+        : "현재 설정과 거의 같은 결과입니다.");
+      box.appendChild(why);
+    } else if (res.best === res.baseline) {
+      const same = document.createElement("div");
+      same.className = "opt-why";
+      same.innerHTML = "<b>현재 설정이 이미 가장 좋은 조합입니다.</b> 다른 순서로 바꿔도 잔여재산이 늘지 않았습니다.";
+      box.appendChild(same);
+    }
+
     // 추천 상위 5개 + (순위 밖이면) 현재 설정
     const ordered = res.top.slice(0, 5);
     if (!ordered.includes(res.baseline)) ordered.push(res.baseline);
@@ -1234,7 +1257,8 @@
         it.shortfallYears > 0
           ? `<span style="color:#f43f5e">목표 미달 ${it.shortfallYears}년 (${it.firstShortfallAge}세~)</span>`
           : `<span style="color:#10b981">목표 전 기간 충족</span>`;
-      info.innerHTML = `<b>${tag}</b> · 잔여 ${fmtKoreanMoneyHint(it.wealth)} · ${sf}<br/><span style="color:#94a3b8">${describeCombo(it)}</span>`;
+      const tl = (it.timeline || []).slice(0, 5).map((g) => `${g.from === g.to ? g.from : g.from + "~" + g.to}세 ${g.sources.join("+")}`).join(" → ");
+      info.innerHTML = `<b>${tag}</b> · 잔여 ${fmtKoreanMoneyHint(it.wealth)} · ${sf}<br/><span style="color:#94a3b8">${describeCombo(it)}</span><br/><span style="color:#94a3b8">평생 세금 ${fmtKoreanMoneyHint(it.totalTax)} · 건강보험료 ${fmtKoreanMoneyHint(it.totalNhis)}</span>${tl ? `<br/><span style="color:#7dd3fc">인출 흐름: ${tl}</span>` : ""}`;
       const apply = document.createElement("button");
       apply.className = "mini-btn";
       apply.textContent = "적용";
