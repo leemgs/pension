@@ -66,6 +66,9 @@
       // 건강보험 임의계속가입: 켜면 퇴직 후 36개월 동안 지역가입자 대신 퇴직 전 평균 보수월액 기준 보험료를 냅니다(직장 근무 중에는 해당 없음).
       // startAge·startMonth(0~11), monthlyAvgWage(퇴직 전 12개월 평균 보수월액, 백만원), burdenPct(본인 부담 비율 %, 공단 안내에서 확정하지 못해 50 또는 100 선택)
       nhisContinue: { enabled: false, startAge: 55, startMonth: 1, monthlyAvgWage: 5.0, burdenPct: 50 },
+      // 기초연금: 켜면 startAge부터 월 수령액(백만원, 현재가치·물가 연동)을 현금흐름에 더합니다(비과세, 건강보험료 소득 미반영).
+      // 수급 여부·금액은 기초연금 모의판정 결과를 넣거나 패널의 '자동 판정으로 채우기'를 쓰세요. 수급 여부는 시작 시점 한 번만 판단합니다.
+      basicPension: { enabled: false, startAge: 65, monthly: 0.3497, linkToInflation: true },
       // 배우자(부부 합산 모드): 켜면 배우자의 국민연금·근로소득과 그 세금·건강보험을 가계 현금흐름에 더합니다.
       // 나이는 본인 나이 + ageDiff(배우자가 연상이면 양수). 금액 단위 백만원. 자세한 단순화는 assumptions.html 참고.
       spouse: {
@@ -1060,6 +1063,14 @@
   const NHIS_LOW = 0.02016;              // 월 최저 보험료(백만원, 20,160원)
   const NHIS_CAP = 9.18348;              // 직장 보수월액보험료 월 상한(백만원, 9,183,480원)
 
+  /** 기초연금 설정 정리. 꺼져 있거나 금액이 0이면 null */
+  function normalizeBasicPension(b) {
+    if (!b || typeof b !== "object" || !b.enabled) return null;
+    const monthly = Math.max(0, Math.min(2, num(b.monthly, 0)));
+    if (monthly <= 0) return null;
+    return { startAge: Math.max(55, Math.min(100, Math.round(num(b.startAge, 65)))), monthly, link: b.linkToInflation !== false };
+  }
+
   /** 임의계속가입 설정 정리(범위 보정). 꺼져 있으면 null */
   function normalizeNhisContinue(c, simStartAge) {
     if (!c || typeof c !== "object" || !c.enabled) return null;
@@ -1324,7 +1335,7 @@ function simulateYear(ctx, s, yIdx, fill) {
 
     const sums = {
       salaryGross: 0, salaryNet: 0, salaryTax: 0, salaryFourMajor: 0,
-      np: 0, ui: 0, spNp: 0, spWork: 0, dc: 0, irp: 0, ps: 0, priv: 0,
+      np: 0, ui: 0, bp: 0, spNp: 0, spWork: 0, dc: 0, irp: 0, ps: 0, priv: 0,
       stockDiv: 0, stockSell: 0, foreignGain: 0, rm: 0,
       isa: 0, isaTax: 0, isaTransfer: 0, isaCredit: 0,
     };
@@ -1405,6 +1416,10 @@ function simulateYear(ctx, s, yIdx, fill) {
         const w = earnedGrossAt({ enabled: sp2.work.enabled, startAge: sp2.work.startAge, workYears: sp2.work.workYears, monthlyGrossSalary: sp2.work.monthlyGrossSalary, phases: [] }, sAge);
         mSpWork = w.gross;
       }
+
+      // 1-2b) 기초연금: 비과세 현금 수입(세금·건강보험료에 반영하지 않음)
+      let mBp = 0;
+      if (ctx.bp && age >= ctx.bp.startAge) mBp = ctx.bp.monthly * Math.pow(1 + (ctx.bp.link ? inflationRate : 0), yIdx + m / 12.0);
 
       // 1-3) 실업급여(구직급여): 비과세 현금 수입. 세금·건강보험료에는 반영하지 않음
       const mUi = ctx.ui && ctx.ui.payments[monthIndex] ? ctx.ui.payments[monthIndex] : 0;
@@ -1637,6 +1652,7 @@ function simulateYear(ctx, s, yIdx, fill) {
       sums.salaryFourMajor += salaryFourMajorMonthly;
       sums.np += mNp;
       sums.ui += mUi;
+      sums.bp += mBp;
       sums.spNp += mSpNp;
       sums.spWork += mSpWork;
       sums.dc += acc.dc;
@@ -1671,7 +1687,7 @@ function simulateYear(ctx, s, yIdx, fill) {
         stockSell: mSell,
         housingRm: mRm,
         isa: mIsa,
-        grossCif: salaryGrossMonthly + mNp + mUi + mSpNp + mSpWork + acc.dc + acc.irp + acc.ps + acc.priv + mDiv + mSell + mRm + mIsa,
+        grossCif: salaryGrossMonthly + mNp + mUi + mBp + mSpNp + mSpWork + acc.dc + acc.irp + acc.ps + acc.priv + mDiv + mSell + mRm + mIsa,
         balances: {
           dc: s.acc.dcPension.bal,
           irp: s.acc.irp.bal,
@@ -1819,7 +1835,7 @@ function simulateYear(ctx, s, yIdx, fill) {
     }
 
     const annualGross =
-      sums.salaryGross + sums.np + sums.ui + sums.spNp + sums.spWork + sums.dc + sums.irp + sums.ps + sums.priv +
+      sums.salaryGross + sums.np + sums.ui + sums.bp + sums.spNp + sums.spWork + sums.dc + sums.irp + sums.ps + sums.priv +
       sums.stockDiv + sums.stockSell + sums.rm + sums.isa;
     const avgGross = annualGross / 12.0;
     const avgNet = avgGross - taxAndNhis.totalMonthlyCost;
@@ -1901,6 +1917,7 @@ function solveYearForTarget(ctx, s0, yIdx, order, targetNominal, measure) {
       spouse: normalizeSpouse(state.spouse),
       ui: planUnemployment(state.unemployment, startAge),
       nhisCont: normalizeNhisContinue(state.nhisContinue, startAge),
+      bp: normalizeBasicPension(state.basicPension),
     };
 
     const autoOrder = target.enabled
@@ -2111,6 +2128,7 @@ function solveYearForTarget(ctx, s0, yIdx, order, targetNominal, measure) {
         isaTransfer: conv(yr.sums.isaTransfer, yf),
         isaCredit: conv(tx.isaCreditApplied || 0, yf),
         unemployment: conv(yr.sums.ui / 12, yf),
+        basicPension: conv(yr.sums.bp / 12, yf),
         nhisContinue: yr.nhisContInfo ? { months: yr.nhisContInfo.months, contMonthly: conv(yr.nhisContInfo.contMonthly, yf), localMonthly: conv(yr.nhisContInfo.localMonthly, yf) } : null,
         spouse: yr.spouseInfo ? { np: conv(yr.spouseInfo.npAnnual / 12, yf), work: conv(yr.spouseInfo.workAnnual / 12, yf), tax: conv(yr.spouseInfo.taxAnnual / 12, yf), fourMajor: conv(yr.spouseInfo.fourMajorAnnual / 12, yf), nhis: conv(yr.spouseInfo.nhisAnnual / 12, yf), primaryDependent: yr.spouseInfo.primaryDependent } : null,
         grossCif: grossAvg,
@@ -2466,6 +2484,7 @@ function solveYearForTarget(ctx, s0, yIdx, order, targetNominal, measure) {
       calcEarnedIncomeMonthly,
       normalizeSpouse,
       normalizeNhisContinue,
+      normalizeBasicPension,
       buildWithdrawalTimeline,
       explainCombo,
       planUnemployment,

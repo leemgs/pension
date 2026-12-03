@@ -153,6 +153,21 @@
     return st;
   }
 
+  /** 기초연금 비교용: 자산이 많지 않은 55세 퇴직 가구(퇴직금 IRP 1억·연금저축 5천만·일반 투자 5천만, 주택 3억, 국민연금 월 110만원, 목표 월 120만원).
+   *  자산이 많으면 소득인정액이 선정기준액을 넘어 기초연금 대상이 아니므로, 수급 가능성이 있는 보통 자산 가구로 설정합니다. */
+  function retire55Modest(E, bp, title) {
+    const st = retire55(E, false, title);
+    st.assets.irp.currentBalance = 100;
+    st.assets.pensionSavings.currentBalance = 50;
+    st.assets.stockPortfolio.currentBalance = 50;
+    st.assets.housing.currentMarketPrice = 300;
+    st.assets.nationalPension.monthlyAmountAtStart = 1.1;
+    st.target.netMonthly = 1.2;
+    st.events = [];
+    if (bp) st.basicPension = { enabled: true, startAge: 65, monthly: 0.1749, linkToInflation: true };
+    return st;
+  }
+
   const depletionAge = (sim) => {
     const y = sim.yearlyRecords;
     const i = y.findIndex((r, k) => k > 0 && r.balances.financialTotal < 0.05 && y[k - 1].balances.financialTotal >= 0.05);
@@ -329,6 +344,31 @@
         const stockOut = (sim.yearlyRecords.find((r) => r.balances.stock < 0.5) || {}).age;
         const got = sim.yearlyRecords.reduce((a, r) => a + (r.unemployment || 0) * 12, 0);
         return { text: `목표 미달 ${sim.summary.shortfallYears}년${sim.summary.firstShortfallAge ? ` (${sim.summary.firstShortfallAge}세부터)` : ""} · ${dep ? dep + "세에 금융자산 소진" : "금융자산 유지"} · 일반 투자자산 ${stockOut ? stockOut + "세 소진" : "유지"} · 65세 시점 연금계좌 ${won(r65.balances.irp + r65.balances.ps + r65.balances.dc)} · 실업급여 합계 ${won(got)}`, ok: true };
+      },
+    },
+    {
+      id: "retire55-bp-off",
+      title: "55세 퇴직 · 보통 자산 가구 (기초연금 미반영)",
+      desc: "기초연금 효과를 비교하기 위한 기준 사례입니다. 퇴직금 IRP 1억·연금저축 5천만·일반 투자 5천만원, 주택 3억원, 국민연금 월 110만원, 목표 월 120만원(세후·현재가치)이며 기초연금은 반영하지 않습니다. 자산이 많은 가구는 소득인정액이 선정기준액을 넘어 기초연금 대상이 아니라서 보통 자산 가구로 정했습니다.",
+      guide: "learn.html",
+      compare: "retire55-bp-off,retire55-bp-on",
+      build: (E) => retire55Modest(E, false, "시나리오: 55세 퇴직 · 보통 자산 · 기초연금 미반영"),
+      check: (sim) => {
+        const dep = depletionAge(sim);
+        return { text: `목표 미달 ${sim.summary.shortfallYears}년${sim.summary.firstShortfallAge ? ` (${sim.summary.firstShortfallAge}세부터)` : ""} · ${dep ? dep + "세에 금융자산 소진" : "금융자산 유지"}`, ok: true };
+      },
+    },
+    {
+      id: "retire55-bp-on",
+      title: "55세 퇴직 · 보통 자산 가구 + 기초연금(65세부터 월 약 17.5만원)",
+      desc: "같은 가구에 기초연금을 더합니다. 65세 시점 소득인정액이 월 약 175만원으로 선정기준액(2026년 단독 월 247만원) 이하여서 수급 대상으로 추정됩니다. 국민연금이 기준연금액의 150%(약 52.5만원)를 넘어 연계감액 가능성이 있어 최대액(월 약 35만원)의 절반인 월 약 17.5만원만 보수적으로 반영했습니다. 비과세이고 건강보험료 소득에 반영되지 않으며, 수급 여부는 65세 시점에 한 번만 판단합니다. 시뮬레이터의 '기초연금' 패널에서 '자동 판정으로 채우기'로 내 설정에 맞게 구할 수 있습니다.",
+      guide: "learn.html",
+      compare: "retire55-bp-off,retire55-bp-on",
+      build: (E) => retire55Modest(E, true, "시나리오: 55세 퇴직 · 보통 자산 · 기초연금 반영"),
+      check: (sim) => {
+        const dep = depletionAge(sim);
+        const r70 = sim.yearlyRecords.find((r) => r.age === 70);
+        return { text: `목표 미달 ${sim.summary.shortfallYears}년${sim.summary.firstShortfallAge ? ` (${sim.summary.firstShortfallAge}세부터)` : ""} · ${dep ? dep + "세에 금융자산 소진" : "금융자산 유지"} · 70세 기초연금 월 ${won(r70.basicPension)}(명목)`, ok: true };
       },
     },
     {
@@ -573,6 +613,9 @@
     { topic: "retire55", key: "retire55-base,retire55-work,retire55-phased,retire55-loan,retire55-couple,retire55-ui", title: "55세 정년퇴직 — 무소득 · 재취업 · 단계별 재취업 · 대출 상환 · 부부 합산 · 실업급여", guideLabel: "내 상황 점검",
       desc: "퇴직금 3억·연금저축 1억·일반 투자 3억, 목표 월 300만원 가정에서 56~60세 재취업 5년이 자산 수명을 얼마나 늘리는지 비교합니다.",
       insight: "무소득은 80세부터 목표 미달 → 재취업 5년이면 87세부터, 단계별(250만→쉼→150만원)이면 86세부터, 대출 1.5억 상환을 더하면 70세부터, 배우자 소득(근로 5년·국민연금)을 합치면 95세까지 거의 유지, 실업급여 9개월(약 1,839만원)만 더해도 81세부터", links: [{ text: "🏦 퇴직금 IRP 이전", href: "severance.html" }, { text: "🩺 퇴직 후 건강보험", href: "nhis.html" }], short: { "retire55-base": "무소득", "retire55-work": "재취업 5년", "retire55-phased": "단계별 재취업", "retire55-loan": "대출 상환", "retire55-couple": "부부 합산", "retire55-ui": "실업급여" } },
+    { topic: "retire55", key: "retire55-bp-off,retire55-bp-on", title: "55세 정년퇴직 — 기초연금 반영 효과", guideLabel: "내 상황 점검",
+      desc: "같은 55세 퇴직 · 무소득 조건에서 65세부터 기초연금을 받을 때와 받지 않을 때를 비교합니다. 소득인정액이 선정기준액 이하일 때만 해당하며, 국민연금이 많으면 연계감액으로 줄 수 있어 최대액의 절반만 반영했습니다.",
+      insight: "기초연금 월 약 17.5만원을 65세부터 반영하면 목표 미달이 81세 → 84세부터로 늦어집니다", links: [{ text: "🧓 기초연금 모의판정", href: "basic-pension.html" }], short: { "retire55-bp-off": "미반영", "retire55-bp-on": "반영" } },
     { topic: "timing", key: "pension-55,pension-65", title: "연금저축 2억원 — 55세 vs 65세부터 수령", guideLabel: "가이드 3-4",
       desc: "2억원을 매년 1,000만원씩 20년간 받을 때, 늦게 시작할수록 낮은 세율 구간을 더 많이 씁니다.",
       insight: "총 세금 1,045만원(55세 시작) → 880만원(65세 시작)", short: { "pension-55": "55세 시작", "pension-65": "65세 시작" } },

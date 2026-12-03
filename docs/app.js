@@ -78,6 +78,9 @@
       def.target.priorityOrder
     );
     if (Array.isArray(target.events)) def.events = deepClone(target.events);
+    if (target.basicPension && typeof target.basicPension === "object") {
+      Object.assign(def.basicPension, target.basicPension);
+    }
     if (target.nhisContinue && typeof target.nhisContinue === "object") {
       Object.assign(def.nhisContinue, target.nhisContinue);
     }
@@ -2555,6 +2558,7 @@
     renderSpousePanel();
     renderUnemploymentPanel();
     renderNhisContinuePanel();
+    renderBasicPensionPanel();
     renderGlobalConfig();
     renderAssetCards();
     syncTopSegmentButtons();
@@ -3633,6 +3637,78 @@
     { label: "자녀 교육비(연)", kind: "out", amount: 10, age: 55, years: 4 },
     { label: "부모 돌봄·부양비(연)", kind: "out", amount: 12, age: 60, years: 10 },
   ];
+
+  // ---- 기초연금 패널 ----
+  // 현재 설정으로 시뮬레이션해 시작 나이 시점의 국민연금·기타 연금소득·금융재산·주택을 읽고, 기초연금 모의판정(basic.js)으로 월 수령액을 구합니다.
+  function estimateBasicPension(bp) {
+    const B = window.SimulatorBasicPension;
+    return B && B.estimateFromState ? B.estimateFromState(window.SimulatorEngine, currentState, bp.startAge) : null;
+  }
+
+  function renderBasicPensionPanel() {
+    const box = document.getElementById("basicPensionContainer");
+    if (!box) return;
+    if (!currentState.basicPension) currentState.basicPension = window.SimulatorEngine.createDefaultState().basicPension;
+    const bp = currentState.basicPension;
+    box.textContent = "";
+    const done = () => { recalculateAndRender(); scheduleAutoSave(); };
+    const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+    const num = (label, val, min, max, step, on) => {
+      const w = mk("label", "ph-field");
+      w.appendChild(mk("span", null, label));
+      const i = document.createElement("input");
+      i.type = "number"; i.className = "num-input"; i.min = String(min); i.max = String(max); i.step = String(step); i.value = String(val);
+      i.addEventListener("input", () => { const v = Number(i.value); if (Number.isFinite(v)) on(Math.max(min, Math.min(max, v))); });
+      w.appendChild(i);
+      return w;
+    };
+    const cb = mk("label", "ev-fixed");
+    const chk = document.createElement("input");
+    chk.type = "checkbox"; chk.checked = !!bp.enabled;
+    chk.addEventListener("change", () => { bp.enabled = chk.checked; renderBasicPensionPanel(); done(); });
+    cb.appendChild(chk); cb.appendChild(document.createTextNode(" 기초연금을 받는다"));
+    box.appendChild(cb);
+    if (!bp.enabled) {
+      box.appendChild(mk("div", "hint", "켜면 시작 나이부터 월 수령액을 현금흐름에 더합니다(비과세). 수급 가능성은 기초연금 모의판정으로 먼저 확인하거나, 켠 뒤 '자동 판정으로 채우기'를 쓰세요."));
+      const a = mk("a", null, "→ 기초연금 모의판정 페이지");
+      a.href = "basic-pension.html";
+      box.appendChild(a);
+      return;
+    }
+    const g = mk("div", "ph-row");
+    g.appendChild(num("수급 시작 나이", bp.startAge, 65, 100, 1, (v) => { bp.startAge = Math.round(v); done(); }));
+    g.appendChild(num("월 수령액(백만원, 현재가치)", bp.monthly, 0, 2, 0.01, (v) => { bp.monthly = v; done(); }));
+    box.appendChild(g);
+    const lk = mk("label", "ev-fixed");
+    const c2 = document.createElement("input");
+    c2.type = "checkbox"; c2.checked = bp.linkToInflation !== false;
+    c2.addEventListener("change", () => { bp.linkToInflation = c2.checked; done(); });
+    lk.appendChild(c2); lk.appendChild(document.createTextNode(" 물가에 연동"));
+    box.appendChild(lk);
+    const out = mk("div", "hint");
+    const btn = mk("button", "btn", "🔍 자동 판정으로 채우기");
+    btn.type = "button";
+    btn.addEventListener("click", () => {
+      const est = estimateBasicPension(bp);
+      if (!est) { out.textContent = "판정할 수 없습니다(시작 나이가 시뮬레이션 기간 밖)."; return; }
+      const r = est.res;
+      if (!r.eligible) {
+        out.textContent = `${est.age}세 시점 소득인정액 월 ${r.recognized.toFixed(0)}만원이 선정기준액 ${r.limit}만원을 넘어 수급 대상이 아닌 것으로 추정됩니다. 월 수령액을 0으로 두고 끄세요.`;
+        return;
+      }
+      const lo = r.monthlyMin, hi = r.monthlyMax;
+      bp.monthly = Math.round(lo * 100) / 10000; // 연계감액 가능성이 있으면 보수적으로 하한을 채움(만원 → 백만원)
+      out.textContent = `${est.age}세 시점 소득인정액 월 ${r.recognized.toFixed(0)}만원(선정기준액 ${r.limit}만원 이하) → 수급 대상으로 추정. 월 ${lo.toFixed(1)}${hi !== lo ? "~" + hi.toFixed(1) : ""}만원 중 ${r.linkRisk ? "연계감액 가능성이 있어 하한" : "금액"}(${(bp.monthly * 100).toFixed(1)}만원)을 채웠습니다.`;
+      renderBasicPensionPanel();
+      const hint = document.getElementById("basicPensionContainer").querySelector(".bp-est");
+      if (hint) hint.textContent = out.textContent;
+      done();
+    });
+    box.appendChild(btn);
+    const note = mk("div", "hint bp-est", "수급 여부는 시작 시점의 소득·재산으로 한 번만 판단하며, 이후 자산이 줄어도 계속 받는 것으로 계산합니다.");
+    box.appendChild(note);
+    box.appendChild(mk("div", "hint", "기초연금은 비과세이고 건강보험료 소득에 반영되지 않습니다. 선정기준액 등 기준값은 법령·제도 기준 표의 '기초연금' 항목을 확인하세요."));
+  }
 
   // ---- 건강보험 임의계속가입 패널 ----
   function renderNhisContinuePanel() {

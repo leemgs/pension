@@ -61,7 +61,36 @@
     };
   }
 
-  global.SimulatorBasicPension = { judge: judge, YEAR: YEAR, LIMIT: LIMIT, BASE_PENSION: BASE_PENSION, LINK_CUT_LINE: LINK_CUT_LINE, BASE_ASSET: BASE_ASSET };
+  /**
+   * 현재 시뮬레이션 설정으로 기초연금 수급 시점(bp.startAge)의 소득·재산을 읽어 모의판정합니다. 금액은 현재가치 기준입니다.
+   * 기초연금 자체는 끈 상태로 계산하고, 배우자 모드가 켜져 있으면 부부가구(부부 모두 수급)로 판정합니다.
+   * @returns {{res:object, age:number}|null} 시작 나이가 시뮬레이션 기간 밖이면 null
+   */
+  function estimateFromState(E, state, startAge) {
+    var st = JSON.parse(JSON.stringify(state));
+    st.meta.valueMode = "real";
+    st.basicPension = Object.assign({}, st.basicPension, { enabled: false });
+    var sim = E.runSimulation(st, { lite: true });
+    var rec = null;
+    for (var i = 0; i < sim.yearlyRecords.length; i++) if (sim.yearlyRecords[i].age === Number(startAge)) { rec = sim.yearlyRecords[i]; break; }
+    if (!rec) return null;
+    var hs = st.assets.housing;
+    var spouseOn = !!(st.spouse && st.spouse.enabled);
+    var res = judge({
+      household: spouseOn ? "couple" : "single",
+      bothReceive: spouseOn,
+      earnedMonthly: rec.salary * 100,
+      npMonthly: (rec.np + (rec.spouse ? rec.spouse.np : 0)) * 100,
+      otherMonthly: (rec.dc + rec.irp + rec.ps + rec.priv + rec.stockDiv) * 100,
+      realEstate: hs && hs.enabled ? Number(hs.currentMarketPrice) * (Number(hs.officialPriceRatio) / 100) * 100 : 0,
+      financial: rec.balances.financialTotal * 100,
+      debt: 0,
+      region: "metro",
+    });
+    return { res: res, age: rec.age };
+  }
+
+  global.SimulatorBasicPension = { estimateFromState: estimateFromState, judge: judge, YEAR: YEAR, LIMIT: LIMIT, BASE_PENSION: BASE_PENSION, LINK_CUT_LINE: LINK_CUT_LINE, BASE_ASSET: BASE_ASSET };
 
   // ---------------- 화면 ----------------
   if (typeof document === "undefined") return;

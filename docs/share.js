@@ -8,7 +8,7 @@
   var VERSION = "v1";
   var MAX_ENCODED = 120000;   // 인코딩된 문자열 최대 길이
   var MAX_DECODED = 200000;   // 복원 JSON 최대 길이(바이트)
-  var TOP_KEYS = ["meta", "target", "taxConfig", "assets", "events", "spouse", "unemployment", "nhisContinue"];
+  var TOP_KEYS = ["meta", "target", "taxConfig", "assets", "events", "spouse", "unemployment", "nhisContinue", "basicPension"];
   var BAD_KEYS = { "__proto__": 1, "constructor": 1, "prototype": 1 };
 
   function isObj(v) { return v !== null && typeof v === "object" && !Array.isArray(v); }
@@ -108,6 +108,17 @@
       if ("insuredYears" in un) ou.insuredYears = clu(un.insuredYears, 0, 50);
       if ("reemployMonths" in un) ou.reemployMonths = Math.round(clu(un.reemployMonths, 0, 11));
       out.unemployment = ou;
+    }
+    // 기초연금 설정
+    if ("basicPension" in out) {
+      var bpS = isObj(out.basicPension) ? out.basicPension : {};
+      var clb = function (v, lo, hi) { v = Number(v); return isFinite(v) ? Math.max(lo, Math.min(hi, v)) : lo; };
+      var ob = {};
+      if ("enabled" in bpS) ob.enabled = bpS.enabled === true;
+      if ("startAge" in bpS) ob.startAge = Math.round(clb(bpS.startAge, 55, 100));
+      if ("monthly" in bpS) ob.monthly = clb(bpS.monthly, 0, 2);
+      if ("linkToInflation" in bpS) ob.linkToInflation = bpS.linkToInflation === true;
+      out.basicPension = ob;
     }
     // 건강보험 임의계속가입 설정
     if ("nhisContinue" in out) {
