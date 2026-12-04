@@ -85,3 +85,35 @@ test("기본 답변의 입력 점검에는 경고(warn)가 없다", () => {
   const st = W.buildStateFromAnswers(E, {});
   assert.ok(!A.analyzeInputs(st).some((x) => x.level === "warn"));
 });
+
+test("정년 직장인 질문: 출생연도별 국민연금 나이, 임금피크, DB 퇴직금, 배우자", () => {
+  assert.strictEqual(W.npStartAge(1971), 65);
+  assert.strictEqual(W.npStartAge(1966), 64);
+  assert.strictEqual(W.npStartAge(""), 65);
+  // 1966년생: 국민연금 64세
+  assert.strictEqual(W.buildStateFromAnswers(E, { birthYear: 1966, currentAge: 60, retireAge: 60 }).assets.nationalPension.startAge, 64);
+  // 임금피크: 55~56세 기본, 57~59세 20% 감소
+  const ei = W.buildStateFromAnswers(E, { currentAge: 55, retireAge: 60, monthlySalary: 600, wagePeakAge: 57, wagePeakCut: 20 }).assets.earnedIncome;
+  assert.strictEqual(ei.workYears, 2);
+  assert.strictEqual(ei.phases.length, 1);
+  assert.strictEqual(ei.phases[0].startAge, 57);
+  assert.strictEqual(ei.phases[0].years, 3);
+  near(ei.phases[0].monthlyGross, 4.8);
+  // DB 퇴직금 2억원: 퇴직(60세) 때 IRP 잔액이 약 2억원이 되도록 할인해 넣음
+  const st = W.buildStateFromAnswers(E, { currentAge: 55, retireAge: 60, dbSeverance: 20000, retirement: 0, pensionSavings: 0, investments: 0, isa: 0 });
+  assert.ok(st.assets.irp.enabled);
+  assert.strictEqual(st.assets.irp.severancePrincipalRatio, 100);
+  const recs = E.runSimulation(JSON.parse(JSON.stringify(st))).yearlyRecords;
+  const before = recs.find((r) => r.age === 59);
+  assert.ok(Math.abs(before.balances.irp - 200) / 200 < 0.08, "59세 말 IRP 잔액이 약 2억원: " + before.balances.irp);
+  // 배우자
+  const sp = W.buildStateFromAnswers(E, { currentAge: 55, birthYear: 1971, hasSpouse: true, spouseAgeDiff: -3, spouseNp: 60, spouseSalary: 300 }).spouse;
+  assert.ok(sp.enabled && sp.np.enabled && sp.work.enabled);
+  near(sp.np.monthlyAmountAtStart, 0.6);
+  assert.strictEqual(sp.work.startAge, 52);
+  assert.strictEqual(sp.work.workYears, 8);
+  // 검증
+  assert.ok(W.validateAnswers({ ...W.DEFAULTS, birthYear: 71 }).birthYear);
+  assert.ok(W.validateAnswers({ ...W.DEFAULTS, wagePeakAge: 70 }).wagePeakAge);
+  assert.strictEqual(Object.keys(W.validateAnswers({ ...W.DEFAULTS, birthYear: 1971, wagePeakAge: 57, wagePeakCut: 20 })).length, 0);
+});

@@ -18,7 +18,22 @@
     useReverseMortgage: false,   // 70세부터 주택연금
     targetMonthly: 400,          // 목표 월 생활비 (만원, 세후·현재가치)
     style: "balanced",           // conservative | balanced | aggressive
+    // ---- 정년을 앞둔 직장인용 추가 질문(모두 선택) ----
+    birthYear: "",               // 출생연도: 국민연금 받는 나이(1969년생 이후 65세 등)를 정합니다. 비우면 65세
+    wagePeakAge: 0,              // 임금피크 시작 나이(0 = 없음)
+    wagePeakCut: 0,              // 임금피크로 줄어드는 비율(%)
+    dbSeverance: 0,              // DB형 퇴직금 예상액(만원, 퇴직할 때 받는 금액) → 퇴직 때 IRP로 받는 것으로 가정
+    hasSpouse: false,            // 배우자 있음(부부 합산)
+    spouseAgeDiff: -2,           // 배우자 나이 − 본인 나이
+    spouseNp: 0,                 // 배우자 국민연금 예상 월액(만원)
+    spouseSalary: 0,             // 배우자 월 세전 급여(만원, 0 = 직장 없음)
   };
+  /** 출생연도별 국민연금 노령연금 받는 나이(국민연금공단 기준) */
+  function npStartAge(birthYear) {
+    var y = Number(birthYear);
+    if (!(y > 1900)) return 65;
+    return y >= 1969 ? 65 : y >= 1965 ? 64 : y >= 1961 ? 63 : y >= 1957 ? 62 : 61;
+  }
 
   // 투자 성향 → 연 수익률 가정 (%, 예측이 아닌 단순 가정)
   var STYLES = {
@@ -46,6 +61,16 @@
     if (num(a.monthlySalary, 0) >= 3000) e.monthlySalary = "월 급여가 3,000만원 이상입니다. 만원 단위가 맞는지 확인하세요(예: 500만원 = 500).";
     if (num(a.targetMonthly, 0) >= 3000) e.targetMonthly = "목표 생활비가 월 3,000만원 이상입니다. 만원 단위가 맞는지 확인하세요.";
     if (!STYLES[a.style]) e.style = "투자 성향을 선택하세요.";
+    if (a.birthYear !== "" && a.birthYear !== undefined && a.birthYear !== null) {
+      var by = num(a.birthYear, NaN);
+      if (!(by >= 1940 && by <= 2005)) e.birthYear = "출생연도를 네 자리로 입력하세요(예: 1971). 모르면 비워 두세요.";
+    }
+    var wp = num(a.wagePeakAge, 0);
+    if (wp && !(wp > cur && wp < ret)) e.wagePeakAge = "임금피크 시작 나이는 현재 나이와 은퇴 나이 사이여야 합니다. 없으면 0.";
+    var wc = num(a.wagePeakCut, 0);
+    if (!(wc >= 0 && wc <= 90)) e.wagePeakCut = "줄어드는 비율은 0~90% 사이로 입력하세요.";
+    ["dbSeverance", "spouseNp", "spouseSalary"].forEach(function (k) { if (!(num(a[k], 0) >= 0)) e[k] = "0 이상의 숫자를 입력하세요(만원 단위)."; });
+    if (num(a.dbSeverance, 0) >= 300000) e.dbSeverance = "퇴직금이 30억원 이상입니다. 만원 단위가 맞는지 확인하세요(예: 2억원 = 20000).";
     return e;
   }
 
@@ -67,18 +92,36 @@
     var E0 = st.assets.earnedIncome;
     var working = man2m(a.monthlySalary) > 0 && ret > cur;
     E0.enabled = working;
-    if (working) { E0.startAge = cur; E0.workYears = ret - cur; E0.monthlyGrossSalary = man2m(a.monthlySalary); }
+    if (working) {
+      E0.startAge = cur; E0.workYears = ret - cur; E0.monthlyGrossSalary = man2m(a.monthlySalary); E0.phases = [];
+      // 임금피크: 시작 나이부터 은퇴까지 월급을 줄입니다(기본 구간 + 줄어든 구간).
+      var wp = num(a.wagePeakAge, 0), wc = Math.max(0, Math.min(90, num(a.wagePeakCut, 0)));
+      if (wp > cur && wp < ret && wc > 0) {
+        E0.workYears = wp - cur;
+        E0.phases = [{ startAge: wp, years: ret - wp, monthlyGross: man2m(a.monthlySalary) * (1 - wc / 100), change: 0 }];
+      }
+    }
 
     // 국민연금
     var np = st.assets.nationalPension;
     np.enabled = man2m(a.npMonthly) > 0;
-    if (np.enabled) { np.startAge = 65; np.baseAge = 65; np.monthlyAmountAtStart = man2m(a.npMonthly); }
+    var npAge = npStartAge(a.birthYear);
+    if (np.enabled) { np.startAge = npAge; np.baseAge = npAge; np.monthlyAmountAtStart = man2m(a.npMonthly); }
 
     // 계좌형 연금·주식·ISA
     var dc = st.assets.dcPension, ps = st.assets.pensionSavings, sp = st.assets.stockPortfolio, isa = st.assets.isa;
     dc.enabled = man2m(a.retirement) > 0;
     if (dc.enabled) { dc.currentBalance = man2m(a.retirement); dc.growthReturnRate = style.growth; dc.dividendReturnRate = style.dividendAcct; dc.contribEndAge = ret; dc.monthlyContrib = 0; }
-    st.assets.irp.enabled = false; // 퇴직연금(DC·IRP) 합산 입력을 DC로 처리
+    // 퇴직연금(DC·IRP) 합산 입력은 DC로 처리하고, IRP 칸은 DB형 퇴직금을 받는 곳으로 씁니다.
+    var irp = st.assets.irp, db = man2m(a.dbSeverance);
+    irp.enabled = db > 0;
+    if (irp.enabled) {
+      // 퇴직할 때 IRP로 받는 금액이 정확히 '예상액'이 되도록 지금 가치로 할인해 넣습니다(퇴직 전 수익률만큼 다시 불어남).
+      var yrs = Math.max(0, ret - cur), r = style.growth / 100;
+      irp.currentBalance = Math.round(db / Math.pow(1 + r, yrs) * 1000) / 1000;
+      irp.returnRate = style.growth; irp.dividendRate = 0; irp.contribEndAge = ret; irp.monthlyContrib = 0;
+      irp.severancePrincipalRatio = 100; // 전액 퇴직소득(연금으로 받으면 퇴직소득세 30~40% 감면)
+    }
     ps.enabled = man2m(a.pensionSavings) > 0;
     if (ps.enabled) { ps.currentBalance = man2m(a.pensionSavings); ps.growthReturnRate = style.growth; ps.dividendReturnRate = style.dividendAcct; ps.contribEndAge = ret; ps.monthlyContrib = 0; }
     sp.enabled = man2m(a.investments) > 0;
@@ -96,20 +139,31 @@
       hs.rmStartAge = Math.max(55, Math.max(70, ret));
     }
 
+    // 배우자(부부 합산)
+    var spz = st.spouse;
+    spz.enabled = !!a.hasSpouse;
+    if (spz.enabled) {
+      spz.ageDiff = Math.round(num(a.spouseAgeDiff, -2));
+      spz.np.enabled = man2m(a.spouseNp) > 0;
+      if (spz.np.enabled) { spz.np.monthlyAmountAtStart = man2m(a.spouseNp); spz.np.startAge = a.birthYear ? npStartAge(num(a.birthYear, 0) - spz.ageDiff) : 65; }
+      var sAge = cur + spz.ageDiff;
+      spz.work.enabled = man2m(a.spouseSalary) > 0 && sAge < 60;
+      if (spz.work.enabled) { spz.work.startAge = sAge; spz.work.workYears = Math.max(1, 60 - sAge); spz.work.monthlyGrossSalary = man2m(a.spouseSalary); }
+    }
     // 이미 은퇴한 경우 연동 값 보정(엔진이 target.startAge를 계좌 개시 나이에 반영)
     return st;
   }
 
   global.SimulatorWizard = {
     DEFAULTS: DEFAULTS, STYLES: STYLES, KEY_STATE: KEY_STATE, KEY_ANSWERS: KEY_ANSWERS,
-    validateAnswers: validateAnswers, buildStateFromAnswers: buildStateFromAnswers,
+    validateAnswers: validateAnswers, buildStateFromAnswers: buildStateFromAnswers, npStartAge: npStartAge,
   };
 
   // ----- 화면 연결 (wizard.html) -----
   if (typeof document === "undefined" || !document.getElementById("wzForm")) return;
   var $ = function (id) { return document.getElementById(id); };
   var E = global.SimulatorEngine, A = global.SimulatorAnalysis;
-  var fields = ["currentAge", "retireAge", "endAge", "monthlySalary", "npMonthly", "retirement", "pensionSavings", "investments", "isa", "housePrice", "targetMonthly"];
+  var fields = ["birthYear", "currentAge", "retireAge", "endAge", "monthlySalary", "wagePeakAge", "wagePeakCut", "npMonthly", "dbSeverance", "retirement", "pensionSavings", "investments", "isa", "housePrice", "targetMonthly", "spouseAgeDiff", "spouseNp", "spouseSalary"];
   var steps = [].slice.call(document.querySelectorAll(".wz-step"));
   var cur = 0;
 
@@ -118,14 +172,22 @@
     fields.forEach(function (k) { a[k] = $("wz_" + k).value; });
     a.style = (document.querySelector('input[name="wz_style"]:checked') || {}).value || "balanced";
     a.useReverseMortgage = $("wz_rm").checked;
+    a.hasSpouse = $("wz_hasSpouse").checked;
     return a;
   }
   function writeAnswers(a) {
     fields.forEach(function (k) { if (a[k] !== undefined) $("wz_" + k).value = a[k]; });
     var r = document.querySelector('input[name="wz_style"][value="' + (a.style || "balanced") + '"]'); if (r) r.checked = true;
     $("wz_rm").checked = !!a.useReverseMortgage;
+    $("wz_hasSpouse").checked = !!a.hasSpouse;
+    syncSpouse(); syncNpLabel();
   }
-  var stepFields = [["currentAge", "retireAge", "endAge", "monthlySalary"], ["npMonthly", "retirement", "pensionSavings", "investments", "isa"], ["housePrice", "targetMonthly", "style"], []];
+  function syncSpouse() { var box = $("wzSpouseBox"); if (box) box.hidden = !$("wz_hasSpouse").checked; }
+  function syncNpLabel() {
+    var y = $("wz_birthYear").value, lab = $("wzNpAge");
+    if (lab) lab.textContent = y ? npStartAge(y) + "세(" + y + "년생)부터" : "받기 시작할 때";
+  }
+  var stepFields = [["birthYear", "currentAge", "retireAge", "endAge", "monthlySalary", "wagePeakAge", "wagePeakCut"], ["npMonthly", "dbSeverance", "retirement", "pensionSavings", "investments", "isa"], ["housePrice", "targetMonthly", "style", "spouseNp", "spouseSalary"], []];
 
   function showErrors(errs, only) {
     fields.concat(["style"]).forEach(function (k) {
@@ -154,7 +216,14 @@
   }
 
   var pct = function (v) { return v === null || v === undefined ? "-" : Math.round(v * 100) + "%"; };
-  var fmtMan = function (m) { return Math.round(m * 100).toLocaleString("ko-KR") + "만원"; };
+  // 만원 금액을 "2억원", "1억 8,000만원", "500만원"처럼 읽기 쉽게
+  var won = function (man) {
+    man = Math.round(num(man, 0));
+    if (Math.abs(man) < 10000) return man.toLocaleString("ko-KR") + "만원";
+    var e = Math.floor(Math.abs(man) / 10000), r = Math.abs(man) % 10000;
+    return (man < 0 ? "-" : "") + e + "억" + (r ? " " + r.toLocaleString("ko-KR") + "만원" : "원");
+  };
+  var fmtMan = function (m) { return won(m * 100); };
 
   function renderSummary() {
     var a = readAnswers(), errs = validateAnswers(a);
@@ -166,11 +235,14 @@
     $("wzApply").disabled = false;
     var s = STYLES[a.style];
     box.innerHTML = "<ul>" +
-      "<li>현재 " + a.currentAge + "세 → " + a.retireAge + "세 은퇴 → " + a.endAge + "세까지 계산" + (num(a.monthlySalary, 0) > 0 && a.retireAge > a.currentAge ? ", 은퇴 전 월 급여 " + num(a.monthlySalary, 0).toLocaleString("ko-KR") + "만원(세전)" : ", 근로소득 없음") + "</li>" +
-      "<li>국민연금 " + (num(a.npMonthly, 0) > 0 ? "65세부터 월 " + num(a.npMonthly, 0).toLocaleString("ko-KR") + "만원" : "없음") + "</li>" +
-      "<li>자산: 퇴직연금 " + num(a.retirement, 0).toLocaleString("ko-KR") + "만원 · 연금저축 " + num(a.pensionSavings, 0).toLocaleString("ko-KR") + "만원 · 일반 투자 " + num(a.investments, 0).toLocaleString("ko-KR") + "만원 · ISA " + num(a.isa, 0).toLocaleString("ko-KR") + "만원</li>" +
-      "<li>주택 " + (num(a.housePrice, 0) > 0 ? num(a.housePrice, 0).toLocaleString("ko-KR") + "만원" + (a.useReverseMortgage ? ", 70세부터 주택연금" : ", 주택연금 미사용") : "없음") + "</li>" +
-      "<li>목표 월 생활비 " + num(a.targetMonthly, 0).toLocaleString("ko-KR") + "만원(세후·현재가치) · " + s.label + " (" + s.note + ")</li></ul>";
+      "<li>현재 " + a.currentAge + "세 → " + a.retireAge + "세 은퇴 → " + a.endAge + "세까지 계산" + (num(a.monthlySalary, 0) > 0 && a.retireAge > a.currentAge ? ", 은퇴 전 월 급여 " + won(a.monthlySalary) + "(세전)" : ", 근로소득 없음") + "</li>" +
+      (num(a.wagePeakAge, 0) && num(a.wagePeakCut, 0) ? "<li>임금피크: " + a.wagePeakAge + "세부터 월급 " + a.wagePeakCut + "% 감소</li>" : "") +
+      "<li>국민연금 " + (num(a.npMonthly, 0) > 0 ? npStartAge(a.birthYear) + "세부터 월 " + won(a.npMonthly) + (a.birthYear ? "" : " (출생연도를 넣으면 받는 나이가 정확해집니다)") : "없음") + "</li>" +
+      (num(a.dbSeverance, 0) > 0 ? "<li>DB형 퇴직금 " + won(a.dbSeverance) + " → " + a.retireAge + "세 퇴직 때 IRP로 받아 연금으로 나눠 받는 것으로 가정</li>" : "") +
+      (a.hasSpouse ? "<li>배우자: 나이 차 " + a.spouseAgeDiff + "세, 국민연금 월 " + won(a.spouseNp) + (num(a.spouseSalary, 0) > 0 ? ", 월급 " + won(a.spouseSalary) + "(60세까지)" : "") + "</li>" : "") +
+      "<li>자산: 퇴직연금 " + won(a.retirement) + " · 연금저축 " + won(a.pensionSavings) + " · 일반 투자 " + won(a.investments) + " · ISA " + won(a.isa) + "</li>" +
+      "<li>주택 " + (num(a.housePrice, 0) > 0 ? won(a.housePrice) + (a.useReverseMortgage ? ", 70세부터 주택연금" : ", 주택연금 미사용") : "없음") + "</li>" +
+      "<li>목표 월 생활비 " + won(a.targetMonthly) + "(세후·현재가치) · " + s.label + " (" + s.note + ")</li></ul>";
     if (!E || !A) { prev.innerHTML = ""; return; }
     try {
       var st = buildStateFromAnswers(E, a);
@@ -202,6 +274,13 @@
   });
   $("wzReset").addEventListener("click", function () { writeAnswers(DEFAULTS); showErrors({}); });
   fields.forEach(function (k) { $("wz_" + k).addEventListener("input", function () { showErrors(validateAnswers(readAnswers()), [k]); }); });
+  $("wz_hasSpouse").addEventListener("change", syncSpouse);
+  // 출생연도를 넣으면 현재 나이를 채우고(올해 기준, 생일 전이면 1살 적음) 국민연금 받는 나이를 보여 줍니다.
+  $("wz_birthYear").addEventListener("change", function () {
+    var y = num($("wz_birthYear").value, 0);
+    if (y >= 1940 && y <= 2005) $("wz_currentAge").value = new Date().getFullYear() - y;
+    syncNpLabel();
+  });
 
   try { var saved = JSON.parse(localStorage.getItem(KEY_ANSWERS) || "null"); writeAnswers(saved || DEFAULTS); } catch (_) { writeAnswers(DEFAULTS); }
   go(0);
