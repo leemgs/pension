@@ -94,3 +94,10 @@ test("묶음 메뉴: 모든 페이지가 메뉴에 한 번씩 있고 묶음은 7
   const groups = (nav.match(/\{ label: "/g) || []).length;
   assert.ok(groups <= 7, "묶음이 너무 많음: " + groups);
 });
+
+test("홈(index.html)은 예전 시뮬레이터 주소(쿼리·해시)를 simulator.html로 넘긴다", () => {
+  const html = read("index.html");
+  assert.match(html, /location\.replace\("simulator\.html" \+ location\.search \+ location\.hash\)/);
+  assert.ok(html.indexOf("location.replace") < html.indexOf('src="assets/site.js"'), "다른 스크립트보다 먼저 넘겨야 함");
+  assert.ok(fs.existsSync(path.join(DOCS, "simulator.html")));
+});

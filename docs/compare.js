@@ -56,11 +56,11 @@
     var g = "";
     for (var i = 0; i <= 4; i++) {
       var v = (ymax / 4) * i, y = Y(v);
-      g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '" stroke="#334155" stroke-width="1"/>' +
-        '<text x="' + (L - 6) + '" y="' + (y + 4) + '" text-anchor="end" font-size="11" fill="#94a3b8">' + v.toFixed(ymax > 50 ? 0 : 1) + "</text>";
+      g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '" stroke-width="1" style="stroke:var(--border-color)"/>' +
+        '<text x="' + (L - 6) + '" y="' + (y + 4) + '" text-anchor="end" font-size="11" style="fill:var(--text-muted)">' + v.toFixed(ymax > 50 ? 0 : 1) + "</text>";
     }
     for (var a = Math.ceil(x0 / 5) * 5; a <= x1; a += 5) {
-      g += '<text x="' + X(a) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="11" fill="#94a3b8">' + a + "세</text>";
+      g += '<text x="' + X(a) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="11" style="fill:var(--text-muted)">' + a + "세</text>";
     }
     series.forEach(function (s) {
       var pts = s.rec.map(function (r) { return X(r.age).toFixed(1) + "," + Y(getY(r)).toFixed(1); }).join(" ");

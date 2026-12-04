@@ -3,10 +3,11 @@
  * 키보드: Tab으로 이동, Enter/Space로 펼치기, Esc로 닫기. 바깥을 누르면 닫힙니다. */
 (function () {
   var groups = [
-    { label: "🏠 한눈에 보기", items: [{ href: "overview.html", label: "🏠 한눈에 보기", desc: "핵심 숫자·바로가기·기준값 그래프" }] },
-    { label: "📊 시뮬레이터", items: [{ href: "index.html", label: "📊 시뮬레이터", desc: "내 노후 현금흐름 계산" }] },
+    { label: "🏠 홈", items: [{ href: "index.html", label: "🏠 홈", desc: "모든 메뉴를 한 화면에서 고르기" }] },
+    { label: "📊 시뮬레이터", items: [{ href: "simulator.html", label: "📊 시뮬레이터", desc: "내 노후 현금흐름 계산" }] },
     { label: "🧭 계획하기", items: [
       { href: "wizard.html", label: "🚀 시작 마법사", desc: "질문 몇 개로 첫 플랜 만들기" },
+      { href: "overview.html", label: "🗺️ 한눈에 보기", desc: "핵심 숫자·할 일·기준값 그래프" },
       { href: "scenarios.html", label: "🗂️ 시나리오", desc: "예시 은퇴 플랜 바로 열기" },
       { href: "compare.html", label: "⚖️ 비교", desc: "플랜 여러 개 나란히 비교" },
     ] },
@@ -37,8 +38,9 @@
   var items = [];
   groups.forEach(function (g) { g.items.forEach(function (it) { items.push(it); }); });
   window.SiteNavItems = items;
+  window.SiteNavGroups = groups; // 홈(index.html)이 메뉴 카드를 그릴 때 씁니다
 
-  var cur = (location.pathname.split("/").pop() || "index.html").toLowerCase();
+  var cur = (location.pathname.split("/").pop() || "index.html").toLowerCase(); // 폴더 주소(/pension/)는 홈
   if (cur.indexOf("learn") === 0) cur = "learn.html"; // learn-*.html 하위 페이지도 같은 메뉴로 강조
   var el = document.getElementById("siteNav");
   if (!el) return;
@@ -89,6 +91,29 @@
     closeAll();
     if (open) open.querySelector(".nav-btn").focus();
   });
+
+  // 낮/밤 모드 전환(우측 상단). 선택은 이 브라우저에 저장되고, 모든 페이지에 적용됩니다.
+  var root = document.documentElement;
+  var tb = document.createElement("button");
+  tb.type = "button";
+  tb.className = "nav-theme";
+  function syncTheme() {
+    var light = root.getAttribute("data-theme") === "light";
+    tb.textContent = light ? "🌙 밤 모드" : "☀️ 낮 모드";
+    tb.setAttribute("aria-label", light ? "어두운 화면(밤 모드)으로 바꾸기" : "밝은 화면(낮 모드)으로 바꾸기");
+    tb.title = tb.getAttribute("aria-label");
+  }
+  tb.addEventListener("click", function () {
+    var next = root.getAttribute("data-theme") === "light" ? "dark" : "light";
+    root.setAttribute("data-theme", next);
+    try { localStorage.setItem("pension_theme", next); } catch (_) {}
+    syncTheme();
+    var ev;
+    try { ev = new CustomEvent("themechange", { detail: { theme: next } }); } catch (_) { ev = document.createEvent("CustomEvent"); ev.initCustomEvent("themechange", false, false, { theme: next }); }
+    window.dispatchEvent(ev); // 캔버스 그래프가 새 색으로 다시 그려지도록
+  });
+  syncTheme();
+  el.appendChild(tb);
 
   // 접속 코드 게이트가 있을 때만 '잠금' 버튼 표시 (같은 탭에서 허용 상태를 지우고 다시 잠급니다)
   if (window.SiteAuth && location.protocol !== "file:") {

@@ -9,6 +9,10 @@
   const STORAGE_KEY_LAST = "fi_cif_simulator_last_state_v1";
   const STORAGE_KEY_PRESETS = "fi_cif_simulator_presets_v1";
 
+  // 현재 테마(낮/밤)의 CSS 변수 값. 캔버스는 CSS 변수를 직접 못 읽어서 그릴 때마다 읽습니다.
+  const cssVar = (name, fallback) => {
+    try { return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback; } catch (_) { return fallback; }
+  };
   const ASSET_COLORS = {
     salary: "#14b8a6",  // 근로소득 (틸/민트)
     np: "#3b82f6",      // 국민연금
@@ -115,10 +119,10 @@
     if (!el || !badge) return;
     el.textContent = text;
     if (isSaving) {
-      badge.style.color = "#f59e0b";
+      badge.style.color = "var(--accent-amber)";
       badge.style.borderColor = "rgba(245, 158, 11, 0.4)";
     } else {
-      badge.style.color = "#10b981";
+      badge.style.color = "var(--accent-emerald)";
       badge.style.borderColor = "rgba(16, 185, 129, 0.35)";
     }
   }
@@ -486,7 +490,7 @@
     if (!savedPresets || savedPresets.length === 0) {
       const empty = document.createElement("div");
       empty.style.fontSize = "12px";
-      empty.style.color = "#94a3b8";
+      empty.style.color = "var(--text-muted)";
       empty.textContent = "저장된 상태가 없습니다. 위 입력창에 이름을 넣고 저장해 보세요.";
       container.appendChild(empty);
       return;
@@ -703,7 +707,7 @@
       yearSelectEl = yearRow.querySelector("select");
       const info = document.createElement("div");
       info.className = "range-msg";
-      info.style.color = "#94a3b8";
+      info.style.color = "var(--text-muted)";
       info.textContent = tax.rateYear === "custom"
         ? "저장된 값을 그대로 사용 중입니다. 아래 값을 직접 고칠 수 있고, 연도를 고르면 해당 연도 값으로 채워집니다."
         : TRr.note(tax.rateYear);
@@ -715,7 +719,7 @@
         const w = document.createElement("div");
         w.className = "range-msg rate-stale";
         w.setAttribute("role", "status");
-        w.style.color = st.level === "error" ? "#f87171" : "#fbbf24";
+        w.style.color = st.level === "error" ? "var(--accent-rose)" : "var(--accent-amber)";
         w.textContent = "⚠️ 기준값 점검: " + st.messages.join(" ") + " 「법령·제도 기준」 페이지와 공식 발표로 확인하세요.";
         container.appendChild(w);
       }
@@ -1155,7 +1159,7 @@
     const hint = document.createElement("div");
     hint.className = "control-hint";
     hint.style.fontWeight = "500";
-    hint.style.color = "#94a3b8";
+    hint.style.color = "var(--text-muted)";
     hint.textContent =
       "국민연금·주택연금·'고정' 자산을 먼저 반영한 뒤, 목표에 모자라는 금액(세금·건보료 증가분 포함)을 1순위부터 꺼내 씁니다. 잔고가 바닥나면 다음 순위로 넘어갑니다.";
     container.appendChild(hint);
@@ -1232,7 +1236,7 @@
     box.innerHTML = "";
     const head = document.createElement("div");
     head.style.fontSize = "11.5px";
-    head.style.color = "#cbd5e1";
+    head.style.color = "var(--text-secondary)";
     const gain = res.best.wealth - res.baseline.wealth;
     head.innerHTML = `총 <b>${res.evaluated}</b>개 조합 계산 · 잔여재산은 종료 나이 시점 <b>명목</b>값<br/>현재 설정(자동조절 적용) 대비 <b style="color:#10b981">${gain >= 0 ? "+" : ""}${fmtKoreanMoneyHint(gain)}</b>`;
     box.appendChild(head);
@@ -1249,7 +1253,7 @@
             const txt = x.key === "shortfall" ? (good ? `${Math.abs(x.delta)}년 감소` : `${Math.abs(x.delta)}년 증가`)
               : x.key === "wealth" ? `${good ? "+" : "−"}${fmtKoreanMoneyHint(Math.abs(x.delta))}`
               : good ? `${fmtKoreanMoneyHint(Math.abs(x.delta))} 절감` : `${fmtKoreanMoneyHint(Math.abs(x.delta))} 증가`;
-            return `${x.label}: <b style="color:${good ? "#10b981" : "#f43f5e"}">${txt}</b>`;
+            return `${x.label}: <b style="color:${good ? "var(--accent-emerald)" : "var(--accent-rose)"}">${txt}</b>`;
           }).join("<br/>")
         : "현재 설정과 거의 같은 결과입니다.");
       box.appendChild(why);
@@ -2772,10 +2776,10 @@
       kTs.textContent = `${t.startAge}세부터 월 ${fmtKoreanMoneyHint(t.netMonthly)}(${t.measure === "net" ? "세후" : "세전"}, ${t.basis === "real" ? "현재가치" : "명목"})`;
     } else {
       kT.textContent = `⚠ ${s.firstShortfallAge}세부터 부족`;
-      kT.style.color = "#f43f5e";
+      kT.style.color = "var(--accent-rose)";
       kTs.textContent = `미달 ${s.shortfallYears}년 · 누적 부족 ${fmtKoreanMoneyHint(s.totalShortfallAnnual)}(명목)`;
     }
-    if (s.shortfallYears === 0) kT.style.color = "#facc15";
+    if (s.shortfallYears === 0) kT.style.color = "var(--accent-yellow)";
 
     // 연도별 상세 테이블 렌더링
     const tbody = document.getElementById("simTableBody");
@@ -2801,7 +2805,7 @@
         <td class="col-cif-val tax-cell" data-age="${r.age}" style="color: #fda4af; cursor: pointer; text-decoration: underline dotted;">-${fmtMillion(r.tax)}</td>
         <td class="col-cif-val" style="color: #fda4af;">-${fmtMillion(nhisAndProp)}</td>
         <td class="col-cif-val" style="font-weight: 800; color: #38bdf8;">${fmtMillion(r.netCif)}</td>
-        <td style="color: ${r.shortfall > 0.005 ? "#f43f5e" : "#facc15"};">${r.target === null
+        <td style="color: ${r.shortfall > 0.005 ? "var(--accent-rose)" : "var(--accent-yellow)"};">${r.target === null
           ? "-"
           : `${fmtMillion(r.target)}${r.shortfall > 0.005 ? ` / -${fmtMillion(r.shortfall)}` : " ✓"}`
         }</td>
@@ -2810,7 +2814,7 @@
         <td style="text-align: center;"><span class="tax-badge">${r.chosenTaxRule}</span></td>
         <td style="font-weight: 700; color: #38bdf8;">${fmtMillion(r.netCif * 12.0, 1)}</td>
         <td style="color: #fda4af;">-${fmtMillion(r.totalCost * 12.0, 1)}</td>
-        <td class="delta-cell" data-age="${r.age}" style="color: ${r.assetDelta.financialTotal >= 0 ? '#38bdf8' : '#f43f5e'}; font-weight: 700; cursor: pointer; text-decoration: underline dotted;">${r.assetDelta.financialTotal >= 0 ? '+' : ''}${fmtMillion(r.assetDelta.financialTotal, 1)}</td>
+        <td class="delta-cell" data-age="${r.age}" style="color: ${r.assetDelta.financialTotal >= 0 ? 'var(--accent-blue)' : 'var(--accent-rose)'}; font-weight: 700; cursor: pointer; text-decoration: underline dotted;">${r.assetDelta.financialTotal >= 0 ? '+' : ''}${fmtMillion(r.assetDelta.financialTotal, 1)}</td>
         <td class="balance-cell" data-age="${r.age}" style="color: #10b981; font-weight: 700; cursor: pointer; text-decoration: underline dotted;">${fmtMillion(
           r.balances.financialTotal,
           1
@@ -2898,14 +2902,14 @@
       const val = (yMax / yTicks) * i;
       const y = padTop + plotH - (val / yMax) * plotH;
 
-      ctx.strokeStyle = i === 0 ? "#475569" : "rgba(51, 65, 85, 0.55)";
+      ctx.strokeStyle = i === 0 ? cssVar("--border-strong", "#475569") : cssVar("--grid-line", "rgba(51, 65, 85, 0.55)");
       ctx.lineWidth = i === 0 ? 1.2 : 1;
       ctx.beginPath();
       ctx.moveTo(padLeft, y);
       ctx.lineTo(padLeft + plotW, y);
       ctx.stroke();
 
-      ctx.fillStyle = "#94a3b8";
+      ctx.fillStyle = cssVar("--text-muted", "#94a3b8");
       ctx.fillText(
         `${val >= 10 ? val.toFixed(0) : val.toFixed(1)}백만`,
         padLeft - 8,
@@ -2915,7 +2919,7 @@
 
     // Y축 단위 라벨
     ctx.save();
-    ctx.fillStyle = "#cbd5e1";
+    ctx.fillStyle = cssVar("--text-secondary", "#cbd5e1");
     ctx.font = "bold 11px Pretendard, sans-serif";
     ctx.textAlign = "left";
     ctx.fillText("단위: 백만원/월", 8, 12);
@@ -2989,12 +2993,12 @@
         : r.age % 5 === 0 || i === 0 || i === n - 1;
 
       if (shouldDrawLabel) {
-        ctx.fillStyle = "#94a3b8";
+        ctx.fillStyle = cssVar("--text-muted", "#94a3b8");
         ctx.font = "11px Pretendard, sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "top";
         ctx.fillText(`${r.age}세`, cx, padTop + plotH + 6);
-        ctx.fillStyle = "#64748b";
+        ctx.fillStyle = cssVar("--text-muted", "#64748b");
         ctx.font = "10px Pretendard, sans-serif";
         ctx.fillText(`(${r.year})`, cx, padTop + plotH + 20);
       }
@@ -3003,7 +3007,7 @@
     // 세후 실수령액 (Net CIF) 꺾은선 렌더링
     if (netPoints.length > 0) {
       ctx.save();
-      ctx.strokeStyle = "#ffffff";
+      ctx.strokeStyle = cssVar("--c-net", "#ffffff");
       ctx.lineWidth = 2.4;
       ctx.beginPath();
       netPoints.forEach((pt, idx) => {
@@ -3014,8 +3018,8 @@
 
       if (!isMonthly) {
         for (const pt of netPoints) {
-          ctx.fillStyle = "#0f172a";
-          ctx.strokeStyle = "#38bdf8";
+          ctx.fillStyle = cssVar("--bg-panel", "#0f172a");
+          ctx.strokeStyle = cssVar("--accent-blue", "#38bdf8");
           ctx.lineWidth = 2;
           ctx.beginPath();
           ctx.arc(pt.x, pt.y, 3.2, 0, Math.PI * 2);
@@ -3030,7 +3034,7 @@
     const tgtPts = netPoints.filter((p) => p.record.target !== null);
     if (tgtPts.length > 0) {
       ctx.save();
-      ctx.strokeStyle = "#facc15";
+      ctx.strokeStyle = cssVar("--accent-yellow", "#facc15");
       ctx.lineWidth = 2;
       ctx.setLineDash([6, 4]);
       ctx.beginPath();
@@ -3092,13 +3096,13 @@
     for (let i = 0; i <= yTicks; i++) {
       const val = (yMax / yTicks) * i;
       const y = padTop + plotH - (val / yMax) * plotH;
-      ctx.strokeStyle = i === 0 ? "#475569" : "rgba(51, 65, 85, 0.5)";
+      ctx.strokeStyle = i === 0 ? cssVar("--border-strong", "#475569") : cssVar("--grid-line", "rgba(51, 65, 85, 0.5)");
       ctx.beginPath();
       ctx.moveTo(padLeft, y);
       ctx.lineTo(padLeft + plotW, y);
       ctx.stroke();
 
-      ctx.fillStyle = "#94a3b8";
+      ctx.fillStyle = cssVar("--text-muted", "#94a3b8");
       ctx.fillText(`${Math.round(val).toLocaleString()}백만`, padLeft - 8, y);
     }
 
@@ -3133,13 +3137,13 @@
         const unf = r.eventItems.some((it) => it.unfunded > 0.005);
         const ty = padTop + 2;
         ctx.save();
-        ctx.fillStyle = hasOut ? "#fb7185" : "#34d399";
-        if (unf) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; }
+        ctx.fillStyle = hasOut ? cssVar("--accent-rose", "#fb7185") : cssVar("--soft-green", "#34d399");
+        if (unf) { ctx.strokeStyle = cssVar("--text-primary", "#fff"); ctx.lineWidth = 1.5; }
         ctx.beginPath();
         if (hasOut) { ctx.moveTo(cx - 6, ty); ctx.lineTo(cx + 6, ty); ctx.lineTo(cx, ty + 10); }
         else { ctx.moveTo(cx - 6, ty + 10); ctx.lineTo(cx + 6, ty + 10); ctx.lineTo(cx, ty); }
         ctx.closePath(); ctx.fill(); if (unf) ctx.stroke();
-        if (hasOut && hasIn) { ctx.fillStyle = "#34d399"; ctx.beginPath(); ctx.arc(cx, ty + 16, 3, 0, Math.PI * 2); ctx.fill(); }
+        if (hasOut && hasIn) { ctx.fillStyle = cssVar("--soft-green", "#34d399"); ctx.beginPath(); ctx.arc(cx, ty + 16, 3, 0, Math.PI * 2); ctx.fill(); }
         ctx.restore();
       }
 
@@ -3151,7 +3155,7 @@
       });
 
       if (r.age % 5 === 0 || i === 0 || i === n - 1) {
-        ctx.fillStyle = "#94a3b8";
+        ctx.fillStyle = cssVar("--text-muted", "#94a3b8");
         ctx.font = "11px Pretendard, sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "top";
@@ -3164,7 +3168,7 @@
   function eventTipHtml(r) {
     if (!r.eventItems || !r.eventItems.length) return "";
     return `<div class="tt-divider"></div>` + r.eventItems.map((it) =>
-      `<div class="tt-row" style="color: ${it.kind === "in" ? "#34d399" : "#fda4af"};"><span>${it.kind === "in" ? "▲" : "▼"} ${esc(it.label)}:</span><strong>${it.kind === "in" ? "+" : "-"}${fmtKoreanMoneyHint(it.amount)}${it.unfunded > 0.005 ? ` (부족 ${fmtKoreanMoneyHint(it.unfunded)})` : ""}</strong></div>`
+      `<div class="tt-row" style="color: ${it.kind === "in" ? "var(--soft-green)" : "var(--soft-rose)"};"><span>${it.kind === "in" ? "▲" : "▼"} ${esc(it.label)}:</span><strong>${it.kind === "in" ? "+" : "-"}${fmtKoreanMoneyHint(it.amount)}${it.unfunded > 0.005 ? ` (부족 ${fmtKoreanMoneyHint(it.unfunded)})` : ""}</strong></div>`
     ).join("");
   }
 
@@ -3468,7 +3472,7 @@
           <div class="tt-row"><span>연금저축 변동:</span><strong>${fmtDelta(d.ps)}</strong></div>
           <div class="tt-row"><span>주식투자액 변동:</span><strong>${fmtDelta(d.stock)}</strong></div>
           <div class="tt-divider"></div>
-          <div class="tt-row" style="color: ${d.financialTotal >= 0 ? '#38bdf8' : '#f43f5e'}; font-size: 13px;"><span>금융자산 연간 순증감:</span><strong>${fmtDelta(d.financialTotal)}</strong></div>
+          <div class="tt-row" style="color: ${d.financialTotal >= 0 ? 'var(--accent-blue)' : 'var(--accent-rose)'}; font-size: 13px;"><span>금융자산 연간 순증감:</span><strong>${fmtDelta(d.financialTotal)}</strong></div>
           <div class="tt-row" style="color: #ec4899;"><span>거주주택 순가치 변동:</span><strong>${fmtDelta(d.houseEquity)}</strong></div>
           <div class="tt-row" style="color: #10b981; font-weight: bold;"><span>순자산 연간 순증감:</span><strong>${fmtDelta(d.netWorth)}</strong></div>
           <div style="margin-top: 5px; font-size: 11px; color: #94a3b8;">* 전년 기말(또는 초기) 대비 당해 연도 기말 잔액의 증감액입니다.</div>
@@ -4316,11 +4320,11 @@
     let g = "";
     for (let i = 0; i <= 4; i++) {
       const v = (ymax / 4) * i;
-      g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#334155"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="#94a3b8">${v.toFixed(0)}</text>`;
+      g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--border-color)"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="11" style="fill:var(--text-muted)">${v.toFixed(0)}</text>`;
     }
-    for (let ag = Math.ceil(xmin / 5) * 5; ag <= xmax; ag += 5) g += `<text x="${X(ag)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#94a3b8">${ag}세</text>`;
+    for (let ag = Math.ceil(xmin / 5) * 5; ag <= xmax; ag += 5) g += `<text x="${X(ag)}" y="${H - 8}" text-anchor="middle" font-size="11" style="fill:var(--text-muted)">${ag}세</text>`;
     if (res.userEndAge >= xmin && res.userEndAge <= xmax) {
-      g += `<line x1="${X(res.userEndAge)}" x2="${X(res.userEndAge)}" y1="${T}" y2="${H - B}" stroke="#facc15" stroke-dasharray="5 4"/><text x="${X(res.userEndAge) - 4}" y="${T + 10}" text-anchor="end" font-size="11" fill="#facc15">종료 나이 ${res.userEndAge}세</text>`;
+      g += `<line x1="${X(res.userEndAge)}" x2="${X(res.userEndAge)}" y1="${T}" y2="${H - B}" stroke-dasharray="5 4" style="stroke:var(--accent-yellow)"/><text x="${X(res.userEndAge) - 4}" y="${T + 10}" text-anchor="end" font-size="11" style="fill:var(--accent-yellow)">종료 나이 ${res.userEndAge}세</text>`;
     }
     show.forEach((a) => {
       g += `<polyline fill="none" stroke="${color[a]}" stroke-width="2.4" points="${res.lines[key][a].map((p) => `${X(p.age).toFixed(1)},${Y(p.v).toFixed(1)}`).join(" ")}"/>`;
@@ -4331,7 +4335,7 @@
       if (be === null) return;
       const pts = res.lines[key][res.ref];
       const near = pts.reduce((best, p) => (Math.abs(p.age - be) < Math.abs(best.age - be) ? p : best), pts[0]);
-      g += `<circle cx="${X(be)}" cy="${Y(near.v)}" r="5" fill="#fff" stroke="${color[o.startAge]}" stroke-width="2"/>`;
+      g += `<circle cx="${X(be)}" cy="${Y(near.v)}" r="5" style="fill:var(--bg-panel)" stroke="${color[o.startAge]}" stroke-width="2"/>`;
     });
     const legend = show.map((a) => `<span><i style="background:${color[a]}"></i>${a}세 개시${a === res.ref ? " (기준)" : a < res.ref ? " (조기)" : " (연기)"}</span>`).join("");
     return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="국민연금 누적 수령액">${g}</svg><div class="cmp-legend">${legend}<span>○ 손익분기</span></div>`;
@@ -4479,10 +4483,10 @@
     let g = "";
     for (let i = 0; i <= 4; i++) {
       const v = (ymax / 4) * i;
-      g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#334155"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="#94a3b8">${v.toFixed(ymax > 50 ? 0 : 1)}</text>`;
+      g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--border-color)"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="11" style="fill:var(--text-muted)">${v.toFixed(ymax > 50 ? 0 : 1)}</text>`;
     }
     for (let a = Math.ceil(x0 / 5) * 5; a <= x1; a += 5) {
-      g += `<text x="${X(a)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#94a3b8">${a}세</text>`;
+      g += `<text x="${X(a)}" y="${H - 8}" text-anchor="middle" font-size="11" style="fill:var(--text-muted)">${a}세</text>`;
     }
     const up = ages.map((a, i) => `${X(a).toFixed(1)},${Y(band[i].p90).toFixed(1)}`);
     const lo = ages.map((a, i) => `${X(a).toFixed(1)},${Y(band[i].p10).toFixed(1)}`).reverse();
@@ -4721,6 +4725,9 @@
     renderReplacement();
   }
 
+  // 낮/밤 모드를 바꾸면 캔버스 그래프를 새 색으로 다시 그립니다.
+  window.addEventListener("themechange", () => recalculateAndRender(true));
+
   function recalculateAndRender(immediate = false) {
     if (immediate) {
       if (renderRafId) cancelAnimationFrame(renderRafId);
@@ -4928,7 +4935,7 @@
       const nb = document.getElementById("npBasis");
       if (nb) nb.addEventListener("change", renderNpPanel);
     }
-    // 주소의 #패널id 로 분석 패널을 바로 열기 (예: index.html#npPanel)
+    // 주소의 #패널id 로 분석 패널을 바로 열기 (예: simulator.html#npPanel)
     const hid = location.hash.slice(1);
     const hp = hid ? document.getElementById(hid) : null;
     if (hp && hp.tagName === "DETAILS") {
@@ -5016,7 +5023,7 @@
     await handleShareHash();
     window.addEventListener("hashchange", () => { handleShareHash(); });
 
-    // 시작 마법사 결과: index.html?wizard=1 → 마법사가 만든 상태를 보기 전용으로 열기(내 작업 상태는 보존)
+    // 시작 마법사 결과: simulator.html?wizard=1 → 마법사가 만든 상태를 보기 전용으로 열기(내 작업 상태는 보존)
     try {
       if (new URLSearchParams(location.search).get("wizard") === "1") {
         const raw = localStorage.getItem("fi_cif_wizard_state_v1");
@@ -5032,7 +5039,7 @@
       }
     } catch (_) {}
 
-    // 딥링크: index.html?case=pension-55 → 학습 자료의 사례를 시뮬레이터로 재현
+    // 딥링크: simulator.html?case=pension-55 → 학습 자료의 사례를 시뮬레이터로 재현
     try {
       const cid = new URLSearchParams(location.search).get("case");
       const c = cid && window.SimulatorCases ? window.SimulatorCases.get(cid) : null;
@@ -5046,7 +5053,7 @@
       }
     } catch (_) {}
 
-    // 딥링크: index.html?preset=2 → 이름이 "2."로 시작하는 프리셋을 자동 적용
+    // 딥링크: simulator.html?preset=2 → 이름이 "2."로 시작하는 프리셋을 자동 적용
     try {
       const want = new URLSearchParams(location.search).get("preset");
       if (want && Array.isArray(savedPresets)) {
