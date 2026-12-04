@@ -5,7 +5,7 @@
 - 외부 패키지 설치 없이 Python 표준 라이브러리만으로 동작합니다.
 - 종료 시 마지막 세팅(data/last_state.json)을 자동 저장하고 다음 실행 시 불러옵니다.
 - 특정 조합 상태(Preset)를 data/presets/ 폴더에 저장/불러오기/삭제할 수 있습니다.
-- 또한 data/embedded_state.js 에도 동기화하여, index.html 만 단독 실행해도 마지막 세팅과 프리셋이 그대로 재현됩니다.
+- 또한 data/embedded_state.js 에도 동기화하여, simulator.html 만 단독 실행해도 마지막 세팅과 프리셋이 그대로 재현됩니다.
 """
 
 import http.server
@@ -73,7 +73,7 @@ def load_all_presets():
 
 def sync_embedded_js():
     """
-    단독 HTML 실행(index.html 더블클릭)이나 다른 PC로 폴더 이동 시에도
+    단독 HTML 실행(simulator.html 더블클릭)이나 다른 PC로 폴더 이동 시에도
     별도 서버 없이 마지막 세팅과 프리셋을 즉시 읽을 수 있도록 JS 번들 형태로 동기화합니다.
     """
     ensure_dirs()
@@ -170,6 +170,25 @@ class SimulatorRequestHandler(http.server.SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _origin_ok(self):
+        """다른 웹사이트가 이 로컬 서버의 저장값을 바꾸지 못하게 막습니다.
+        - Host는 127.0.0.1/localhost여야 합니다(DNS 리바인딩 방지).
+        - 브라우저가 보낸 Origin이 있으면 이 서버 주소와 같아야 합니다(교차 사이트 요청 차단).
+        - POST 본문은 application/json이어야 합니다(교차 출처 단순 요청 우회 방지)."""
+        port = self.server.server_address[1]
+        allowed_hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
+        host = (self.headers.get("Host") or "").strip().lower()
+        if host not in allowed_hosts:
+            return False, "허용되지 않은 Host입니다."
+        origin = (self.headers.get("Origin") or "").strip().lower()
+        if origin and origin not in {"http://" + h for h in allowed_hosts}:
+            return False, "다른 출처의 요청은 허용하지 않습니다."
+        if self.command == "POST":
+            ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+            if ctype != "application/json":
+                return False, "Content-Type은 application/json이어야 합니다."
+        return True, ""
+
     def _read_json_body(self):
         length = int(self.headers.get("Content-Length", 0))
         if length <= 0:
@@ -199,6 +218,10 @@ class SimulatorRequestHandler(http.server.SimpleHTTPRequestHandler):
 
     def do_POST(self):
         parsed = urllib.parse.urlparse(self.path)
+        ok, why = self._origin_ok()
+        if not ok:
+            self._send_json({"ok": False, "error": why}, status=403)
+            return
         try:
             body = self._read_json_body()
         except Exception as e:
@@ -252,6 +275,10 @@ class SimulatorRequestHandler(http.server.SimpleHTTPRequestHandler):
 
     def do_DELETE(self):
         parsed = urllib.parse.urlparse(self.path)
+        ok, why = self._origin_ok()
+        if not ok:
+            self._send_json({"ok": False, "error": why}, status=403)
+            return
         if parsed.path == "/api/presets":
             qs = urllib.parse.parse_qs(parsed.query)
             name = (qs.get("name", [""])[0]).strip()

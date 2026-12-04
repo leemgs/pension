@@ -1,10 +1,14 @@
 name: test
 
 # 푸시와 PR마다 단위 테스트(계산 엔진·분석·사이트 링크 무결성)를 실행합니다.
+# 매월 1일에도 실행해, 해가 바뀌었는데 보험료율 기준값을 갱신하지 않았으면 알려 줍니다(tests/staleness.test.js).
 on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "17 0 1 * *"   # 매월 1일 09:17(한국 시간)
+  workflow_dispatch:
 
 permissions:
   contents: read

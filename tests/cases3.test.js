@@ -17,7 +17,7 @@ const near = (a, b, msg, eps = 1e-4) => assert.ok(Math.abs(a - b) < eps, `${msg 
 
 const rates = TR.get(TR.latest);
 const nhisFor = (annualDividend) => (annualDividend / 12) * (rates.nhisRate / 100) * (1 + rates.ltciRateOfNhis / 100); // 소득 부분 건보료 + 장기요양
-const MIN_PREMIUM = 0.01978 * (1 + rates.ltciRateOfNhis / 100); // 소득 최저보험료 + 장기요양
+const MIN_PREMIUM = (rates.nhisMinMonthly / 1e6) * (1 + rates.ltciRateOfNhis / 100); // 소득 최저보험료(기준 연도 값) + 장기요양
 
 test("일반 계좌 배당이 연 1,000만원을 넘으면 전액이 건보료 소득에 반영된다 (공식과 일치)", () => {
   near(avg(run("nhis-general"), "nhis"), nhisFor(13.5), "일반 계좌 1,350만원");

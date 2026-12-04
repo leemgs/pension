@@ -10,6 +10,14 @@
  *
  * 모든 페이지의 <head> 맨 앞에서 <script src="assets/site.js"></script> 로 불러옵니다.
  */
+// 낮/밤 테마: 화면이 그려지기 전에 저장된 선택을 적용해 깜빡임을 막습니다(기본은 밤 모드). 전환 버튼은 nav.js에 있습니다.
+(function () {
+  try {
+    var t = localStorage.getItem("pension_theme");
+    if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+  } catch (_) {}
+})();
+
 (function (global) {
   "use strict";
 

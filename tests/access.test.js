@@ -82,7 +82,7 @@ test("세션 기록: 같은 version일 때만 허용 상태, version을 올리�
 
 test("digest는 config 파일 밖(스크립트·페이지)에 복제되지 않는다", () => {
   for (const c of config.codes) {
-    for (const f of ["assets/site.js", "nav.js", "index.html"]) {
+    for (const f of ["assets/site.js", "nav.js", "index.html", "simulator.html"]) {
       assert.ok(!fs.readFileSync(path.join(DOCS, f), "utf-8").includes(c.digest), `${f}에 digest 복제 없음`);
     }
   }

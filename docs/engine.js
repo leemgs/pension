@@ -18,7 +18,7 @@
     if (!tc || tc.rateYear !== undefined) return tc;
     var L = TR().legacy;
     tc.rateYear = "custom";
-    ["nhisRate", "ltciRateOfNhis", "nhisPointValue", "npEmployeeRate", "npMonthlyCap"].forEach(function (k) {
+    ["nhisRate", "ltciRateOfNhis", "nhisPointValue", "npEmployeeRate", "npMonthlyCap", "nhisMinMonthly"].forEach(function (k) {
       if (tc[k] === undefined) tc[k] = L[k];
     });
     return tc;
@@ -829,10 +829,10 @@
     const nhisRate = (taxConfig.nhisRate || TR().legacy.nhisRate) / 100.0;
     const ltciRate = (taxConfig.ltciRateOfNhis || TR().legacy.ltciRateOfNhis) / 100.0;
 
-    // 연 소득 336만원(3.36 백만원) 이하 시 소득 최저보험료(월 19,780원 = 0.01978 백만원) 적용
+    // 연 소득 336만원(3.36 백만원) 이하 시 소득 최저보험료(기준 연도별, 2026년 월 20,160원) 적용
     let monthlyNhisIncomePart = 0;
     if (nhisAnnualAssessedIncome <= 3.36) {
-      monthlyNhisIncomePart = 0.01978;
+      monthlyNhisIncomePart = TR().minPremium(taxConfig);
     } else {
       monthlyNhisIncomePart = (nhisAnnualAssessedIncome / 12.0) * nhisRate;
     }
@@ -1017,8 +1017,8 @@
     privatePension: 0,
   };
 
-  // 구직급여(실업급여) 기준 — 2026년 1월 1일 이후 이직자: 평균임금 일액의 60%, 1일 상한 68,100원·하한 66,048원(최저임금 80%×8시간), 단위 백만원
-  const UB_RATE = 0.6, UB_UPPER = 0.0681, UB_LOWER = 0.066048;
+  // 구직급여(실업급여): 평균임금 일액의 60%. 1일 상·하한은 이직 연도별 값(taxrates.js의 UB 표, 단위 백만원)
+  const UB_RATE = 0.6;
 
   /** 소정급여일수: 고용보험법 별표(50세 이상·장애인은 일수가 더 깁니다) */
   function unemploymentDays(age50Plus, insuredYears) {
@@ -1031,7 +1031,7 @@
    * 실업급여 지급 계획. 시뮬레이션 월 인덱스(yIdx*12+m) → 지급액(백만원) 표를 만듭니다. 꺼져 있으면 null.
    * 단순화: 대기기간·구직활동 인정, 수급 중 재취업 신고 절차는 반영하지 않고, 월 30일 단위로 지급합니다.
    */
-  function planUnemployment(un, simStartAge) {
+  function planUnemployment(un, simStartAge, baseYear) {
     if (!un || typeof un !== "object" || !un.enabled) return null;
     const startAge = Math.round(num(un.startAge, 55));
     const insured = Math.max(0, num(un.insuredYears, 0));
@@ -1040,9 +1040,13 @@
     if (!eligible) return out;
     const wageMonthly = Math.max(0, num(un.monthlyAvgWage, 0));
     const raw = (wageMonthly * 12 / 365) * UB_RATE;
+    // 이직 연도 = 기준 연도 + (수급 시작 나이 − 시뮬레이션 시작 나이)
+    const by = Number.isFinite(Number(baseYear)) && Number(baseYear) > 0 ? Number(baseYear) : TR().latest;
+    const lim = TR().unemployment(by + (startAge - num(simStartAge, startAge)));
+    out.year = lim.year; out.upper = lim.upper; out.lower = lim.lower; out.limitsPartial = lim.partial;
     out.rawDaily = raw;
-    out.daily = Math.max(UB_LOWER, Math.min(UB_UPPER, raw));
-    out.capped = raw > UB_UPPER ? "upper" : raw < UB_LOWER ? "lower" : "none";
+    out.daily = Math.max(lim.lower, Math.min(lim.upper, raw));
+    out.capped = raw > lim.upper ? "upper" : raw < lim.lower ? "lower" : "none";
     out.days = unemploymentDays(startAge >= 50, insured);
     const months = Math.ceil(out.days / 30);
     const startIdx = (startAge - simStartAge) * 12 + Math.max(0, Math.min(11, Math.round(num(un.startMonth, 1))));
@@ -1070,8 +1074,6 @@
   }
 
   const NHIS_CONT_MONTHS = 36;           // 임의계속가입 최대 기간
-  const NHIS_LOW = 0.02016;              // 월 최저 보험료(백만원, 20,160원)
-  const NHIS_CAP = 9.18348;              // 직장 보수월액보험료 월 상한(백만원, 9,183,480원)
 
   /** 기초연금 설정 정리. 꺼져 있거나 금액이 0이면 null */
   function normalizeBasicPension(b) {
@@ -1811,7 +1813,7 @@ function simulateYear(ctx, s, yIdx, fill) {
       if (overlap > 0) {
         const rateNhis = (taxConfig.nhisRate || TR().legacy.nhisRate) / 100.0;
         const rateLtci = (taxConfig.ltciRateOfNhis || TR().legacy.ltciRateOfNhis) / 100.0;
-        const contMonthly = Math.max(NHIS_LOW, Math.min(NHIS_CAP, nc.wage * rateNhis)) * nc.burden * (1 + rateLtci);
+        const contMonthly = Math.max(TR().minPremium(taxConfig), Math.min(TR().capPremium(taxConfig), nc.wage * rateNhis)) * nc.burden * (1 + rateLtci);
         const local = taxAndNhis.monthlyNhis;
         const blended = (overlap * contMonthly + (12 - overlap) * local) / 12.0;
         taxAndNhis.totalMonthlyCost += blended - local;
@@ -1841,7 +1843,7 @@ function simulateYear(ctx, s, yIdx, fill) {
         spFour = r.fourMajorTotal * 12.0; // 직장 4대보험(건보·요양·국민연금·고용) 근로자분
       } else if (sp2.nhisMode === "regional") {
         const assessed = sums.spNp * 0.5; // 지역가입자 세대원: 공적연금 50% 반영, 소득 336만원 이하는 최저보험료
-        const incPart = assessed <= 3.36 ? 0.01978 : (assessed / 12.0) * rateNhis;
+        const incPart = assessed <= 3.36 ? TR().minPremium(taxConfig) : (assessed / 12.0) * rateNhis;
         spNhis = incPart * (1 + rateLtci);
       }
       // 배우자가 직장가입자이면 본인이 피부양자(소득 연 2,000만원 이하·재산 과세표준 5.4억 이하)로 올라 건강보험료가 0원이 될 수 있음
@@ -1946,7 +1948,7 @@ function solveYearForTarget(ctx, s0, yIdx, order, targetNominal, measure) {
       shocks: opts.shocks || null,
       events: Array.isArray(state.events) ? state.events : [],
       spouse: normalizeSpouse(state.spouse),
-      ui: planUnemployment(state.unemployment, startAge),
+      ui: planUnemployment(state.unemployment, startAge, baseYear),
       nhisCont: normalizeNhisContinue(state.nhisContinue, startAge),
       bp: normalizeBasicPension(state.basicPension),
     };

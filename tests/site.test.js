@@ -13,11 +13,15 @@ function refs(html) {
   return [...html.matchAll(/\s(?:href|src)="([^"]+)"/g)].map((m) => m[1]).filter((u) => !/^(https?:|mailto:|data:|javascript:)/.test(u));
 }
 
+// 로컬 서버(server.py)가 만드는 선택 파일: 저장소에는 없고(.gitignore), 페이지가 onerror로 없을 때를 처리합니다.
+const OPTIONAL = new Set(["data/embedded_state.js"]);
+
 test("모든 페이지의 내부 링크와 리소스가 존재한다", () => {
   const broken = [];
   for (const f of pages) {
     const html = read(f);
     for (const ref of refs(html)) {
+      if (OPTIONAL.has(ref)) continue;
       const [rawPath, hash] = ref.split("#");
       const file = rawPath.split("?")[0] || f; // "#id"만 있는 링크는 자기 자신
       const target = path.join(DOCS, file);
@@ -26,6 +30,15 @@ test("모든 페이지의 내부 링크와 리소스가 존재한다", () => {
     }
   }
   assert.deepStrictEqual(broken, []);
+});
+
+test("선택 파일(개인 저장 데이터)은 없어도 되도록 처리되고 저장소에 올라가지 않는다", () => {
+  for (const f of pages) {
+    const html = read(f);
+    if (html.includes('src="data/embedded_state.js"')) assert.ok(/src="data\/embedded_state\.js"\s+onerror=/.test(html), f + ": onerror 대체 처리 필요");
+  }
+  const ignore = fs.readFileSync(path.join(__dirname, "..", ".gitignore"), "utf-8");
+  for (const p of ["docs/data/last_state.json", "docs/data/embedded_state.js", "docs/data/presets/"]) assert.ok(ignore.includes(p), p + " 가 .gitignore에 없음");
 });
 
 test("상단 메뉴(nav.js)의 모든 항목이 실제 페이지를 가리킨다", () => {
@@ -70,4 +83,21 @@ test("개인 식별 정보(작성자 이름)가 사이트에 없다", () => {
   for (const f of fs.readdirSync(DOCS).filter((x) => /\.(html|js|css|json)$/.test(x))) {
     assert.ok(!read(f).includes(author), `${f}에 작성자 이름이 있음`);
   }
+});
+
+test("묶음 메뉴: 모든 페이지가 메뉴에 한 번씩 있고 묶음은 7개 이하", () => {
+  const nav = read("nav.js");
+  const hrefs = [...nav.matchAll(/href:\s*"([^"]+)"/g)].map((m) => m[1]);
+  assert.strictEqual(new Set(hrefs).size, hrefs.length, "중복 메뉴");
+  const main = pages.filter((f) => !/^learn-/.test(f));
+  for (const f of main) assert.ok(hrefs.includes(f), f + " 가 메뉴에 없음");
+  const groups = (nav.match(/\{ label: "/g) || []).length;
+  assert.ok(groups <= 7, "묶음이 너무 많음: " + groups);
+});
+
+test("홈(index.html)은 예전 시뮬레이션 주소(쿼리·해시)를 simulator.html로 넘긴다", () => {
+  const html = read("index.html");
+  assert.match(html, /location\.replace\("simulator\.html" \+ location\.search \+ location\.hash\)/);
+  assert.ok(html.indexOf("location.replace") < html.indexOf('src="assets/site.js"'), "다른 스크립트보다 먼저 넘겨야 함");
+  assert.ok(fs.existsSync(path.join(DOCS, "simulator.html")));
 });

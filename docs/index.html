@@ -4,401 +4,150 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow, noarchive" />
+  <script>
+    // 예전 시뮬레이션 주소(index.html?preset=1, ?case=, ?wizard=1, #s=공유링크, #패널)는 새 주소로 넘깁니다.
+    if (location.search || /^#./.test(location.hash)) location.replace("simulator.html" + location.search + location.hash);
+  </script>
   <script src="assets/site.js"></script>
-  <title>노후 현금흐름(CIF) 시뮬레이션 | 연금·세금·건보료 반영 월 실수령액</title>
+  <title>홈 | 노후 현금흐름(CIF) 시뮬레이션</title>
   <link rel="stylesheet" href="styles.css" />
+  <style>
+    .home { max-width: 1120px; margin: 0 auto; padding: 22px 20px 40px; }
+    .hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px; align-items: center; background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 18px; padding: 28px 28px 24px; }
+    .hero h1 { font-size: 30px; line-height: 1.3; margin-bottom: 8px; }
+    .hero h1 em { font-style: normal; color: var(--accent-blue); }
+    .hero p { color: var(--text-secondary); line-height: 1.7; margin-bottom: 18px; font-size: 15px; }
+    .cta { display: flex; flex-wrap: wrap; gap: 10px; }
+    .cta a { text-decoration: none; padding: 11px 16px; border-radius: 10px; font-weight: 700; font-size: 14.5px; border: 1px solid var(--border-color); color: var(--text-primary); background: var(--bg-card); }
+    .cta a.primary { background: linear-gradient(135deg, #2563eb, #0284c7); border-color: transparent; color: #fff; }
+    .cta a:hover { border-color: var(--accent-blue); }
+    .status { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; font-size: 12.5px; }
+    .status span { padding: 4px 10px; border-radius: 999px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-secondary); }
+    .status .ok { color: var(--accent-emerald); } .status .warn { color: var(--accent-amber); }
+    .hero-art svg { width: 100%; height: auto; display: block; }
+    .hero-art .bar1 { fill: var(--c-salary); } .hero-art .bar2 { fill: var(--c-irp); } .hero-art .bar3 { fill: var(--c-np); } .hero-art .bar4 { fill: var(--c-stock); }
+    .hero-art .net { fill: none; stroke: var(--c-net); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    .hero-art .base { stroke: var(--border-strong); stroke-width: 1.5; }
+    .hero-art text { fill: var(--text-muted); font-size: 12px; }
+    h2.sec { font-size: 18px; margin: 30px 0 4px; }
+    p.sec-sub { color: var(--text-muted); font-size: 13.5px; margin-bottom: 12px; }
+    .journey { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; counter-reset: step; position: relative; }
+    .journey a { position: relative; text-decoration: none; color: inherit; background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 14px; padding: 16px 14px 14px; }
+    .journey a:hover { border-color: var(--accent-blue); transform: translateY(-2px); }
+    .journey a { transition: transform .12s, border-color .12s; }
+    .journey .no { display: inline-flex; width: 26px; height: 26px; border-radius: 50%; align-items: center; justify-content: center; background: var(--accent-blue); color: var(--on-accent); font-weight: 800; font-size: 13px; }
+    .journey .ic { font-size: 28px; float: right; line-height: 1; }
+    .journey b { display: block; margin: 10px 0 4px; font-size: 15px; color: var(--text-primary); }
+    .journey small { display: block; font-size: 12.5px; color: var(--text-muted); line-height: 1.5; }
+    .journey a:not(:last-child)::after { content: "→"; position: absolute; right: -13px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 14px; z-index: 1; }
+    .group { margin-top: 22px; }
+    .group-h { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .group-h .chip { font-size: 15px; font-weight: 800; padding: 5px 12px; border-radius: 999px; background: color-mix(in srgb, var(--g) 16%, transparent); color: var(--g); }
+    .group-h .cnt { font-size: 12.5px; color: var(--text-muted); }
+    .group-h .line { flex: 1; height: 1px; background: var(--border-color); }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+    .tile { display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: inherit; background: var(--bg-panel); border: 1px solid var(--border-color); border-top: 4px solid var(--g); border-radius: 14px; padding: 14px; min-height: 118px; transition: transform .12s, border-color .12s; }
+    .tile:hover, .tile:focus-visible { transform: translateY(-2px); border-color: var(--g); outline: none; }
+    .tile .ic { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px; background: color-mix(in srgb, var(--g) 14%, transparent); }
+    .tile b { font-size: 15px; color: var(--text-primary); }
+    .tile small { font-size: 12.5px; color: var(--text-muted); line-height: 1.45; }
+    .g-sim { --g: var(--accent-blue); } .g-plan { --g: var(--accent-purple); } .g-calc { --g: var(--accent-emerald); } .g-learn { --g: var(--accent-amber); } .g-std { --g: var(--soft-teal); }
+    @media (prefers-reduced-motion: reduce) { .tile, .journey a { transition: none; } .tile:hover, .journey a:hover { transform: none; } }
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: minmax(0, 1fr); padding: 20px; } .hero-art { order: -1; max-width: 420px; }
+      .journey { grid-template-columns: repeat(2, minmax(0, 1fr)); } .journey a::after { display: none; }
+    }
+    @media (max-width: 520px) { .hero h1 { font-size: 23px; } .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tile { min-height: 0; padding: 12px; } .tile small { display: none; } .journey { grid-template-columns: minmax(0, 1fr); } }
+  </style>
 </head>
 <body>
   <nav id="siteNav"></nav>
-  <!-- 상단 헤더 -->
-  <header class="top-header">
-    <div class="brand-area">
-      <div class="brand-badge">FI · CIF SIMULATOR</div>
-      <div class="brand-title">
-        <h1>나의 노후 현금흐름(CIF) 시뮬레이션</h1>
-        <p>근로소득 · 국민연금 · 퇴직연금 DC · IRP · 연금저축 · 개인연금 · 주식투자 · 주택연금 및 현행 세법·지역건보료 통합 반영</p>
+  <main class="home">
+    <section class="hero" aria-labelledby="homeTitle">
+      <div>
+        <h1 id="homeTitle">나의 <em>노후 현금흐름</em>,<br />한 곳에서 계산하고 준비하세요</h1>
+        <p>근로소득·국민연금·퇴직연금·IRP·연금저축·주식·주택연금을 합쳐, 나이별로 손에 쥐는 돈과 세금·건강보험료를 계산합니다. 아래에서 하고 싶은 일을 고르세요.</p>
+        <div class="cta">
+          <a class="primary" href="wizard.html">🚀 처음이에요 — 시작 마법사</a>
+          <a href="simulator.html">📊 시뮬레이션 열기</a>
+          <a href="overview.html">🗺️ 한눈에 보기</a>
+        </div>
+        <div class="status" id="homeStatus" aria-live="polite"></div>
       </div>
-    </div>
-
-    <div class="header-actions">
-      <div id="saveStatusBadge" class="save-status" title="변경 사항이 자동으로 저장됩니다.">
-        <span>●</span> <span id="saveStatusText">자동 저장 준비됨</span>
-      </div>
-      <button id="btnExportJson" class="btn" title="현재 세팅과 저장된 모든 프리셋을 JSON 파일로 백업합니다.">
-        📥 상태 파일 내보내기 (.json)
-      </button>
-      <label for="fileImportJson" class="btn" title="백업한 JSON 파일을 불러와 세팅과 프리셋을 복원합니다.">
-        📤 상태 파일 불러오기 (.json)
-      </label>
-      <input type="file" id="fileImportJson" accept=".json" style="display: none;" />
-      <a href="wizard.html" class="btn" title="질문 몇 개로 초기값을 채웁니다.">🚀 시작 마법사</a>
-      <button id="btnShare" class="btn" title="현재 설정을 링크 하나로 보냅니다.">🔗 공유 링크</button>
-      <button id="btnPrintReport" class="btn" title="가정·요약·그래프·표를 인쇄하거나 PDF로 저장합니다.">
-        🖨️ 리포트 인쇄/PDF
-      </button>
-      <button id="btnResetDefault" class="btn btn-danger" title="모든 변수를 기본 초기값으로 되돌립니다.">
-        ↺ 기본값 초기화
-      </button>
-    </div>
-  </header>
-
-  <!-- 인쇄 전용 가정 요약 (화면에서는 숨김) -->
-  <section id="printSummary" class="print-summary" aria-hidden="true"></section>
-
-  <!-- 메인 레이아웃 -->
-  <main class="main-layout">
-    <!-- 좌측: 프리셋 관리 + 기본환경 + 자산별 변수 조절 패널 -->
-    <aside class="sidebar-panel" id="input-area">
-      <!-- 1. 상태(프리셋) 저장 및 불러오기 -->
-      <section class="panel-box" id="scenario-panel">
-        <div class="panel-box-header">
-          <div class="panel-box-title">💾 시나리오(특정 상태 조합) 저장 / 불러오기</div>
-        </div>
-        <div class="preset-Save-row">
-          <input type="text" id="presetNameInput" class="input-text" placeholder="저장할 상태 이름 (예: 60세 은퇴_배당강화)" />
-          <button id="btnSavePreset" class="btn btn-primary" style="white-space: nowrap;">현재 상태 저장</button>
-        </div>
-        <div style="margin-top: 5px;">
-          <input type="text" id="presetDescInput" class="input-text" placeholder="간단 메모 (선택사항: 수익률 5%, 주택연금 70세 개시 등)" />
-        </div>
-        <div id="presetListContainer" class="preset-list"></div>
-      </section>
-
-      <!-- 목표 CIF 설정 / 자동조절 / 최적 조합 추천 -->
-      <section class="panel-box" id="target-panel" style="border-color: rgba(245, 158, 11, 0.45);">
-        <div class="panel-box-header">
-          <div class="panel-box-title">🎯 목표 CIF 자동조절 · 최적 조합 추천</div>
-        </div>
-        <div id="targetConfigContainer" style="display: flex; flex-direction: column; gap: 10px;"></div>
-      </section>
-
-      <!-- 생애 이벤트 (일시 수입·지출) -->
-      <section class="panel-box" id="events-panel">
-        <div class="panel-box-header">
-          <div class="panel-box-title">📅 생애 이벤트 (일시 수입·지출)</div>
-        </div>
-        <div id="eventsContainer"></div>
-      </section>
-
-      <div class="opt-heading" id="optHeading">🧩 퇴직·가계 옵션 <span class="hint">(필요한 것만 켜서 쓰세요. 꺼진 항목은 계산에 영향이 없습니다)</span></div>
-      <!-- 배우자 (부부 합산 모드) -->
-      <details class="panel-box opt-panel" id="spouse-panel">
-        <summary class="panel-box-header"><span class="panel-box-title">👫 배우자 (부부 합산)</span> <span class="opt-badge" id="spouse-panel-badge">꺼짐</span></summary>
-        <div id="spouseContainer"></div>
-      </details>
-
-      <!-- 기초연금 -->
-      <details class="panel-box opt-panel" id="basic-pension-panel">
-        <summary class="panel-box-header"><span class="panel-box-title">🧓 기초연금</span> <span class="opt-badge" id="basic-pension-panel-badge">꺼짐</span></summary>
-        <div id="basicPensionContainer"></div>
-      </details>
-
-      <!-- 건강보험 임의계속가입 -->
-      <details class="panel-box opt-panel" id="nhis-continue-panel">
-        <summary class="panel-box-header"><span class="panel-box-title">🩺 건강보험 임의계속가입</span> <span class="opt-badge" id="nhis-continue-panel-badge">꺼짐</span></summary>
-        <div id="nhisContinueContainer"></div>
-      </details>
-
-      <!-- 실업급여(구직급여) -->
-      <details class="panel-box opt-panel" id="unemployment-panel">
-        <summary class="panel-box-header"><span class="panel-box-title">🧾 실업급여 (구직급여)</span> <span class="opt-badge" id="unemployment-panel-badge">꺼짐</span></summary>
-        <div id="unemploymentContainer"></div>
-      </details>
-
-      <!-- 2. 시뮬레이션 기본 시간축 / 물가 / 세법 환경 -->
-      <section class="panel-box" id="settings-panel">
-        <div class="panel-box-header">
-          <div class="panel-box-title">⚙️ 기본 시간축 · 물가 · 세법/건보료 설정</div>
-        </div>
-        <div id="globalConfigContainer" style="display: flex; flex-direction: column; gap: 10px;"></div>
-      </section>
-
-      <!-- 3. 7대 자산별 상세 변수 조절 카드 목록 -->
-      <div id="asset-panel"></div>
-      <div id="assetCardsContainer" style="display: flex; flex-direction: column; gap: 10px;"></div>
-    </aside>
-
-    <!-- 우측: KPI 요약 + 메인 월간 CIF 그래프 + 보조 잔여자산 그래프 + 연도별 상세 표 -->
-    <section class="dashboard-area" id="result-area">
-      <!-- 내 플랜 신호등 -->
-      <div class="plan-signal" id="planSignal" aria-label="내 플랜 요약" aria-live="polite"></div>
-
-      <!-- 상단 핵심 요약 지표 -->
-      <div class="kpi-grid" id="kpi-area">
-        <div class="kpi-card">
-          <span class="kpi-label">은퇴기간 월평균 세전 CIF</span>
-          <span id="kpiAvgGross" class="kpi-value">0.00 백만원</span>
-          <span id="kpiAvgGrossSub" class="kpi-sub">약 0만원 / 월</span>
-        </div>
-        <div class="kpi-card" style="border-color: rgba(56, 189, 248, 0.45);">
-          <span class="kpi-label" style="color: #38bdf8;">은퇴기간 월평균 세후 실수령(Net CIF)</span>
-          <span id="kpiAvgNet" class="kpi-value" style="color: #38bdf8;">0.00 백만원</span>
-          <span id="kpiAvgNetSub" class="kpi-sub">세금·건보료 차감 후 실수령</span>
-        </div>
-        <div class="kpi-card">
-          <span class="kpi-label">월평균 발생비용 (세금+지역건보료+재산세)</span>
-          <span id="kpiAvgCost" class="kpi-value" style="color: #f43f5e;">0.00 백만원</span>
-          <span id="kpiAvgCostSub" class="kpi-sub">실효 차감률 0.0%</span>
-        </div>
-        <div class="kpi-card">
-          <span class="kpi-label">65세 / 75세 시점 월 실수령액</span>
-          <span id="kpiAge65And75" class="kpi-value">0.00 / 0.00</span>
-          <span id="kpiPeakSub" class="kpi-sub">최대 실수령: -세 (0.00 백만원)</span>
-        </div>
-        <div class="kpi-card">
-          <span class="kpi-label">종료 나이 시점 잔여 재산</span>
-          <span id="kpiFinalBalance" class="kpi-value" style="color: #10b981;">0.0 백만원</span>
-          <span id="kpiFinalBalanceSub" class="kpi-sub">금융자산 합계</span>
-        </div>
-        <div class="kpi-card" style="border-color: rgba(245, 158, 11, 0.45);">
-          <span class="kpi-label" style="color: #facc15;">목표 CIF 달성 현황</span>
-          <span id="kpiTarget" class="kpi-value" style="color: #facc15;">미설정</span>
-          <span id="kpiTargetSub" class="kpi-sub">좌측 🎯 패널에서 목표 CIF를 켜세요</span>
-        </div>
-        <div class="kpi-card kpi-wide" id="kpiReplacementCard" style="border-color: rgba(168, 85, 247, 0.45);">
-          <span class="kpi-label" style="color: #c084fc;">소득대체율 <button type="button" class="help-btn" id="kpiReplacementHelp" aria-label="소득대체율 설명" aria-expanded="false">?</button></span>
-          <span id="kpiReplacement" class="kpi-value" style="color: #c084fc;">-</span>
-          <span id="kpiReplacementSub" class="kpi-sub">은퇴 후 소득 ÷ 은퇴 직전 소득</span>
-          <div id="kpiReplacementPop" class="help-pop" hidden>은퇴 후 평균 월 소득이 은퇴 직전 월 소득의 몇 %인지 보여 줍니다. 모든 금액은 현재가치로 맞춰 비교하고, 은퇴 후 평균에는 소득 공백 연도도 포함합니다. 세후는 급여 실수령(4대보험·근로소득세 공제 후)과 은퇴 후 세후 실수령(세금·건보료·재산세 공제 후)을 비교합니다. 은퇴 후에도 생활 수준을 유지하려면 은퇴 직전 소득의 일정 비율(흔히 70~80% 수준이 거론되지만 가구 상황에 따라 다릅니다)이 필요하다고 봅니다.</div>
-        </div>
-      </div>
-
-      <!-- 가이드 사례 배너 (?case=ID) -->
-      <div id="caseBanner" class="case-banner" hidden></div>
-
-      <!-- 위험 신호 -->
-      <div id="warningsBox" class="warnings-box" aria-live="polite"></div>
-
-      <!-- 메인 그래프: 월간 Cash In Flow (CIF) 추이 -->
-      <div class="chart-card" id="cif-chart">
-        <div class="chart-header">
-          <div class="chart-title-group">
-            <h2>📊 시간대별 월간 현금흐름 (Monthly Cash In Flow) 추이</h2>
-            <p>가로축: 나이(연도) | 세로축: 월간 현금유입액 (단위: 백만원) — 누적 막대(자산별 세전 유입) & 실수령액(흰색 실선) & 세금·건보료 차감</p>
-          </div>
-          <div class="chart-controls">
-            <div class="segmented-control" id="valueModeToggle">
-              <button type="button" data-mode="nominal" class="seg-btn active">명목가치 기준</button>
-              <button type="button" data-mode="real" class="seg-btn">현재가치(물가할인) 기준</button>
-            </div>
-            <div class="segmented-control" id="intervalModeToggle">
-              <button type="button" data-interval="yearly" class="seg-btn active">연단위 요약</button>
-              <button type="button" data-interval="monthly" class="seg-btn">월단위(전체 개월)</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="legend-bar">
-          <div class="legend-item"><span class="color-dot" style="background: var(--c-salary);"></span>근로소득</div>
-          <div class="legend-item"><span class="color-dot" style="background: var(--c-np);"></span>국민연금</div>
-          <div class="legend-item"><span class="color-dot" style="background: var(--c-dc);"></span>퇴직연금 DC</div>
-          <div class="legend-item"><span class="color-dot" style="background: var(--c-irp);"></span>IRP</div>
-          <div class="legend-item"><span class="color-dot" style="background: var(--c-ps);"></span>연금저축</div>
-          <div class="legend-item"><span class="color-dot" style="background: var(--c-priv);"></span>개인연금</div>
-          <div class="legend-item"><span class="color-dot" style="background: var(--c-stock);"></span>주식투자(배당+매도)</div>
-          <div class="legend-item"><span class="color-dot" style="background: var(--c-isa);"></span>ISA 만기 인출</div>
-          <div class="legend-item"><span class="color-dot" style="background: var(--c-housing);"></span>거주주택(주택연금)</div>
-          <div class="legend-item"><span class="color-dot" style="background: #ffffff; border: 2px solid #38bdf8;"></span><strong>세후 실수령액 (Net CIF)</strong></div>
-          <div class="legend-item"><span class="color-dot" style="background: var(--c-cost);"></span>세금+건보료+재산세</div>
-          <div class="legend-item"><span style="display:inline-block;width:18px;border-top:2px dashed #facc15;"></span>목표 CIF</div>
-        </div>
-
-        <div class="canvas-wrapper">
-          <canvas id="cifChartCanvas" class="sim-canvas"></canvas>
-        </div>
-      </div>
-
-      <!-- 보조 그래프: 시간에 따른 잔여 자산 총액 추이 (고갈 시점 확인용) -->
-      <div class="chart-card">
-        <div class="chart-header">
-          <div class="chart-title-group">
-            <h2>🏦 시간에 따른 잔여 자산 총액 추이 (계좌별 적립·인출 및 고갈 시점 확인)</h2>
-            <p>가로축: 나이(연도) | 세로축: 잔여 평가액 (단위: 백만원) — 은퇴 전 추가 적립 및 은퇴 후 인출에 따른 자산 잔액 변화</p>
-          </div>
-          <div class="chart-controls">
-            <label class="checkbox-row" style="gap: 6px; cursor: pointer;">
-              <input type="checkbox" id="chkShowHouseInBalanceChart" />
-              <span>거주주택 시세도 그래프에 함께 쌓기</span>
-            </label>
-          </div>
-        </div>
-
-        <div class="canvas-wrapper secondary-canvas">
-          <canvas id="balanceChartCanvas" class="sim-canvas"></canvas>
-        </div>
-      </div>
-
-      <!-- 가정 흔들어 보기: 낙관/기준/비관 + 민감도 -->
-      <details class="chart-card" id="stressPanel">
-        <summary class="stress-summary"><strong>🔬 가정 흔들어 보기 — 수익률·물가가 달라지면?</strong> <span class="hint">(눌러서 펼치기)</span></summary>
-        <div id="stressBody" class="stress-body">계산 중…</div>
-      </details>
-
-      <!-- 목표 역산 -->
-      <details class="chart-card" id="reversePanel">
-        <summary class="stress-summary"><strong>🎯 목표 역산 — 얼마까지 쓸 수 있고, 얼마가 필요할까?</strong> <span class="hint">(눌러서 펼치기)</span></summary>
-        <div class="mc-controls">
-          <label>목표 월 현금흐름 (백만원)
-            <input id="reverseTarget" type="number" class="num-input" min="0" step="0.1" value="5" style="width:120px" /></label>
-          <button id="reverseRun" type="button" class="btn btn-primary">▶ 계산</button>
-        </div>
-        <div id="reverseBody" class="stress-body"><p class="hint">목표 월 금액을 넣고 계산을 누르면 ① 지금 자산으로 유지 가능한 최대 월 현금흐름과 ② 목표를 지키는 데 필요한 금융자산을 구합니다. 목표 기준(세후/세전, 현재가치/명목)과 시작 나이는 위 '목표 CIF' 패널의 설정을 따릅니다. 생활비 곡선을 켰다면 입력한 금액은 활동기 기준 생활비입니다. (약 2~5초)</p></div>
-      </details>
-
-      <!-- 몬테카를로: 수익률 변동 확률 -->
-      <details class="chart-card" id="mcPanel">
-        <summary class="stress-summary"><strong>🎲 자금이 끝까지 유지될 확률 (몬테카를로)</strong> <span class="hint">(눌러서 펼치기)</span></summary>
-        <div class="mc-controls">
-          <label>연 변동성
-            <select id="mcSigma" class="select-input"><option value="10">10% (보수형)</option><option value="15" selected>15% (주식 혼합)</option><option value="20">20% (주식 위주)</option><option value="25">25% (고변동)</option></select></label>
-          <label>시행 횟수
-            <select id="mcN" class="select-input"><option value="300">300회 (빠름)</option><option value="500" selected>500회</option><option value="1000">1,000회 (정밀)</option></select></label>
-          <button id="mcRun" type="button" class="btn btn-primary">▶ 실행</button>
-          <span id="mcStale" class="hint" hidden>⚠️ 입력이 바뀌었습니다. 다시 실행하세요.</span>
-        </div>
-        <div id="mcBody" class="stress-body"><p class="hint">실행을 누르면 수익률을 무작위로 바꿔 여러 번 계산해 확률을 보여 줍니다(500회 약 3초).</p></div>
-      </details>
-
-      <!-- 위험 시나리오 점검 -->
-      <details class="chart-card" id="riskPanel">
-        <summary class="stress-summary"><strong>🛡️ 위험 시나리오 점검 — 퇴직 직후 하락·물가·장수·의료비</strong> <span class="hint">(눌러서 펼치기)</span></summary>
-        <div class="mc-controls">
-          <button id="riskRun" type="button" class="btn btn-primary">▶ 실행</button>
-          <span id="riskStale" class="hint" hidden>⚠️ 입력이 바뀌었습니다. 다시 실행하세요.</span>
-        </div>
-        <div id="riskBody" class="stress-body"><p class="hint">실행을 누르면 퇴직 직후 시장 하락(순서 위험), 같은 하락이 나중에 올 때, 물가 상승, 장수, 큰 의료비, 복합 최악을 각각 계산해 소진 시점과 지킬 수 있는 월 생활비를 비교합니다(약 5초).</p></div>
-      </details>
-
-      <!-- 주택 활용 비교 -->
-      <details class="chart-card" id="housingPanel">
-        <summary class="stress-summary"><strong>🏠 주택 활용 비교 — 유지 · 주택연금 · 다운사이징 · 월세 전환</strong> <span class="hint">(눌러서 펼치기)</span></summary>
-        <div class="mc-controls">
-          <label>매각·이사 나이 <input id="hsAge" type="number" class="num-input" min="55" max="95" step="1" value="70" /></label>
-          <label>다운사이징 후 가격(%) <input id="hsRatio" type="number" class="num-input" min="10" max="100" step="5" value="60" /></label>
-          <label>월세(만원/월) <input id="hsRent" type="number" class="num-input" min="0" max="500" step="10" value="100" /></label>
-          <label>보증금(매각가 %) <input id="hsDeposit" type="number" class="num-input" min="0" max="50" step="1" value="10" /></label>
-          <button id="hsRun" type="button" class="btn btn-primary">▶ 실행</button>
-          <span id="hsStale" class="hint" hidden>⚠️ 입력이 바뀌었습니다. 다시 실행하세요.</span>
-        </div>
-        <div id="hsBody" class="stress-body"><p class="hint">거주주택 카드를 켜 둔 상태에서 실행하면 같은 조건으로 ① 그대로 거주, ② 주택연금 65·70세 가입, ③ 다운사이징, ④ 매각 후 월세를 비교해 자산 소진 시점, 종료 순자산, 지킬 수 있는 월 생활비를 보여 줍니다(약 3초).</p></div>
-      </details>
-
-      <!-- 국민연금 손익분기 -->
-      <details class="chart-card" id="npPanel">
-        <summary class="stress-summary"><strong>📅 국민연금 언제 받을까? — 개시 나이별 손익분기</strong> <span class="hint">(눌러서 펼치기)</span></summary>
-        <div class="mc-controls">
-          <label>기준
-            <select id="npBasis" class="select-input"><option value="gross" selected>세전 수령액</option><option value="net">세후 실수령액</option></select></label>
-        </div>
-        <div id="npBody" class="stress-body">계산 중…</div>
-      </details>
-
-      <!-- ISA 만기 자금 활용 비교 -->
-      <details class="chart-card" id="isaPanel">
-        <summary class="stress-summary"><strong>🧾 ISA 만기 자금, 어떻게 쓰는 게 유리할까?</strong> <span class="hint">(눌러서 펼치기)</span></summary>
-        <div id="isaBody" class="stress-body">계산 중…</div>
-      </details>
-
-      <!-- 인출 방식 비교 -->
-      <details class="chart-card" id="strategyPanel">
-        <summary class="stress-summary"><strong>🔀 인출 방식 비교 — 어떻게 꺼내 쓰는 게 유리할까?</strong> <span class="hint">(눌러서 펼치기)</span></summary>
-        <div id="strategyBody" class="stress-body">계산 중…</div>
-      </details>
-
-      <!-- 연도별 상세 수치 및 세법 적용 내역 테이블 -->
-      <div class="chart-card" id="detail-table">
-        <div class="chart-header">
-          <div class="chart-title-group">
-            <h2>📋 연령별 월간 현금흐름 · 세금(분리/종합 자동비교) · 지역건보료 상세 내역 (단위: 백만원/월)</h2>
-            <p>사적연금 연 1,500만원(월 1.25백만원) 초과 시 16.5% 분리과세와 종합소득 합산과세 중 유리한 세법을 자동 판정한 결과를 함께 표시합니다.</p>
-          </div>
-          <div class="chart-controls">
-            <button id="btnExportCsv" type="button" class="btn" title="아래 연도별 표를 엑셀에서 열 수 있는 CSV로 저장합니다.">📄 표 CSV 저장</button>
-          </div>
-        </div>
-
-        <div class="table-wrapper">
-          <table class="sim-table">
-            <thead>
-              <tr>
-                <th style="min-width: 90px;">나이<br/>(연도)</th>
-                <th class="col-cif" style="color: #5eead4;">근로소득<br/>(세전)</th>
-                <th class="col-cif">국민연금</th>
-                <th class="col-cif">퇴직DC</th>
-                <th class="col-cif">IRP</th>
-                <th class="col-cif">연금저축</th>
-                <th class="col-cif">개인연금</th>
-                <th class="col-cif">주식<br/>(배당+매도)</th>
-                <th class="col-cif">ISA<br/>(만기)</th>
-                <th class="col-cif">주택연금</th>
-                <th class="col-cif" style="color: #cbd5e1;">세전 총 CIF</th>
-                <th class="col-cif" style="color: #fda4af;">세금(월)</th>
-                <th class="col-cif" style="color: #fda4af;">지역건보<br/>+재산세</th>
-                <th class="col-cif" style="color: #38bdf8;">세후 실수령<br/>(Net)</th>
-                <th style="min-width: 90px; color: #facc15;">목표 / 부족</th>
-                <th style="min-width: 140px; color: #facc15;">자동조절 추가인출</th>
-                <th style="min-width: 150px; color: #f9a8d4;">생애 이벤트</th>
-                <th style="min-width: 150px;">사적연금 과세 판정</th>
-                <th style="color: #38bdf8;">연간 세후 실수령</th>
-                <th style="color: #fda4af;">연간 비용 총계</th>
-                <th style="color: #e2e8f0;">연간 자산증가액</th>
-                <th style="color: #10b981;">잔여 금융자산 (기말)</th>
-                <th style="color: #10b981;">순자산(주택순가치 포함)</th>
-              </tr>
-            </thead>
-            <tbody id="simTableBody"></tbody>
-          </table>
-        </div>
+      <div class="hero-art" aria-hidden="true">
+        <svg viewBox="0 0 360 220">
+          <line class="base" x1="20" y1="190" x2="345" y2="190" />
+          <g id="heroBars"></g>
+          <polyline class="net" id="heroNet" points="" />
+          <text x="20" y="210">55세</text><text x="160" y="210">70세</text><text x="305" y="210">90세</text>
+        </svg>
       </div>
     </section>
-  </main>
 
-  <p class="disclaimer">📐 계산에 사용한 세법 기준과 모델의 한계는 <a href="assumptions.html">가정·세법 기준</a> 페이지에서 확인하세요.</p>
-
-  <footer class="disclaimer">
-    ⚠️ 본 시뮬레이션의 결과는 입력한 가정(수익률·물가·세법 등)에 따른 <strong>참고용 추정치</strong>이며,
-    실제 세금·건강보험료·연금 수령액과 다를 수 있습니다. 세무·재무·법률 자문이 아니므로
-    중요한 결정 전에는 국세청, 국민연금공단, 국민건강보험공단 등 공식 자료와 전문가를 통해 확인하세요.
-    계산에 사용된 세법 기준은 2024~2026년 현행 규정이며 매년 개정될 수 있습니다.
-  </footer>
-
-  <!-- 차트 플로팅 툴팁 -->
-  <div id="chartTooltip" class="chart-tooltip"></div>
-
-  <!-- 로컬 폴더 동기화 번들 (단독 HTML 실행 시에도 마지막 상태 및 프리셋 재현용) -->
-  <script src="data/embedded_state.js" onerror="window.__PORTABLE_STORAGE__ = null;"></script>
-  <!-- 모바일/태블릿 하단 바로가기 -->
-  <div class="mobile-tabbar" role="navigation" aria-label="화면 이동">
-    <a href="#result-area">📊 결과</a>
-    <a href="#cif-chart">📈 그래프</a>
-    <a href="#input-area">⚙️ 입력</a>
-    <a href="#detail-table">📋 표</a>
-  </div>
-
-  <dialog id="shareDialog" class="share-dialog" aria-labelledby="shareHead">
-    <h2 id="shareHead">🔗 공유 링크</h2>
-    <p class="hint">지금 화면의 설정을 링크 하나에 담았습니다. 받는 사람이 열면 같은 값이 <b>보기 전용</b>으로 열리고, 그 사람의 기존 작업은 바뀌지 않습니다.</p>
-    <label class="share-check"><input type="checkbox" id="shareTitle" /> 계획 이름도 포함</label>
-    <textarea id="shareUrl" readonly rows="4" aria-label="공유 링크"></textarea>
-    <div id="shareInfo" class="hint"></div>
-    <div class="share-warn">⚠️ 링크에는 <b>입력한 금액이 그대로</b> 들어 있습니다. 신뢰하는 사람에게만 보내세요. 이 사이트는 접속 코드가 필요하므로 받는 분도 코드를 입력해야 열립니다. (링크의 설정 부분은 서버로 전송되지 않지만 메신저·브라우저 기록에는 남습니다.)</div>
-    <div class="share-actions">
-      <button type="button" class="btn btn-primary" id="shareCopy">링크 복사</button>
-      <button type="button" class="btn" id="shareNative" hidden>다른 앱으로 공유</button>
-      <button type="button" class="btn" id="shareClose">닫기</button>
+    <h2 class="sec">어디서부터 시작할까요?</h2>
+    <p class="sec-sub">처음이라면 왼쪽부터 순서대로 따라가면 됩니다.</p>
+    <div class="journey">
+      <a href="wizard.html"><span class="no">1</span><span class="ic">🚀</span><b>첫 플랜 만들기</b><small>나이·자산·연금 몇 가지만 답하면 기본 플랜이 채워집니다</small></a>
+      <a href="simulator.html"><span class="no">2</span><span class="ic">📊</span><b>현금흐름 계산</b><small>나이별 수입·세금·건보료·잔액을 그래프로 확인</small></a>
+      <a href="compare.html"><span class="no">3</span><span class="ic">⚖️</span><b>여러 안 비교</b><small>은퇴 나이·연금 시작 시기를 바꿔 나란히 비교</small></a>
+      <a href="year-end.html"><span class="no">4</span><span class="ic">📅</span><b>올해 절세 점검</b><small>세액공제 한도·ISA 이전·금융소득 기준 확인</small></a>
+      <a href="bridge.html"><span class="no">5</span><span class="ic">🌉</span><b>은퇴 전후 준비</b><small>소득 공백·퇴직금·건강보험·기초연금</small></a>
     </div>
-  </dialog>
 
-  <script src="nav.js"></script>
+    <h2 class="sec">전체 메뉴</h2>
+    <p class="sec-sub">모든 화면을 목적별로 모았습니다. 위쪽 메뉴에서도 같은 묶음으로 찾을 수 있습니다.</p>
+    <div id="homeGroups"></div>
+    <noscript><p>메뉴를 보려면 자바스크립트를 켜 주세요. <a href="simulator.html">시뮬레이션으로 바로 가기</a></p></noscript>
+  </main>
+  <footer class="disclaimer">
+    ⚠️ 결과는 입력 가정에 따른 참고용 추정치이며 세무·재무·법률 자문이 아닙니다. 중요한 결정 전에는 공식 자료와 전문가를 통해 확인하세요.
+  </footer>
   <script src="taxrates.js"></script>
-  <script src="engine.js"></script>
-  <script src="share.js"></script>
-  <script src="debt.js"></script>
-  <script src="basic.js"></script>
-  <script src="cases.js"></script>
-  <script src="analysis.js"></script>
-  <script src="help.js"></script>
-  <script src="app.js"></script>
+  <script src="nav.js"></script>
+  <script>
+    (function () {
+      "use strict";
+      var esc = function (s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); };
+      var CLS = { "📊": "g-sim", "🧭": "g-plan", "🧮": "g-calc", "📚": "g-learn", "📐": "g-std" };
+      // 홈 자신은 빼고, 항목이 하나뿐인 묶음(시뮬레이션)은 다음 묶음 앞에 붙여 한 줄로 보여 줍니다.
+      var groups = [], carry = [];
+      (window.SiteNavGroups || []).forEach(function (g) {
+        if (g.items[0].href === "index.html") return;
+        if (g.items.length === 1) { carry = carry.concat(g.items); return; }
+        groups.push({ label: g.label, items: carry.concat(g.items) }); carry = [];
+      });
+      document.getElementById("homeGroups").innerHTML = groups.map(function (g) {
+        var icon = g.label.split(" ")[0], name = g.label.replace(/^\S+\s/, "");
+        return '<section class="group ' + (CLS[icon] || "g-sim") + '" aria-label="' + esc(name) + '"><div class="group-h"><span class="chip">' + esc(g.label) + '</span><span class="cnt">' + g.items.length + '개</span><span class="line"></span></div><div class="tiles">' +
+          g.items.map(function (it) {
+            var ic = it.label.split(" ")[0], t = it.label.replace(/^\S+\s/, "");
+            return '<a class="tile" href=\"' + esc(it.href) + '\"><span class="ic" aria-hidden="true">' + ic + "</span><b>" + esc(t) + "</b><small>" + esc(it.desc) + "</small></a>";
+          }).join("") + "</div></section>";
+      }).join("");
+
+      // 상태 표시: 기준값 연도·점검 상태, 저장된 플랜 여부
+      var TR = window.SimulatorTaxRates, st = document.getElementById("homeStatus"), out = [];
+      if (TR) {
+        var s = TR.staleness(new Date());
+        out.push('<span class="' + (s.level === "ok" ? "ok" : "warn") + '">' + (s.level === "ok" ? "✅ " : "⚠️ ") + TR.latest + "년 기준값 · 확인 " + esc(TR.checked) + "</span>");
+      }
+      var saved = false;
+      try { saved = !!localStorage.getItem("fi_cif_simulator_last_state_v1"); } catch (_) {}
+      out.push(saved ? '<span>💾 이 브라우저에 저장된 플랜이 있습니다 — <a href="simulator.html">이어서 계산</a></span>' : "<span>💡 입력값은 이 브라우저에만 저장됩니다</span>");
+      st.innerHTML = out.join("");
+
+      // 장식 그래프(예시 모양): 나이별 수입 막대 + 실수령 선
+      var bars = "", pts = [], n = 18;
+      for (var i = 0; i < n; i++) {
+        // 근로소득(앞 4년) → 연금계좌·주식 인출 → 65세 무렵부터 국민연금이 더해지는 모양
+        var x = 24 + i * 18, a = i < 4 ? 92 : 0, b = i >= 4 ? 42 : 0, c = i >= 8 ? 48 : 0, d = i >= 4 ? 20 + i : 8;
+        var y = 190, parts = [[a, "bar1"], [b, "bar2"], [c, "bar3"], [d, "bar4"]];
+        parts.forEach(function (p) { if (p[0] > 0) { y -= p[0]; bars += '<rect class="' + p[1] + '" x="' + x + '" y="' + y + '" width="12" height="' + (p[0] - 1) + '" rx="2"/>'; } });
+        pts.push((x + 6) + "," + (y + (190 - y) * 0.16).toFixed(1));
+      }
+      document.getElementById("heroBars").innerHTML = bars;
+      document.getElementById("heroNet").setAttribute("points", pts.join(" "));
+    })();
+  </script>
 </body>
 </html>
-

@@ -9,7 +9,6 @@
 
 ```
 .
-├── FI_CIF_Web_Package_.zip      # 배포용 원본 압축 파일
 ├── .github/workflows/test.yml   # 푸시·PR마다 테스트 실행(GitHub Actions)
 ├── tests/
 │   ├── engine.test.js           # 계산 엔진 단위 테스트
@@ -51,7 +50,8 @@
     ├── share.js                 # 공유 링크 인코딩/복원 (#s=..., diff+압축, 입력 검증)
     ├── wizard.html              # 시작 마법사 (질문 → 초기값, 보기 전용으로 열림)
     ├── wizard.js                # 마법사 로직(답변 → 상태 변환·검증)
-    ├── index.html               # 시뮬레이션 (진입점)
+    ├── index.html               # 홈: 모든 메뉴를 카드로 고르는 첫 화면 (진입점)
+    ├── simulator.html           # 시뮬레이션
     ├── scenarios.html           # 시나리오 소개 (?preset=1~3 딥링크)
     ├── compare.html             # 저장 시나리오 나란히 비교
     ├── taxrates.js              # 연도별 보험료율·기준값 (2024~2027)
@@ -86,14 +86,14 @@
     ├── app.js                   # UI 로직
     ├── engine.js                # 시뮬레이션 계산 엔진
     ├── styles.css               # 스타일
-    ├── server.py                # 로컬 자동저장 서버 (선택)
-    ├── data/                    # 마지막 설정 및 프리셋 3종
+    ├── server.py                # 로컬 자동저장 서버 (선택, 같은 PC의 이 페이지에서 온 요청만 저장)
+    ├── data/                    # 로컬 서버가 만드는 저장 데이터(.gitignore, 저장소에는 없음)
     ├── 웹_시뮬레이션_실행.bat
     └── 실행방법_안내.txt
 ```
 
 > ⚠️ **면책 고지:** 결과는 입력 가정에 따른 참고용 추정치이며 세무·재무 자문이 아닙니다.
-> 세법 기준은 2024~2026년 현행 규정이고 매년 개정될 수 있으니 공식 자료로 확인하세요.
+> 세법·보험료율 기준은 2024~2027년 값(2027년은 일부 미확정)이며 매년 개정될 수 있으니 공식 자료로 확인하세요.
 
 ## 접속 코드 (접근 제한)
 
@@ -124,7 +124,7 @@
 
 ## 실행 방법
 
-- **간단 실행:** `docs/index.html`을 크롬/엣지 등 브라우저에서 엽니다.
+- **간단 실행:** `docs/index.html`(홈)을 크롬/엣지 등 브라우저에서 엽니다. 시뮬레이션은 `docs/simulator.html`입니다.
   Python 없이 단독으로 동작하며, 브라우저 자동저장을 사용합니다.
 - **로컬 서버 실행(Python):**
   ```bash
@@ -140,7 +140,8 @@
 | 메뉴 | 주소 |
 |------|------|
 | 시작 마법사 | `docs/wizard.html` |
-| 시뮬레이션 | `docs/index.html` |
+| 홈 (전체 메뉴) | `docs/index.html` |
+| 시뮬레이션 | `docs/simulator.html` |
 | 시나리오 | `docs/scenarios.html` |
 | 시나리오 비교 | `docs/compare.html` |
 | 사용 가이드 | `docs/guide.html` |
@@ -149,10 +150,21 @@
 | 참고 링크 | `docs/links.html` |
 | 세액공제 계산기 | `docs/tax-credit.html` |
 | 금융소득 관리 | `docs/financial-income.html` |
+| 연말 점검 | `docs/year-end.html` |
+| 한눈에 보기 (기준값 흐름·연도별 그래프·실수령액 비교) | `docs/overview.html` |
+| 법령·제도 기준 | `docs/rules.html` |
+| 교차 검증 | `docs/verify.html` |
+| 소득 공백 브리지 | `docs/bridge.html` |
+| 기초연금 | `docs/basic-pension.html` |
+| 국민연금 추가납부 | `docs/np-extend.html` |
+| 증여세·상속세 | `docs/gift.html` |
+| 퇴직금 IRP 이전 | `docs/severance.html` |
+| 퇴직 후 건강보험 | `docs/nhis.html` |
 | 연금·투자 가이드 | `docs/learn.html` (하위: `learn-top3.html`, `learn-guide.html`, `learn-accounts.html`) |
 
-시뮬레이션 안의 영역은 `index.html#kpi-area`, `#cif-chart`, `#detail-table`, `#target-panel`, `#settings-panel`, `#scenario-panel`로,
-시나리오는 `index.html?preset=1`~`3`, 가이드 사례는 `index.html?case=pension-55` / `?case=pension-65`, 사례 비교는 `compare.html?cases=pension-55,pension-65`로 바로 열 수 있습니다.
+예전 주소(`index.html?preset=1`, `index.html#s=...` 공유 링크 등)는 홈이 자동으로 시뮬레이션으로 넘겨 줍니다.
+시뮬레이션 안의 영역은 `simulator.html#kpi-area`, `#cif-chart`, `#detail-table`, `#target-panel`, `#settings-panel`, `#scenario-panel`로,
+시나리오는 `simulator.html?preset=1`~`3`, 가이드 사례는 `simulator.html?case=pension-55` / `?case=pension-65`, 사례 비교는 `compare.html?cases=pension-55,pension-65`로 바로 열 수 있습니다.
 
 ## 프리셋
 
@@ -165,6 +177,28 @@
 ## 상태 저장/복원
 
 상단의 **상태 파일 내보내기/불러오기(.json)** 버튼으로 현재 설정과 프리셋을 백업·복원할 수 있습니다.
+
+- 브라우저에서 바로 열면 설정은 그 브라우저의 `localStorage`에만 저장됩니다.
+- `server.py`로 실행하면 `docs/data/`에 `last_state.json`, `embedded_state.js`, `presets/*.json`이 만들어집니다.
+  이 파일들은 개인 재무 설정이므로 `.gitignore`로 제외되어 있습니다. **저장소에 올리지 마세요**(GitHub Pages로 그대로 공개됩니다).
+- 저장 데이터가 없으면 시뮬레이션은 최신 기준 연도의 기본값과 내장 샘플 프리셋 3종으로 시작합니다.
+- 로컬 서버는 `127.0.0.1`/`localhost`에서 같은 페이지가 보낸 JSON 요청만 저장합니다. 다른 웹사이트가 보낸 요청은 403으로 거부합니다.
+
+## 기준값 갱신 (매년)
+
+보험료율·최저/최고 보험료·실업급여 상하한 같은 해마다 바뀌는 값은 `docs/taxrates.js` 한 곳에 연도별로 있습니다.
+
+1. 새 연도 값을 `YEARS`(보험료율·건보 상하한·연금 상한)와 `UB`(실업급여 상하한, 이직 연도 기준)에 넣습니다. 아직 발표 전인 값이 있으면 `partial: true`로 둡니다.
+2. 값이 모두 확정되면 `LATEST`(기본 적용 연도)를 올립니다.
+3. 공식 발표와 대조한 날을 `CHECKED`에 적습니다.
+
+`tests/staleness.test.js`가 이 값을 점검합니다. 해가 바뀌었는데 기본 연도가 지난해이거나 대조 후 6개월이 지나면 GitHub Actions에 경고를 남기고,
+올해 값이 아예 없거나 12개월이 지나면 테스트가 실패합니다. 워크플로는 매월 1일에도 자동 실행됩니다. 시뮬레이션의 "보험료율 기준 연도" 아래에도 같은 안내가 뜹니다.
+
+## 배포 패키지
+
+예전의 `FI_CIF_Web_Package_.zip`은 저장소에서 뺐습니다. 오프라인용 묶음이 필요하면 `docs/` 폴더를 그대로 압축하거나
+GitHub **Releases**에 올려 배포하세요(저장소의 최신 코드와 어긋나지 않도록).
 
 ## 테스트
 
