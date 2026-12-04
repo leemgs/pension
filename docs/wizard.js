@@ -1,4 +1,4 @@
-/* 시작 마법사 — 질문 몇 개로 시뮬레이터 초기값을 채웁니다. 금액 입력은 만원, 상태는 백만원 단위로 변환합니다.
+/* 시작 마법사 — 질문 몇 개로 시뮬레이션 초기값을 채웁니다. 금액 입력은 만원, 상태는 백만원 단위로 변환합니다.
  * 계산 로직(buildStateFromAnswers, validateAnswers)과 화면 연결(wizard.html)을 한 파일에 둡니다. */
 (function (global) {
   "use strict";
@@ -23,7 +23,7 @@
   // 투자 성향 → 연 수익률 가정 (%, 예측이 아닌 단순 가정)
   var STYLES = {
     conservative: { label: "보수형", growth: 3.5, dividendAcct: 3.0, price: 3.0, dividend: 3.5, note: "수익률 낮게, 변동은 작게 가정" },
-    balanced: { label: "중립형", growth: 5.0, dividendAcct: 3.5, price: 4.0, dividend: 3.8, note: "시뮬레이터 기본 가정" },
+    balanced: { label: "중립형", growth: 5.0, dividendAcct: 3.5, price: 4.0, dividend: 3.8, note: "시뮬레이션 기본 가정" },
     aggressive: { label: "적극형", growth: 7.0, dividendAcct: 3.0, price: 6.0, dividend: 3.5, note: "수익률 높게 가정(낙관적일 수 있음)" },
   };
 
@@ -49,7 +49,7 @@
     return e;
   }
 
-  /** 답변으로 시뮬레이터 상태를 만듭니다. E는 SimulatorEngine. */
+  /** 답변으로 시뮬레이션 상태를 만듭니다. E는 SimulatorEngine. */
   function buildStateFromAnswers(E, raw) {
     var a = Object.assign({}, DEFAULTS, raw || {});
     var st = E.createDefaultState();
@@ -85,7 +85,7 @@
     if (sp.enabled) { sp.currentBalance = man2m(a.investments); sp.priceReturnRate = style.price; sp.dividendRate = style.dividend; sp.contribEndAge = ret; sp.monthlyContrib = 0; }
     isa.enabled = man2m(a.isa) > 0;
     if (isa.enabled) { isa.currentBalance = man2m(a.isa); isa.monthlyContrib = 0; isa.returnRate = style.price; isa.dividendRate = 1.0; }
-    st.assets.privatePension.enabled = false; // 개인연금(보험)은 마법사에서 묻지 않음 — 시뮬레이터에서 직접 추가
+    st.assets.privatePension.enabled = false; // 개인연금(보험)은 마법사에서 묻지 않음 — 시뮬레이션에서 직접 추가
 
     // 주택
     var hs = st.assets.housing;

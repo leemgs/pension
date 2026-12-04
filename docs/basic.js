@@ -126,7 +126,7 @@
     if (!r.eligible || r.margin < 20) {
       note("소득인정액을 월 1만원 줄이는 데 필요한 변화(참고): 금융재산 약 " + f1(1 / (Number(o.convRatePct || 4) / 100 / 12)) + "만원 감소 또는 같은 규모의 재산 감소. 월 소득 10만원이 줄면 소득인정액이 약 " + f1(r.sens.income10) + "만원 줄어듭니다.");
     }
-    note("이 결과는 시뮬레이터 계산에 자동 반영되지 않습니다. 수급 가능성이 높으면 65세 이후 생활비 목표에서 예상 지급액만큼 부담이 줄어든다고 생각해 비교해 보세요.");
+    note("이 결과는 시뮬레이션 계산에 자동 반영되지 않습니다. 수급 가능성이 높으면 65세 이후 생활비 목표에서 예상 지급액만큼 부담이 줄어든다고 생각해 비교해 보세요.");
   }
   FIELDS.forEach(function (k) { var e = $("bp_" + k); e.addEventListener("input", render); e.addEventListener("change", render); });
   render();

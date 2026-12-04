@@ -1,6 +1,6 @@
 # pension
 
-노후 현금흐름(CIF) 시뮬레이터 (FI · CIF Simulator): 연금·세금·건보료를 반영한 월 실수령액 계산 도구입니다.
+노후 현금흐름(CIF) 시뮬레이션 (FI · CIF Simulator): 연금·세금·건보료를 반영한 월 실수령액 계산 도구입니다.
 
 근로소득, 국민연금, 퇴직연금 DC, IRP, 연금저축, 개인연금, 주식투자, 주택연금과
 현행 세법·지역건보료를 통합 반영하여 은퇴 후 현금흐름을 시뮬레이션합니다.
@@ -26,8 +26,8 @@
 │   ├── npextend.test.js         # 국민연금 추가 납부 계산 검증
 │   ├── housing.test.js          # 주택 매각(다운사이징·월세 전환)·주택 활용 비교 검증
 │   ├── risk.test.js             # 위험 시나리오(순서 위험·물가·장수·의료비) 검증
-│   ├── bpsim.test.js            # 기초연금 시뮬레이터 반영·자동 판정 검증
-│   ├── nhiscont.test.js         # 건강보험 임의계속가입(시뮬레이터 통합) 검증
+│   ├── bpsim.test.js            # 기초연금 시뮬레이션 반영·자동 판정 검증
+│   ├── nhiscont.test.js         # 건강보험 임의계속가입(시뮬레이션 통합) 검증
 │   ├── optimize.test.js         # 연금 수령 순서·시기 추천(인출 타임라인·차이 설명) 검증
 │   ├── unemployment.test.js     # 실업급여(구직급여) 계획·조기재취업수당 검증
 │   ├── spouse.test.js           # 부부 합산(배우자 소득·세금·피부양자) 검증
@@ -51,7 +51,7 @@
     ├── share.js                 # 공유 링크 인코딩/복원 (#s=..., diff+압축, 입력 검증)
     ├── wizard.html              # 시작 마법사 (질문 → 초기값, 보기 전용으로 열림)
     ├── wizard.js                # 마법사 로직(답변 → 상태 변환·검증)
-    ├── index.html               # 시뮬레이터 (진입점)
+    ├── index.html               # 시뮬레이션 (진입점)
     ├── scenarios.html           # 시나리오 소개 (?preset=1~3 딥링크)
     ├── compare.html             # 저장 시나리오 나란히 비교
     ├── taxrates.js              # 연도별 보험료율·기준값 (2024~2027)
@@ -88,7 +88,7 @@
     ├── styles.css               # 스타일
     ├── server.py                # 로컬 자동저장 서버 (선택)
     ├── data/                    # 마지막 설정 및 프리셋 3종
-    ├── 웹_시뮬레이터_실행.bat
+    ├── 웹_시뮬레이션_실행.bat
     └── 실행방법_안내.txt
 ```
 
@@ -131,7 +131,7 @@
   cd docs
   python3 server.py
   ```
-  Windows에서는 `웹_시뮬레이터_실행.bat`을 더블클릭해도 됩니다.
+  Windows에서는 `웹_시뮬레이션_실행.bat`을 더블클릭해도 됩니다.
 
 ## 페이지 주소
 
@@ -140,7 +140,7 @@
 | 메뉴 | 주소 |
 |------|------|
 | 시작 마법사 | `docs/wizard.html` |
-| 시뮬레이터 | `docs/index.html` |
+| 시뮬레이션 | `docs/index.html` |
 | 시나리오 | `docs/scenarios.html` |
 | 시나리오 비교 | `docs/compare.html` |
 | 사용 가이드 | `docs/guide.html` |
@@ -151,7 +151,7 @@
 | 금융소득 관리 | `docs/financial-income.html` |
 | 연금·투자 가이드 | `docs/learn.html` (하위: `learn-top3.html`, `learn-guide.html`, `learn-accounts.html`) |
 
-시뮬레이터 안의 영역은 `index.html#kpi-area`, `#cif-chart`, `#detail-table`, `#target-panel`, `#settings-panel`, `#scenario-panel`로,
+시뮬레이션 안의 영역은 `index.html#kpi-area`, `#cif-chart`, `#detail-table`, `#target-panel`, `#settings-panel`, `#scenario-panel`로,
 시나리오는 `index.html?preset=1`~`3`, 가이드 사례는 `index.html?case=pension-55` / `?case=pension-65`, 사례 비교는 `compare.html?cases=pension-55,pension-65`로 바로 열 수 있습니다.
 
 ## 프리셋

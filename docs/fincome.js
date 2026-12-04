@@ -101,7 +101,7 @@
   ["fiInterest", "fiDividend", "fiBase"].forEach(function (id) { $(id).addEventListener("input", render); });
   render();
 
-  // 시뮬레이터 값 불러오기: 마지막 작업 상태에서 특정 나이의 배당소득(명목, 연)을 가져옵니다.
+  // 시뮬레이션 값 불러오기: 마지막 작업 상태에서 특정 나이의 배당소득(명목, 연)을 가져옵니다.
   var E = global.SimulatorEngine;
   var loadBox = $("fiLoad");
   if (E && loadBox) {

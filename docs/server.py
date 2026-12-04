@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-노후 현금흐름(CIF) 시뮬레이터 로컬 서버
+노후 현금흐름(CIF) 시뮬레이션 로컬 서버
 - 외부 패키지 설치 없이 Python 표준 라이브러리만으로 동작합니다.
 - 종료 시 마지막 세팅(data/last_state.json)을 자동 저장하고 다음 실행 시 불러옵니다.
 - 특정 조합 상태(Preset)를 data/presets/ 폴더에 저장/불러오기/삭제할 수 있습니다.
@@ -296,7 +296,7 @@ def main():
     url = f"http://127.0.0.1:{port}"
 
     print("=" * 68)
-    print("  노후 현금흐름(CIF) & 세금·건보료 정밀 시뮬레이터")
+    print("  노후 현금흐름(CIF) & 세금·건보료 정밀 시뮬레이션")
     print("=" * 68)
     print(f"  - 접속 주소     : {url}")
     print(f"  - 자동 저장 경로: {LAST_STATE_FILE}")

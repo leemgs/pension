@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow, noarchive" />
   <script src="assets/site.js"></script>
-  <title>시작 마법사 | 노후 현금흐름(CIF) 시뮬레이터</title>
+  <title>시작 마법사 | 노후 현금흐름(CIF) 시뮬레이션</title>
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="learn.css" />
   <style>
@@ -47,7 +47,7 @@
   <nav id="siteNav"></nav>
   <main class="doc-page learn wz">
     <h1>🚀 시작 마법사</h1>
-    <p class="lead">질문 몇 개에 답하면 시뮬레이터가 내 상황에 맞는 초기값으로 채워집니다. 모든 금액은 <strong>만원</strong> 단위이고, 모르는 값은 대략으로 넣어도 됩니다. 나중에 시뮬레이터에서 얼마든지 고칠 수 있습니다.</p>
+    <p class="lead">질문 몇 개에 답하면 시뮬레이션이 내 상황에 맞는 초기값으로 채워집니다. 모든 금액은 <strong>만원</strong> 단위이고, 모르는 값은 대략으로 넣어도 됩니다. 나중에 시뮬레이션에서 얼마든지 고칠 수 있습니다.</p>
 
     <div class="wz-bar"><div id="wzProgress"></div></div>
     <div class="wz-stepText" id="wzStepText"></div>
@@ -76,11 +76,11 @@
         <h2>3. 집과 목표, 투자 성향</h2>
         <div class="wz-q"><label for="wz_housePrice">거주주택 시세 (만원)</label><input id="wz_housePrice" type="number" inputmode="numeric" min="0" step="1000" /><div class="wz-help">없으면 0. 5억원 = 50000.</div><div class="wz-error" id="err_housePrice"></div>
           <label class="wz-check"><input id="wz_rm" type="checkbox" /> 70세부터 주택연금에 가입한다</label></div>
-        <div class="wz-q"><label for="wz_targetMonthly">목표 월 생활비 (만원, 세후·현재가치)</label><input id="wz_targetMonthly" type="number" inputmode="numeric" min="0" step="10" /><div class="wz-help">시뮬레이터의 "목표 역산"에서 이 금액을 기준으로 필요한 자산을 계산합니다.</div><div class="wz-error" id="err_targetMonthly"></div></div>
+        <div class="wz-q"><label for="wz_targetMonthly">목표 월 생활비 (만원, 세후·현재가치)</label><input id="wz_targetMonthly" type="number" inputmode="numeric" min="0" step="10" /><div class="wz-help">시뮬레이션의 "목표 역산"에서 이 금액을 기준으로 필요한 자산을 계산합니다.</div><div class="wz-error" id="err_targetMonthly"></div></div>
         <div class="wz-q"><label>투자 성향 <span class="wz-help">(수익률 가정에 반영됩니다. 예측이 아닙니다)</span></label>
           <div class="wz-styles">
             <label><input type="radio" name="wz_style" value="conservative" /><span>보수형<small>계좌 성장 3.5% · 주식 3% 가정</small></span></label>
-            <label><input type="radio" name="wz_style" value="balanced" /><span>중립형<small>계좌 성장 5% · 주식 4% 가정 (시뮬레이터 기본)</small></span></label>
+            <label><input type="radio" name="wz_style" value="balanced" /><span>중립형<small>계좌 성장 5% · 주식 4% 가정 (시뮬레이션 기본)</small></span></label>
             <label><input type="radio" name="wz_style" value="aggressive" /><span>적극형<small>계좌 성장 7% · 주식 6% 가정 (낙관적일 수 있음)</small></span></label>
           </div><div class="wz-error" id="err_style"></div></div>
       </section>
@@ -90,14 +90,14 @@
         <div class="wz-summary" id="wzSummary"></div>
         <h3>결과 미리보기</h3>
         <div id="wzPreview"></div>
-        <p class="hint">미리보기는 입력한 가정에 따른 추정치입니다. "시뮬레이터에서 보기"를 누르면 이 값으로 채워진 화면이 열리며, <strong>내 기존 작업 상태는 그대로 보존</strong>됩니다(마음에 들면 화면 위 안내에서 저장하세요).</p>
+        <p class="hint">미리보기는 입력한 가정에 따른 추정치입니다. "시뮬레이션에서 보기"를 누르면 이 값으로 채워진 화면이 열리며, <strong>내 기존 작업 상태는 그대로 보존</strong>됩니다(마음에 들면 화면 위 안내에서 저장하세요).</p>
         <div class="wz-error" id="wzMsg"></div>
       </section>
 
       <div class="wz-nav">
         <button type="button" id="wzPrev" hidden>← 이전</button>
         <button type="button" class="primary" id="wzNext">다음 →</button>
-        <button type="button" class="primary" id="wzApply" hidden>시뮬레이터에서 보기</button>
+        <button type="button" class="primary" id="wzApply" hidden>시뮬레이션에서 보기</button>
       </div>
       <p style="margin-top:12px"><button type="button" id="wzReset" class="hint" style="background:none;border:0;color:var(--text-muted);cursor:pointer;text-decoration:underline">기본값으로 되돌리기</button></p>
     </form>

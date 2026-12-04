@@ -1,4 +1,4 @@
-// 시작 마법사(docs/wizard.js) 검증: 답변 → 시뮬레이터 상태 변환, 검증, 시뮬레이션 실행 가능성
+// 시작 마법사(docs/wizard.js) 검증: 답변 → 시뮬레이션 상태 변환, 검증, 시뮬레이션 실행 가능성
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");

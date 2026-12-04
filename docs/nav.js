@@ -2,7 +2,7 @@
 (function () {
   var items = [
     { href: "wizard.html", label: "🚀 시작 마법사" },
-    { href: "index.html", label: "📊 시뮬레이터" },
+    { href: "index.html", label: "📊 시뮬레이션" },
     { href: "scenarios.html", label: "🗂️ 시나리오" },
     { href: "compare.html", label: "⚖️ 비교" },
     { href: "guide.html", label: "📖 사용 가이드" },

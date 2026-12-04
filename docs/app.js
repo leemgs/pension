@@ -1,6 +1,6 @@
 // -*- coding: utf-8 -*-
 /**
- * 노후 현금흐름(CIF) 시뮬레이터 UI 컨트롤러 & 고해상도 캔버스 차트 렌더러
+ * 노후 현금흐름(CIF) 시뮬레이션 UI 컨트롤러 & 고해상도 캔버스 차트 렌더러
  */
 
 (function () {
@@ -4798,7 +4798,7 @@
       const a = document.createElement("a");
       const dateStr = new Date().toISOString().slice(0, 10);
       a.href = url;
-      a.download = `노후현금흐름_시뮬레이터_백업_${dateStr}.json`;
+      a.download = `노후현금흐름_시뮬레이션_백업_${dateStr}.json`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -4990,7 +4990,7 @@
       catch (_) { out.focus(); out.select(); document.execCommand && document.execCommand("copy"); info.textContent = "링크를 선택했습니다. 복사(Ctrl+C)하세요."; }
     });
     const nat = document.getElementById("shareNative");
-    if (nat) nat.addEventListener("click", () => { if (current) navigator.share({ title: "노후 현금흐름 시뮬레이터 설정", url: current }).catch(() => {}); });
+    if (nat) nat.addEventListener("click", () => { if (current) navigator.share({ title: "노후 현금흐름 시뮬레이션 설정", url: current }).catch(() => {}); });
   }
 
   // 앱 시작
@@ -5020,7 +5020,7 @@
       }
     } catch (_) {}
 
-    // 딥링크: index.html?case=pension-55 → 학습 자료의 사례를 시뮬레이터로 재현
+    // 딥링크: index.html?case=pension-55 → 학습 자료의 사례를 시뮬레이션으로 재현
     try {
       const cid = new URLSearchParams(location.search).get("case");
       const c = cid && window.SimulatorCases ? window.SimulatorCases.get(cid) : null;
