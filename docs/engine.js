@@ -37,11 +37,11 @@
         chartInterval: "yearly", // 'yearly'(연단위 보기 - 월평균 CIF) | 'monthly'(월단위 상세 보기)
       },
       target: {
-        enabled: false, // 목표 CIF 자동조절 모드
+        enabled: false, // 목표 생활비 자동조절 모드
         netMonthly: 5.0, // 목표 월 현금흐름 (백만원)
         measure: "net", // 'net'(세후 실수령 기준) | 'gross'(세전 기준)
         basis: "real", // 'real'(현재가치 기준, 매년 물가만큼 증액) | 'nominal'(명목 고정)
-        startAge: 60, // 목표 CIF 적용 시작 나이
+        startAge: 60, // 목표 생활비 적용 시작 나이
         priorityOrder: ["stockPortfolio", "pensionSavings", "irp", "dcPension", "privatePension"],
         objective: "netWorth", // 최적화 목적: 'netWorth'(금융자산+주택순자산) | 'financial'(금융자산만)
         // 생활비 곡선(지출 모델): 켜면 목표 월 금액이 연령에 따라 달라지고 의료·돌봄비가 더해집니다(현재가치 기준).
@@ -138,7 +138,7 @@
           inflateFixed: false, // 월정액 물가연동 여부
           withdrawalRate: 5.0, // 연정률 인출 시 비율 (%)
           severancePrincipalRatio: 65,
-          cifMode: "manual", // "manual"(직접 설정) | "auto"(목표 CIF 자동조절)
+          cifMode: "manual", // "manual"(직접 설정) | "auto"(목표 생활비 자동조절)
           effectiveSeveranceTaxRate: 5.5, // 원 퇴직소득세 실효세율 (%)
         },
         // 3. IRP (개인형 퇴직연금)
@@ -216,7 +216,7 @@
           fixedMonthlySell: 0.5, // 월 정액 지분 매도액 (백만원)
           sellRate: 3.0, // 연 정률 지분 매도 비율 (%)
           foreignStockRatio: 40,
-          cifMode: "manual", // "manual"(직접 설정) | "auto"(목표 CIF 자동조절) // 해외주식 비중 (%, 매도차익 250만원 공제 후 22% 양도세 반영용)
+          cifMode: "manual", // "manual"(직접 설정) | "auto"(목표 생활비 자동조절) // 해외주식 비중 (%, 매도차익 250만원 공제 후 22% 양도세 반영용)
         },
         // 6-1. ISA (개인종합자산관리계좌): 만기마다 이익 정산(비과세 한도 + 초과분 9.9% 분리과세) 후 연금계좌 이전/인출/재가입
         isa: {
@@ -928,7 +928,7 @@
   }
 
   // =========================================================================
-  // 시뮬레이션 코어 (연 단위 상태 스냅샷 + 목표 CIF 역산 솔버)
+  // 시뮬레이션 코어 (연 단위 상태 스냅샷 + 목표 생활비 역산 솔버)
   // =========================================================================
 
   // ISA: 만기 이익 정산(초과분 분리과세, 지방소득세 포함 9.9%), 연금계좌 이전 시 이전금액의 10%(최대 300만원) 추가 세액공제
@@ -1599,7 +1599,7 @@ function simulateYear(ctx, s, yIdx, fill) {
         }
       }
 
-      // 5) 목표 CIF 자동조절:
+      // 5) 목표 생활비 자동조절:
       // [균등 배분 및 절세 전략 반영]
       // 특정 계좌에서 초반 몇 개월에 몰아서 인출하고 이후 0원이 되는 현상을 방지하기 위해,
       // 각 계좌의 잔액과 연간 한도를 잔여 개월 수(remMonths = 12 - m)로 나눈 '월 균등 인출 상한액' 내에서만 인출하고
@@ -1930,7 +1930,7 @@ function solveYearForTarget(ctx, s0, yIdx, order, targetNominal, measure) {
     const inflationRate = num(meta.inflationRate) / 100.0;
     const isRealValue = meta.valueMode === "real";
 
-    // 연금개시나이에 목표 CIF 적용 시작 나이 자동 반영
+    // 연금개시나이에 목표 생활비 적용 시작 나이 자동 반영
     const targetStartAge = num(target.startAge, 60);
     if (assets.dcPension) assets.dcPension.startAge = targetStartAge;
     if (assets.irp) assets.irp.startAge = targetStartAge;
@@ -2334,7 +2334,7 @@ function solveYearForTarget(ctx, s0, yIdx, order, targetNominal, measure) {
   }
 
   // =========================================================================
-  // 최적 조합 추천 (목표 CIF 충족 + 종료시점 잔여재산 최대화)
+  // 최적 조합 추천 (목표 생활비 충족 + 종료시점 잔여재산 최대화)
   // 탐색 변수: 자동조절 자산 인출 우선순위(순열), 국민연금 개시나이, 주택연금 가입 여부/개시나이
   // =========================================================================
 

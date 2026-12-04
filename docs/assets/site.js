@@ -15,6 +15,8 @@
   try {
     var t = localStorage.getItem("pension_theme");
     if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+    // 글자 크게(큰 글자 모드): 화면 전체를 키웁니다.
+    if (localStorage.getItem("pension_font") === "large") document.documentElement.setAttribute("data-font", "large");
   } catch (_) {}
 })();
 

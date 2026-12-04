@@ -113,6 +113,29 @@
     window.dispatchEvent(ev); // 캔버스 그래프가 새 색으로 다시 그려지도록
   });
   syncTheme();
+
+  // 글자 크게 / 보통 글자 전환
+  var fb = document.createElement("button");
+  fb.type = "button";
+  fb.className = "nav-theme nav-font";
+  function syncFont() {
+    var big = root.getAttribute("data-font") === "large";
+    fb.innerHTML = big ? "가<small>가</small> 보통 글자" : "<small>가</small>가 글자 크게";
+    fb.setAttribute("aria-pressed", String(big));
+    fb.setAttribute("aria-label", big ? "글자를 보통 크기로" : "글자를 크게 보기");
+    fb.title = fb.getAttribute("aria-label");
+  }
+  fb.addEventListener("click", function () {
+    var big = root.getAttribute("data-font") !== "large";
+    if (big) root.setAttribute("data-font", "large"); else root.removeAttribute("data-font");
+    try { localStorage.setItem("pension_font", big ? "large" : "normal"); } catch (_) {}
+    syncFont();
+    var ev;
+    try { ev = new CustomEvent("themechange", { detail: { font: big ? "large" : "normal" } }); } catch (_) { ev = document.createEvent("CustomEvent"); ev.initCustomEvent("themechange", false, false, {}); }
+    window.dispatchEvent(ev); // 캔버스 그래프 크기 다시 계산
+  });
+  syncFont();
+  el.appendChild(fb);
   el.appendChild(tb);
 
   // 접속 코드 게이트가 있을 때만 '잠금' 버튼 표시 (같은 탭에서 허용 상태를 지우고 다시 잠급니다)

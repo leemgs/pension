@@ -61,10 +61,10 @@
         <div id="presetListContainer" class="preset-list"></div>
       </section>
 
-      <!-- 목표 CIF 설정 / 자동조절 / 최적 조합 추천 -->
+      <!-- 목표 생활비 설정 / 자동조절 / 최적 조합 추천 -->
       <section class="panel-box" id="target-panel" style="border-color: rgba(245, 158, 11, 0.45);">
         <div class="panel-box-header">
-          <div class="panel-box-title">🎯 목표 CIF 자동조절 · 최적 조합 추천</div>
+          <div class="panel-box-title">🎯 목표 생활비 자동조절 · 최적 조합 추천</div>
         </div>
         <div id="targetConfigContainer" style="display: flex; flex-direction: column; gap: 10px;"></div>
       </section>
@@ -124,33 +124,33 @@
       <div class="kpi-grid" id="kpi-area">
         <div class="kpi-card">
           <span class="kpi-label" title="은퇴 기간 월평균 세전 현금흐름(CIF)">월평균 세전 수입</span>
-          <span id="kpiAvgGross" class="kpi-value">0.00 백만원</span>
+          <span id="kpiAvgGross" class="kpi-value">-</span>
           <span id="kpiAvgGrossSub" class="kpi-sub">약 0만원 / 월</span>
         </div>
         <div class="kpi-card" style="border-color: rgba(56, 189, 248, 0.45);">
           <span class="kpi-label" style="color: var(--accent-blue);" title="은퇴 기간 월평균 세후 실수령액(Net CIF)">월평균 실수령액</span>
-          <span id="kpiAvgNet" class="kpi-value" style="color: var(--accent-blue);">0.00 백만원</span>
+          <span id="kpiAvgNet" class="kpi-value" style="color: var(--accent-blue);">-</span>
           <span id="kpiAvgNetSub" class="kpi-sub">세금·건보료 차감 후 실수령</span>
         </div>
         <div class="kpi-card">
           <span class="kpi-label" title="세금 + 지역건강보험료 + 재산세">월평균 세금·보험료</span>
-          <span id="kpiAvgCost" class="kpi-value" style="color: var(--accent-rose);">0.00 백만원</span>
+          <span id="kpiAvgCost" class="kpi-value" style="color: var(--accent-rose);">-</span>
           <span id="kpiAvgCostSub" class="kpi-sub">실효 차감률 0.0%</span>
         </div>
         <div class="kpi-card">
           <span class="kpi-label">65세 / 75세 월 실수령</span>
           <span id="kpiAge65And75" class="kpi-value">0.00 / 0.00</span>
-          <span id="kpiPeakSub" class="kpi-sub">최대 실수령: -세 (0.00 백만원)</span>
+          <span id="kpiPeakSub" class="kpi-sub">-</span>
         </div>
         <div class="kpi-card">
           <span class="kpi-label">종료 나이에 남는 재산</span>
-          <span id="kpiFinalBalance" class="kpi-value" style="color: var(--accent-emerald);">0.0 백만원</span>
+          <span id="kpiFinalBalance" class="kpi-value" style="color: var(--accent-emerald);">-</span>
           <span id="kpiFinalBalanceSub" class="kpi-sub">금융자산 합계</span>
         </div>
         <div class="kpi-card" style="border-color: rgba(245, 158, 11, 0.45);">
           <span class="kpi-label" style="color: var(--accent-yellow);">목표 달성</span>
           <span id="kpiTarget" class="kpi-value" style="color: var(--accent-yellow);">미설정</span>
-          <span id="kpiTargetSub" class="kpi-sub">좌측 🎯 패널에서 목표 CIF를 켜세요</span>
+          <span id="kpiTargetSub" class="kpi-sub">좌측 🎯 패널에서 목표 생활비를 켜세요</span>
         </div>
         <div class="kpi-card kpi-wide" id="kpiReplacementCard" style="border-color: rgba(168, 85, 247, 0.45);">
           <span class="kpi-label" style="color: var(--accent-violet);">소득대체율 <button type="button" class="help-btn" id="kpiReplacementHelp" aria-label="소득대체율 설명" aria-expanded="false">?</button></span>
@@ -171,7 +171,7 @@
         <div class="chart-header">
           <div class="chart-title-group">
             <h2>📊 나이별 월 현금흐름</h2>
-            <p>막대 = 자산별 세전 수입 · 실선 = 실수령액 (백만원/월)</p>
+            <p>막대 = 자산별 세전 수입 · 실선 = 실수령액 (월 기준)</p>
           </div>
           <div class="chart-controls">
             <div class="segmented-control" id="valueModeToggle">
@@ -197,7 +197,7 @@
           <div class="legend-item"><span class="color-dot" style="background: var(--c-housing);"></span>거주주택(주택연금)</div>
           <div class="legend-item"><span class="color-dot" style="background: var(--c-net); border: 2px solid var(--accent-blue);"></span><strong>세후 실수령액 (Net CIF)</strong></div>
           <div class="legend-item"><span class="color-dot" style="background: var(--c-cost);"></span>세금+건보료+재산세</div>
-          <div class="legend-item"><span style="display:inline-block;width:18px;border-top:2px dashed var(--accent-yellow);"></span>목표 CIF</div>
+          <div class="legend-item"><span style="display:inline-block;width:18px;border-top:2px dashed var(--accent-yellow);"></span>목표 생활비</div>
         </div>
 
         <div class="canvas-wrapper">
@@ -210,7 +210,7 @@
         <div class="chart-header">
           <div class="chart-title-group">
             <h2>🏦 남은 자산 추이</h2>
-            <p>계좌별 잔액과 바닥나는 시점 (백만원)</p>
+            <p>계좌별 잔액과 바닥나는 시점</p>
           </div>
           <div class="chart-controls">
             <label class="checkbox-row" style="gap: 6px; cursor: pointer;">
@@ -239,7 +239,7 @@
             <input id="reverseTarget" type="number" class="num-input" min="0" step="0.1" value="5" style="width:120px" /></label>
           <button id="reverseRun" type="button" class="btn btn-primary">▶ 계산</button>
         </div>
-        <div id="reverseBody" class="stress-body"><p class="hint">목표 월 금액을 넣고 계산을 누르면 ① 지금 자산으로 유지 가능한 최대 월 현금흐름과 ② 목표를 지키는 데 필요한 금융자산을 구합니다. 목표 기준(세후/세전, 현재가치/명목)과 시작 나이는 위 '목표 CIF' 패널의 설정을 따릅니다. 생활비 곡선을 켰다면 입력한 금액은 활동기 기준 생활비입니다. (약 2~5초)</p></div>
+        <div id="reverseBody" class="stress-body"><p class="hint">목표 월 금액을 넣고 계산을 누르면 ① 지금 자산으로 유지 가능한 최대 월 현금흐름과 ② 목표를 지키는 데 필요한 금융자산을 구합니다. 목표 기준(세후/세전, 현재가치/명목)과 시작 나이는 위 '목표 생활비' 패널의 설정을 따릅니다. 생활비 곡선을 켰다면 입력한 금액은 활동기 기준 생활비입니다. (약 2~5초)</p></div>
       </details>
 
       <!-- 몬테카를로: 수익률 변동 확률 -->
@@ -307,7 +307,7 @@
         <div class="chart-header">
           <div class="chart-title-group">
             <h2>📋 나이별 상세 내역</h2>
-            <p>수입·세금·건보료 (백만원/월). 사적연금이 연 1,500만원을 넘으면 유리한 과세 방식을 자동으로 고릅니다.</p>
+            <p>수입·세금·건보료 (단위: <b>만원</b>, 월 기준. 연간 열은 1년 합계). 사적연금이 연 1,500만원을 넘으면 유리한 과세 방식을 자동으로 고릅니다.</p>
           </div>
           <div class="chart-controls">
             <button id="btnExportCsv" type="button" class="btn" title="아래 연도별 표를 엑셀에서 열 수 있는 CSV로 저장합니다.">📄 표 CSV 저장</button>

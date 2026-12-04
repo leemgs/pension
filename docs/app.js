@@ -45,10 +45,17 @@
     housing: false,
   };
 
-  // 포맷팅 유틸리티 (백만원 -> 읽기 쉬운 문자열)
-  function fmtMillion(val, digits = 2) {
-    const num = Number(val) || 0;
-    return num.toFixed(digits);
+  // 결과 화면 숫자 표시: 계산은 백만원 단위로 하고, 화면에는 '만원' 정수로 보여 줍니다(9.53 → "953").
+  // (digits 인자는 예전 호출과의 호환용이며 쓰지 않습니다.)
+  function fmtMillion(val, digits = 2) { // eslint-disable-line no-unused-vars
+    const man = Math.round((Number(val) || 0) * 100);
+    return (Object.is(man, -0) ? 0 : man).toLocaleString("ko-KR");
+  }
+  // 그래프 축 눈금: 1억(=100백만) 이상은 '억', 그 아래는 '만'
+  function fmtAxisMoney(million) {
+    const v = Number(million) || 0;
+    if (Math.abs(v) >= 100) { const e = v / 100; return (Math.abs(e) >= 10 ? Math.round(e) : Math.round(e * 10) / 10) + "억"; }
+    return Math.round(v * 100).toLocaleString("ko-KR") + "만";
   }
 
   function fmtKoreanMoneyHint(millionVal) {
@@ -813,11 +820,11 @@
   function appendCifModeSelect(bodyEl, assetObj, onReRenderCard) {
     bodyEl.appendChild(
       createSelectRow({
-        label: "CIF 결정 방식",
+        label: "인출 방식",
         value: assetObj.cifMode || "manual",
         options: [
           { value: "manual", label: "직접 설정 (고정) — 아래 인출 방식대로 수령" },
-          { value: "auto", label: "목표 CIF 자동조절 — 부족분을 우선순위대로 채움" },
+          { value: "auto", label: "목표 생활비 자동조절 — 부족분을 우선순위대로 채움" },
         ],
         onChange: (v) => {
           assetObj.cifMode = v;
@@ -833,8 +840,8 @@
       const note = document.createElement("div");
       note.className = "auto-note";
       note.textContent = currentState.target.enabled
-        ? "🎯 자동조절 중: 개시 나이부터 목표 CIF 부족분만큼 우선순위에 따라 인출합니다. (개별 인출 설정은 무시됨)"
-        : "⚠ 자동조절로 지정됐지만 🎯 목표 CIF가 꺼져 있어 아래 '직접 설정' 값이 적용됩니다.";
+        ? "🎯 자동조절 중: 개시 나이부터 목표 생활비 부족분만큼 우선순위에 따라 인출합니다. (개별 인출 설정은 무시됨)"
+        : "⚠ 자동조절로 지정됐지만 🎯 목표 생활비가 꺼져 있어 아래 '직접 설정' 값이 적용됩니다.";
       bodyEl.appendChild(note);
     }
     return isAuto && currentState.target.enabled;
@@ -926,13 +933,13 @@
   }
 
   // =========================================================================
-  // 🎯 목표 CIF 패널 (자동조절 우선순위 + 최적 조합 추천)
+  // 🎯 목표 생활비 패널 (자동조절 우선순위 + 최적 조합 추천)
   // =========================================================================
 
   let lastOptResult = null;
   let optRunning = false;
 
-  // 목표 CIF 적용 시작 나이 변경 시 전체 연금 개시 나이 자동 동기화 (DOM 재생성 없이 In-place 업데이트)
+  // 목표 생활비 적용 시작 나이 변경 시 전체 연금 개시 나이 자동 동기화 (DOM 재생성 없이 In-place 업데이트)
   function syncPensionStartAgesWithTarget(targetAge) {
     const assets = currentState.assets;
     if (!assets) return;
@@ -951,7 +958,7 @@
       }
     });
 
-    // 목표 CIF 패널의 우선순위 리스트 내 나이 텍스트도 In-place 갱신
+    // 목표 생활비 패널의 우선순위 리스트 내 나이 텍스트도 In-place 갱신
     const LABELS = window.SimulatorEngine.AUTO_LABELS;
     document.querySelectorAll("[data-priority-txt-key]").forEach((spanEl) => {
       const k = spanEl.dataset.priorityTxtKey;
@@ -979,7 +986,7 @@
 
     container.appendChild(
       createCheckboxRow({
-        label: "목표 CIF 자동조절 켜기 (부족분을 '자동조절' 자산에서 자동 인출)",
+        label: "목표 생활비 자동조절 켜기 (부족분을 '자동조절' 자산에서 자동 인출)",
         checked: t.enabled,
         onChange: (v) => {
           t.enabled = v;
@@ -1027,7 +1034,7 @@
 
     container.appendChild(
       createSliderNumberRow({
-        label: "목표 CIF 적용 시작 나이 (전체 연금 개시나이 자동 연동)",
+        label: "목표 생활비 적용 시작 나이 (전체 연금 개시나이 자동 연동)",
         value: t.startAge,
         min: 45,
         max: 80,
@@ -1073,13 +1080,13 @@
       spSlider("의료·돌봄비 추가 상승률 (일반 물가 대비 %/년)", "healthExtraGrowth", 0, 6, 0.1, "%");
       const prev = document.createElement("div");
       prev.id = "spendingPreview";
-      prev.style.cssText = "padding: 8px 10px; background: rgba(250, 204, 21, 0.08); border: 1px solid rgba(250, 204, 21, 0.3); border-radius: 6px; font-size: 11.5px; line-height: 1.6; color: #fde68a;";
+      prev.style.cssText = "padding: 8px 10px; background: rgba(250, 204, 21, 0.08); border: 1px solid rgba(250, 204, 21, 0.3); border-radius: 6px; font-size: 13px; line-height: 1.6; color: #fde68a;";
       container.appendChild(prev);
       var updateSpendingPreview = () => {
         const E = window.SimulatorEngine;
         const ages = [t.startAge, 70, 75, 80, 85, 90].filter((v, i, arr) => v >= t.startAge && arr.indexOf(v) === i).sort((x, y) => x - y);
         prev.innerHTML = "📉 연령별 목표 월 현금흐름(현재가치): " + ages.map((ag) => `<b>${ag}세</b> ${fmtKoreanMoneyHint(E.spendingReal(t, ag))}`).join(" · ") +
-          "<br/>기본 생활비는 위 '목표 월 현금흐름'이며, 목표 CIF 자동조절을 켜야 부족분이 계산됩니다.";
+          "<br/>기본 생활비는 위 '목표 월 현금흐름'이며, 목표 생활비 자동조절을 켜야 부족분이 계산됩니다.";
       };
       updateSpendingPreview();
     }
@@ -1326,7 +1333,7 @@
         buildBody: (body, a, rerender) => {
           const infoBox = document.createElement("div");
           infoBox.style.cssText =
-            "margin-top: 6px; padding: 8px 10px; background: rgba(20, 184, 166, 0.08); border: 1px solid rgba(20, 184, 166, 0.3); border-radius: 6px; font-size: 11.5px; line-height: 1.5; color: #cbd5e1;";
+            "margin-top: 6px; padding: 8px 10px; background: rgba(20, 184, 166, 0.08); border: 1px solid rgba(20, 184, 166, 0.3); border-radius: 6px; font-size: 13px; line-height: 1.5; color: #cbd5e1;";
           const updateSalaryInfoBox = () => {
             const gross = Number(a.monthlyGrossSalary) || 0;
             const salCalc = window.SimulatorEngine.calcEarnedIncomeMonthly
@@ -1340,7 +1347,7 @@
               <div style="margin-top: 2px; padding-top: 2px; border-top: 1px dashed rgba(20, 184, 166, 0.3); font-weight: 800; color: #38bdf8;">
                 • 월 세후 실수령: ${fmtKoreanMoneyHint(salCalc.netMonthly)} / 월
               </div>
-              <div style="font-size: 10.5px; color: #94a3b8; margin-top: 2px;">
+              <div style="font-size: 12px; color: #94a3b8; margin-top: 2px;">
                 * 근로 기간에는 직장 4대보험이 적용되어 지역건보료가 부과되지 않습니다.
               </div>
             `;
@@ -1641,7 +1648,7 @@
 
           // 포트폴리오 가중 총 수익률 안내 박스 (In-place 갱신용)
           const dcSummaryBox = document.createElement("div");
-          dcSummaryBox.style.cssText = "margin: 4px 0 8px 0; padding: 6px 10px; background: rgba(6, 182, 212, 0.08); border: 1px solid rgba(6, 182, 212, 0.25); border-radius: 6px; font-size: 11px; color: #a5f3fc;";
+          dcSummaryBox.style.cssText = "margin: 4px 0 8px 0; padding: 6px 10px; background: rgba(6, 182, 212, 0.08); border: 1px solid rgba(6, 182, 212, 0.25); border-radius: 6px; font-size: 12.5px; color: #a5f3fc;";
           const updateWeightedSummary = () => {
             const gRatioVal = a.growthRatio !== undefined ? a.growthRatio : 60;
             const dRatioVal = 100 - gRatioVal;
@@ -1709,7 +1716,7 @@
           body.appendChild(dcSummaryBox);
           body.appendChild(
             createSliderNumberRow({
-              label: "연금 개시 나이 (목표 CIF 시작나이 자동 연동)",
+              label: "연금 개시 나이 (목표 생활비 시작나이 자동 연동)",
               value: a.startAge,
               min: 55,
               max: 80,
@@ -1785,7 +1792,7 @@
 
           // 포트폴리오 가중 총 수익률 안내 박스 (In-place 갱신용)
           const dcSummaryBox = document.createElement("div");
-          dcSummaryBox.style.cssText = "margin: 4px 0 8px 0; padding: 6px 10px; background: rgba(6, 182, 212, 0.08); border: 1px solid rgba(6, 182, 212, 0.25); border-radius: 6px; font-size: 11px; color: #a5f3fc;";
+          dcSummaryBox.style.cssText = "margin: 4px 0 8px 0; padding: 6px 10px; background: rgba(6, 182, 212, 0.08); border: 1px solid rgba(6, 182, 212, 0.25); border-radius: 6px; font-size: 12.5px; color: #a5f3fc;";
           const updateWeightedSummary = () => {
             const gRatioVal = a.growthRatio !== undefined ? a.growthRatio : 60;
             const dRatioVal = 100 - gRatioVal;
@@ -1853,7 +1860,7 @@
           body.appendChild(dcSummaryBox);
           body.appendChild(
             createSliderNumberRow({
-              label: "연금 개시 나이 (목표 CIF 시작나이 자동 연동)",
+              label: "연금 개시 나이 (목표 생활비 시작나이 자동 연동)",
               value: a.startAge,
               min: 55,
               max: 80,
@@ -1888,7 +1895,7 @@
           );
           if (a.capAnnualLimit !== false) {
             const irpSharedBox = document.createElement("div");
-            irpSharedBox.style.cssText = "margin: 4px 0 8px 0; padding: 6px 10px; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 6px; font-size: 11px; color: #a7f3d0; line-height: 1.4;";
+            irpSharedBox.style.cssText = "margin: 4px 0 8px 0; padding: 6px 10px; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 6px; font-size: 12.5px; color: #a7f3d0; line-height: 1.4;";
             irpSharedBox.innerHTML = "💡 <b>사적연금 합산 절세 한도</b>: 소득세법에 따라 <b>연금저축과 IRP 수령액의 합산</b>이 연 1,500만원(월 125만원) 이하로 자동 안분·제한되어 저율(3.3~5.5%) 분리과세가 유지됩니다.";
             body.appendChild(irpSharedBox);
           }
@@ -1936,7 +1943,7 @@
 
           // 포트폴리오 가중 총 수익률 안내 박스 (In-place 갱신용)
           const psSummaryBox = document.createElement("div");
-          psSummaryBox.style.cssText = "margin: 4px 0 8px 0; padding: 6px 10px; background: rgba(139, 92, 246, 0.08); border: 1px solid rgba(139, 92, 246, 0.25); border-radius: 6px; font-size: 11px; color: #ddd6fe;";
+          psSummaryBox.style.cssText = "margin: 4px 0 8px 0; padding: 6px 10px; background: rgba(139, 92, 246, 0.08); border: 1px solid rgba(139, 92, 246, 0.25); border-radius: 6px; font-size: 12.5px; color: #ddd6fe;";
           const updatePsSummary = () => {
             const gRatioVal = a.growthRatio !== undefined ? a.growthRatio : 60;
             const dRatioVal = 100 - gRatioVal;
@@ -2004,7 +2011,7 @@
           body.appendChild(psSummaryBox);
           body.appendChild(
             createSliderNumberRow({
-              label: "연금 개시 나이 (목표 CIF 시작나이 자동 연동)",
+              label: "연금 개시 나이 (목표 생활비 시작나이 자동 연동)",
               value: a.startAge,
               min: 55,
               max: 80,
@@ -2039,7 +2046,7 @@
           );
           if (a.capAnnualLimit !== false) {
             const psSharedBox = document.createElement("div");
-            psSharedBox.style.cssText = "margin: 4px 0 8px 0; padding: 6px 10px; background: rgba(139, 92, 246, 0.08); border: 1px solid rgba(139, 92, 246, 0.25); border-radius: 6px; font-size: 11px; color: #ddd6fe; line-height: 1.4;";
+            psSharedBox.style.cssText = "margin: 4px 0 8px 0; padding: 6px 10px; background: rgba(139, 92, 246, 0.08); border: 1px solid rgba(139, 92, 246, 0.25); border-radius: 6px; font-size: 12.5px; color: #ddd6fe; line-height: 1.4;";
             psSharedBox.innerHTML = "💡 <b>사적연금 합산 절세 한도</b>: 소득세법에 따라 <b>연금저축과 IRP 수령액의 합산</b>이 연 1,500만원(월 125만원) 이하로 자동 안분·제한되어 저율(3.3~5.5%) 분리과세가 유지됩니다.";
             body.appendChild(psSharedBox);
           }
@@ -2069,7 +2076,7 @@
           `${a.startAge}세부터 ${a.payoutYears || 10}년 동안 · 월 ${fmtKoreanMoneyHint(a.monthlyPayout || a.fixedMonthly || 1.0)}`,
         buildBody: (body, a, rerender) => {
           const privBox = document.createElement("div");
-          privBox.style.cssText = "margin-top: 6px; padding: 6px 10px; background: rgba(99, 102, 241, 0.08); border: 1px solid rgba(99, 102, 241, 0.25); border-radius: 6px; font-size: 11px; color: #c7d2fe;";
+          privBox.style.cssText = "margin-top: 6px; padding: 6px 10px; background: rgba(99, 102, 241, 0.08); border: 1px solid rgba(99, 102, 241, 0.25); border-radius: 6px; font-size: 12.5px; color: #c7d2fe;";
           const updatePrivBox = () => {
             privBox.innerHTML = `🛡️ 보험사 약관 확정 수령: <b>${a.startAge}세부터 ${(a.payoutYears || 10)}년 동안 매월 ${fmtKoreanMoneyHint(a.monthlyPayout || a.fixedMonthly || 1.0)}</b>씩 확정 유입됩니다.`;
           };
@@ -2298,7 +2305,7 @@
             : "사용 안 함",
         buildBody: (body, a, rerender) => {
           const note = document.createElement("div");
-          note.style.cssText = "padding: 6px 10px; background: rgba(132, 204, 22, 0.08); border: 1px solid rgba(132, 204, 22, 0.3); border-radius: 6px; font-size: 11.5px; line-height: 1.5; color: #d9f99d;";
+          note.style.cssText = "padding: 6px 10px; background: rgba(132, 204, 22, 0.08); border: 1px solid rgba(132, 204, 22, 0.3); border-radius: 6px; font-size: 13px; line-height: 1.5; color: #d9f99d;";
           note.innerHTML = "만기(의무 가입기간)마다 이익을 정산합니다: 비과세 한도까지는 무세금, 초과분은 9.9% 분리과세. 정산한 자금은 연금저축으로 이전(이전액의 10%, 연 최대 300만원 세액공제)하거나 현금으로 인출하고, 나머지는 재가입합니다. 연금저축 이전은 <b>연금저축 자산이 켜져 있을 때만</b> 적용됩니다.";
           body.appendChild(note);
           const slider = (label, key, min, max, step, unit, extra = {}) =>
@@ -2710,11 +2717,11 @@
     if (s.targetEnabled) {
       const sy = s.shortfallYears;
       sigs.push(light(sy === 0 ? "g" : sy <= 3 ? "y" : "r", "목표 월 생활비", sy === 0 ? "전 기간 충족" : `${sy}년 미달 (${s.firstShortfallAge}세부터)`));
-    } else sigs.push(light("", "목표 월 생활비", "목표 CIF 꺼짐"));
+    } else sigs.push(light("", "목표 월 생활비", "목표 생활비 꺼짐"));
     // 3) 세금·보험료 부담
     const eff = Number(s.effectiveDeductionRate);
     if (Number.isFinite(eff)) sigs.push(light(eff < 10 ? "g" : eff < 15 ? "y" : "r", "세금·보험료 부담", `수입의 약 ${eff.toFixed(1)}%`));
-    // 4) 목표 CIF 미달 아님 + 이벤트 자금 부족
+    // 4) 목표 생활비 미달 아님 + 이벤트 자금 부족
     if (s.eventUnfundedTotal > 0.05) sigs.push(light("r", "일시 지출", `자금 부족 ${s.firstEventUnfundedAge}세부터`));
     box.innerHTML = sigs.join("");
   }
@@ -2722,54 +2729,33 @@
   function renderKpisAndTable(simResult) {
     const s = simResult.summary;
 
-    document.getElementById("kpiAvgGross").textContent = `${fmtMillion(
-      s.avgGrossCif
-    )} 백만원`;
-    document.getElementById("kpiAvgGrossSub").textContent = `약 ${fmtKoreanMoneyHint(
-      s.avgGrossCif
-    )} / 월`;
+    document.getElementById("kpiAvgGross").textContent = fmtKoreanMoneyHint(s.avgGrossCif);
+    document.getElementById("kpiAvgGrossSub").textContent = "매달, 세금·건보료 빼기 전";
 
-    document.getElementById("kpiAvgNet").textContent = `${fmtMillion(
-      s.avgNetCif
-    )} 백만원`;
-    document.getElementById("kpiAvgNetSub").textContent = `약 ${fmtKoreanMoneyHint(
-      s.avgNetCif
-    )} / 월 (실수령)`;
+    document.getElementById("kpiAvgNet").textContent = fmtKoreanMoneyHint(s.avgNetCif);
+    document.getElementById("kpiAvgNetSub").textContent = "매달 손에 쥐는 돈(세금·건보료 뺀 뒤)";
 
-    document.getElementById("kpiAvgCost").textContent = `-${fmtMillion(
-      s.avgMonthlyCost
-    )} 백만원`;
-    document.getElementById("kpiAvgCostSub").textContent = `약 ${fmtKoreanMoneyHint(
-      s.avgMonthlyCost
-    )} 차감 (실효부담률 ${s.effectiveDeductionRate.toFixed(1)}%)`;
+    document.getElementById("kpiAvgCost").textContent = "-" + fmtKoreanMoneyHint(s.avgMonthlyCost);
+    document.getElementById("kpiAvgCostSub").textContent = `매달 나가는 세금·건보료 (수입의 ${s.effectiveDeductionRate.toFixed(1)}%)`;
 
-    document.getElementById("kpiAge65And75").textContent = `${fmtMillion(
-      s.age65NetCif
-    )} / ${fmtMillion(s.age75NetCif)} 백만`;
-    document.getElementById(
-      "kpiPeakSub"
-    ).textContent = `최대 실수령: ${s.peakAge}세 (${fmtMillion(
-      s.peakNetCif
-    )} 백만원/월)`;
+    document.getElementById("kpiAge65And75").textContent = `${fmtMillion(s.age65NetCif)} / ${fmtMillion(s.age75NetCif)}만원`;
+    document.getElementById("kpiPeakSub").textContent = `가장 많은 해: ${s.peakAge}세 (월 ${fmtKoreanMoneyHint(s.peakNetCif)})`;
 
-    document.getElementById("kpiFinalBalance").textContent = `${fmtMillion(
-      s.finalFinancialBalance,
-      1
-    )} 백만원`;
+    document.getElementById("kpiFinalBalance").textContent = fmtKoreanMoneyHint(s.finalFinancialBalance);
     const finRealStr = (s.finalFinancialBalanceReal !== undefined) ? fmtKoreanMoneyHint(s.finalFinancialBalanceReal) : fmtKoreanMoneyHint(s.finalFinancialBalance);
     const nwRealStr = (s.finalNetWorthReal !== undefined) ? fmtKoreanMoneyHint(s.finalNetWorthReal) : fmtKoreanMoneyHint(s.finalNetWorth);
     document.getElementById(
       "kpiFinalBalanceSub"
-    ).innerHTML = `금융 ${fmtKoreanMoneyHint(s.finalFinancialBalance)} · 순자산 ${fmtKoreanMoneyHint(s.finalNetWorth)}<br/><span style="font-size: 11px; color: #94a3b8; font-weight: normal;">(현재가치: 금융 ${finRealStr} · 순자산 ${nwRealStr})</span>`;
+    ).innerHTML = `금융 ${fmtKoreanMoneyHint(s.finalFinancialBalance)} · 순자산 ${fmtKoreanMoneyHint(s.finalNetWorth)}<br/><span style="color: var(--text-muted); font-weight: normal;">(오늘 돈 가치로: 금융 ${finRealStr} · 순자산 ${nwRealStr})</span>`;
 
     const kT = document.getElementById("kpiTarget");
     const kTs = document.getElementById("kpiTargetSub");
     const t = currentState.target;
     if (!t.enabled) {
       kT.textContent = "미설정";
-      kTs.textContent = "좌측 🎯 패널에서 목표 CIF를 켜세요";
+      kTs.textContent = "좌측 🎯 패널에서 목표 생활비를 켜세요";
     } else if (s.autoAssetCount === 0) {
-      kT.textContent = `${fmtMillion(t.netMonthly)} 목표`;
+      kT.textContent = `월 ${fmtKoreanMoneyHint(t.netMonthly)} 목표`;
       kTs.textContent = "⚠ '자동조절' 자산이 없어 비교만 표시됩니다";
     } else if (s.shortfallYears === 0) {
       kT.textContent = "✅ 전 기간 충족";
@@ -2894,7 +2880,7 @@
 
     // Y축 그리드 및 백만원 단위 눈금
     const yTicks = 5;
-    ctx.font = "11.5px Pretendard, Malgun Gothic, sans-serif";
+    ctx.font = "13px Pretendard, Malgun Gothic, sans-serif";
     ctx.textAlign = "right";
     ctx.textBaseline = "middle";
 
@@ -2911,7 +2897,7 @@
 
       ctx.fillStyle = cssVar("--text-muted", "#94a3b8");
       ctx.fillText(
-        `${val >= 10 ? val.toFixed(0) : val.toFixed(1)}백만`,
+        fmtAxisMoney(val),
         padLeft - 8,
         y
       );
@@ -2920,9 +2906,9 @@
     // Y축 단위 라벨
     ctx.save();
     ctx.fillStyle = cssVar("--text-secondary", "#cbd5e1");
-    ctx.font = "bold 11px Pretendard, sans-serif";
+    ctx.font = "bold 12.5px Pretendard, sans-serif";
     ctx.textAlign = "left";
-    ctx.fillText("단위: 백만원/월", 8, 12);
+    ctx.fillText("단위: 원/월", 8, 12);
     ctx.restore();
 
     const n = records.length;
@@ -2994,12 +2980,12 @@
 
       if (shouldDrawLabel) {
         ctx.fillStyle = cssVar("--text-muted", "#94a3b8");
-        ctx.font = "11px Pretendard, sans-serif";
+        ctx.font = "12.5px Pretendard, sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "top";
         ctx.fillText(`${r.age}세`, cx, padTop + plotH + 6);
         ctx.fillStyle = cssVar("--text-muted", "#64748b");
-        ctx.font = "10px Pretendard, sans-serif";
+        ctx.font = "12px Pretendard, sans-serif";
         ctx.fillText(`(${r.year})`, cx, padTop + plotH + 20);
       }
     }
@@ -3030,7 +3016,7 @@
       ctx.restore();
     }
 
-    // 목표 CIF 점선
+    // 목표 생활비 점선
     const tgtPts = netPoints.filter((p) => p.record.target !== null);
     if (tgtPts.length > 0) {
       ctx.save();
@@ -3090,7 +3076,7 @@
 
     // Y축 그리드
     const yTicks = 4;
-    ctx.font = "11px Pretendard, sans-serif";
+    ctx.font = "12.5px Pretendard, sans-serif";
     ctx.textAlign = "right";
     ctx.textBaseline = "middle";
     for (let i = 0; i <= yTicks; i++) {
@@ -3103,7 +3089,7 @@
       ctx.stroke();
 
       ctx.fillStyle = cssVar("--text-muted", "#94a3b8");
-      ctx.fillText(`${Math.round(val).toLocaleString()}백만`, padLeft - 8, y);
+      ctx.fillText(fmtAxisMoney(val), padLeft - 8, y);
     }
 
     const n = records.length;
@@ -3156,7 +3142,7 @@
 
       if (r.age % 5 === 0 || i === 0 || i === n - 1) {
         ctx.fillStyle = cssVar("--text-muted", "#94a3b8");
-        ctx.font = "11px Pretendard, sans-serif";
+        ctx.font = "12.5px Pretendard, sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "top";
         ctx.fillText(`${r.age}세 (${r.year})`, cx, padTop + plotH + 8);
@@ -3189,8 +3175,10 @@
       if (top + rect.height > window.innerHeight - 12) {
         top = e.clientY - rect.height - pad;
       }
-      tooltip.style.left = `${Math.max(8, left)}px`;
-      tooltip.style.top = `${Math.max(8, top)}px`;
+      // 큰 글자 모드(body zoom)에서는 화면 좌표를 확대 비율로 나눠야 커서 옆에 정확히 놓입니다.
+      const z = parseFloat(getComputedStyle(document.body).zoom) || 1;
+      tooltip.style.left = `${Math.max(8, left) / z}px`;
+      tooltip.style.top = `${Math.max(8, top) / z}px`;
     }
 
     if (cifCanvas) {
@@ -3307,15 +3295,15 @@
           <div class="tt-summary-box">
             <div class="tt-row" style="color: #38bdf8; font-size: 13.5px; font-weight: 800; margin-bottom: 4px;">
               <span><span class="color-dot" style="background: #ffffff; border: 2px solid #38bdf8; vertical-align: middle; margin-right: 6px;"></span>최종 세후 실수령액 (Net CIF):</span>
-              <strong style="font-size: 14.5px;">${fmtKoreanMoneyHint(r.netCif)} / 월 <span style="font-size: 11.5px; font-weight: normal; color: #94a3b8;">(연 ${fmtKoreanMoneyHint(r.netCif * 12)})</span></strong>
+              <strong style="font-size: 14.5px;">${fmtKoreanMoneyHint(r.netCif)} / 월 <span style="font-size: 13px; font-weight: normal; color: #94a3b8;">(연 ${fmtKoreanMoneyHint(r.netCif * 12)})</span></strong>
             </div>
             ${r.target !== null ? `
-              <div class="tt-row" style="color: #facc15; font-size: 11.5px;">
-                <span>🎯 목표 CIF: ${fmtKoreanMoneyHint(r.target)} / 월</span>
+              <div class="tt-row" style="color: #facc15; font-size: 13px;">
+                <span>🎯 목표 생활비: ${fmtKoreanMoneyHint(r.target)} / 월</span>
                 <strong>${r.shortfall > 0.005 ? `부족 ${fmtKoreanMoneyHint(r.shortfall)}` : "목표 달성 ✓"}</strong>
               </div>` : ""}
-            ${r.fillDesc ? `<div style="font-size: 11px; color: #fde68a; margin-top: 2px;">⚡ 목표충족 자동인출(월평균): ${r.fillDesc}</div>` : ""}
-            <div style="font-size: 11px; color: #cbd5e1; margin-top: 5px; line-height: 1.45; border-top: 1px dashed #475569; padding-top: 5px;">
+            ${r.fillDesc ? `<div style="font-size: 12.5px; color: #fde68a; margin-top: 2px;">⚡ 목표충족 자동인출(월평균): ${r.fillDesc}</div>` : ""}
+            <div style="font-size: 12.5px; color: #cbd5e1; margin-top: 5px; line-height: 1.45; border-top: 1px dashed #475569; padding-top: 5px;">
               ℹ️ <strong>산출 로직 요약</strong>: 과세방식 [${r.chosenTaxRule}]${limitHint}<br/>
               · 건강보험: ${nhisDesc}
             </div>
@@ -3412,8 +3400,10 @@
       if (top + rect.height > window.innerHeight - 12) {
         top = e.clientY - rect.height - pad;
       }
-      tooltip.style.left = `${Math.max(8, left)}px`;
-      tooltip.style.top = `${Math.max(8, top)}px`;
+      // 큰 글자 모드(body zoom)에서는 화면 좌표를 확대 비율로 나눠야 커서 옆에 정확히 놓입니다.
+      const z = parseFloat(getComputedStyle(document.body).zoom) || 1;
+      tooltip.style.left = `${Math.max(8, left) / z}px`;
+      tooltip.style.top = `${Math.max(8, top) / z}px`;
     }
 
     const cells = document.querySelectorAll("#simTableBody .balance-cell");
@@ -3475,7 +3465,7 @@
           <div class="tt-row" style="color: ${d.financialTotal >= 0 ? 'var(--accent-blue)' : 'var(--accent-rose)'}; font-size: 13px;"><span>금융자산 연간 순증감:</span><strong>${fmtDelta(d.financialTotal)}</strong></div>
           <div class="tt-row" style="color: #ec4899;"><span>거주주택 순가치 변동:</span><strong>${fmtDelta(d.houseEquity)}</strong></div>
           <div class="tt-row" style="color: #10b981; font-weight: bold;"><span>순자산 연간 순증감:</span><strong>${fmtDelta(d.netWorth)}</strong></div>
-          <div style="margin-top: 5px; font-size: 11px; color: #94a3b8;">* 전년 기말(또는 초기) 대비 당해 연도 기말 잔액의 증감액입니다.</div>
+          <div style="margin-top: 5px; font-size: 12.5px; color: #94a3b8;">* 전년 기말(또는 초기) 대비 당해 연도 기말 잔액의 증감액입니다.</div>
         `;
         tooltip.style.display = "block";
         positionTooltip(e);
@@ -3507,7 +3497,7 @@
             <div class="tt-row"><span>├ 만기 이익 과세(연):</span><strong>-${fmtKoreanMoneyHint(r.isaTax)}</strong></div>
             <div class="tt-row"><span>├ 이전 추가 세액공제(연):</span><strong>${fmtKoreanMoneyHint(r.isaCredit)}</strong></div>
             <div class="tt-row"><span>└ 기말 ISA 잔액:</span><strong>${fmtKoreanMoneyHint(r.balances.isa)}</strong></div>
-            <div style="font-size: 11px; color: #94a3b8; margin-top: 5px; line-height: 1.4;">
+            <div style="font-size: 12.5px; color: #94a3b8; margin-top: 5px; line-height: 1.4;">
               * 만기 때만 인출·이전이 일어납니다. 이익 중 비과세 한도 초과분에 9.9% 분리과세, 이전액의 10%(연 최대 300만원) 세액공제(그 해 소득세 한도 내).
             </div>`;
         } else if (assetKey === "salary") {
@@ -3520,7 +3510,7 @@
             <div class="tt-row" style="color: #fda4af;"><span>├ 소득세·지방소득세:</span><strong>-${fmtKoreanMoneyHint(sd.taxMonthly)} / 월</strong></div>
             <div class="tt-row" style="color: #38bdf8; font-weight: 800;"><span>└ 세후 실수령액(Net):</span><strong>${fmtKoreanMoneyHint(sd.netMonthly)} / 월</strong></div>
             <div class="tt-divider"></div>
-            <div style="font-size: 11px; color: #94a3b8; line-height: 1.4;">
+            <div style="font-size: 12.5px; color: #94a3b8; line-height: 1.4;">
               * 근로 기간: <b>${sd.startAge}세부터 ${sd.workYears}년 동안</b> 재직<br/>
               * 직장가입자 건강보험(3.545%+장기요양)이 적용되어 지역건보료가 부과되지 않습니다.
             </div>
@@ -3534,8 +3524,8 @@
             <div class="tt-row" style="color: #f59e0b;"><span>├ 배당금 수령액:</span><strong>${fmtKoreanMoneyHint(sd.divMonthly)} / 월</strong></div>
             <div class="tt-row" style="color: #38bdf8;"><span>└ 주식 매도 인출액:</span><strong>${fmtKoreanMoneyHint(sd.sellMonthly)} / 월</strong></div>
             <div class="tt-divider"></div>
-            <div style="font-size: 11px; color: #94a3b8; line-height: 1.4;">
-              * 인출 모드: <b>${sd.isAuto ? "목표 CIF 자동조절 (부족분 매도)" : sd.sellMode === "fixed" ? "매월 정액 매도" : sd.sellMode === "rate" ? "연 정률 매도" : "배당금만 수령"}</b><br/>
+            <div style="font-size: 12.5px; color: #94a3b8; line-height: 1.4;">
+              * 인출 모드: <b>${sd.isAuto ? "목표 생활비 자동조절 (부족분 매도)" : sd.sellMode === "fixed" ? "매월 정액 매도" : sd.sellMode === "rate" ? "연 정률 매도" : "배당금만 수령"}</b><br/>
               * 연간 기준: 배당 ${fmtKoreanMoneyHint(sd.divMonthly * 12)}, 매도 ${fmtKoreanMoneyHint(sd.sellMonthly * 12)}
             </div>
           `;
@@ -3548,22 +3538,22 @@
             <div class="tt-title">${r.age}세 (${r.year}년) 퇴직연금 DC CIF 계산 과정</div>
             <div class="tt-row"><span>월간 총 CIF:</span><strong>${fmtKoreanMoneyHint(ad.totalMonthly)} / 월</strong></div>
             <div class="tt-divider"></div>
-            <div class="tt-row" style="color: #a5f3fc; font-size: 11px;"><span>구성 비중:</span><span>성장형 ${ad.growthRatio || 60}% (${ad.growthReturnRate || 5.0}%) / 배당형 ${ad.dividendRatio || 40}% (${ad.dividendReturnRate || 3.5}%)</span></div>
+            <div class="tt-row" style="color: #a5f3fc; font-size: 12.5px;"><span>구성 비중:</span><span>성장형 ${ad.growthRatio || 60}% (${ad.growthReturnRate || 5.0}%) / 배당형 ${ad.dividendRatio || 40}% (${ad.dividendReturnRate || 3.5}%)</span></div>
             ${divPart}
             ${sellPart}
             <div class="tt-row"><span>├ 연초 평가액:</span><strong>${fmtKoreanMoneyHint(ad.startBal)}</strong></div>
             <div class="tt-row" style="color: #10b981;"><span>├ 연간 수령한도:</span><strong>${limitStr}</strong></div>
             ${ad.capAnnualLimit
-              ? `<div class="tt-row" style="color: #67e8f9; font-size: 11px;"><span>├ 사적연금 절세 한도:</span><strong>연금저축+IRP 합산 연 1,500만원(월 125만원) 캡 적용</strong></div>
-                 <div class="tt-row" style="color: #a7f3d0; font-size: 11px;"><span>├ 당해년 합산 인출액:</span><strong>월 ${fmtKoreanMoneyHint(ad.sharedMonthlyTotal || ad.totalMonthly)} (연 ${fmtKoreanMoneyHint(ad.sharedAnnualTotal || ad.totalMonthly * 12)} / 1,500만원)</strong></div>`
+              ? `<div class="tt-row" style="color: #67e8f9; font-size: 12.5px;"><span>├ 사적연금 절세 한도:</span><strong>연금저축+IRP 합산 연 1,500만원(월 125만원) 캡 적용</strong></div>
+                 <div class="tt-row" style="color: #a7f3d0; font-size: 12.5px;"><span>├ 당해년 합산 인출액:</span><strong>월 ${fmtKoreanMoneyHint(ad.sharedMonthlyTotal || ad.totalMonthly)} (연 ${fmtKoreanMoneyHint(ad.sharedAnnualTotal || ad.totalMonthly * 12)} / 1,500만원)</strong></div>`
               : ""
             }
             ${ad.isAuto
-              ? `<div class="tt-row" style="color: #facc15;"><span>└ 목표 CIF 자동인출:</span><strong>${fmtKoreanMoneyHint(ad.fillMonthly)} / 월</strong></div>`
+              ? `<div class="tt-row" style="color: #facc15;"><span>└ 목표 생활비 자동인출:</span><strong>${fmtKoreanMoneyHint(ad.fillMonthly)} / 월</strong></div>`
               : `<div class="tt-row" style="color: #38bdf8;"><span>└ 직접 설정 인출액:</span><strong>${fmtKoreanMoneyHint(ad.manualMonthly)} / 월 (${ad.mode === "period" ? "기간분할" : ad.mode === "fixed" ? "월정액" : ad.mode === "rate" ? "연정률" : "수익만"})</strong></div>`
             }
             <div class="tt-divider"></div>
-            <div style="font-size: 11px; color: #94a3b8; line-height: 1.4;">
+            <div style="font-size: 12.5px; color: #94a3b8; line-height: 1.4;">
               * 연간 인출 합계: <b>${fmtKoreanMoneyHint(ad.totalMonthly * 12)} / 년</b>
             </div>
           `;
@@ -3581,16 +3571,16 @@
             <div class="tt-row"><span>├ 연초 평가액:</span><strong>${fmtKoreanMoneyHint(ad.startBal)}</strong></div>
             <div class="tt-row" style="color: #10b981;"><span>├ 연간 수령한도:</span><strong>${limitStr}</strong></div>
             ${ad.capAnnualLimit
-              ? `<div class="tt-row" style="color: #67e8f9; font-size: 11px;"><span>├ 사적연금 절세 한도:</span><strong>연금저축+IRP 합산 연 1,500만원(월 125만원) 캡 적용</strong></div>
-                 <div class="tt-row" style="color: #a7f3d0; font-size: 11px;"><span>├ 당해년 합산 인출액:</span><strong>월 ${fmtKoreanMoneyHint(ad.sharedMonthlyTotal || ad.totalMonthly)} (연 ${fmtKoreanMoneyHint(ad.sharedAnnualTotal || ad.totalMonthly * 12)} / 1,500만원)</strong></div>`
+              ? `<div class="tt-row" style="color: #67e8f9; font-size: 12.5px;"><span>├ 사적연금 절세 한도:</span><strong>연금저축+IRP 합산 연 1,500만원(월 125만원) 캡 적용</strong></div>
+                 <div class="tt-row" style="color: #a7f3d0; font-size: 12.5px;"><span>├ 당해년 합산 인출액:</span><strong>월 ${fmtKoreanMoneyHint(ad.sharedMonthlyTotal || ad.totalMonthly)} (연 ${fmtKoreanMoneyHint(ad.sharedAnnualTotal || ad.totalMonthly * 12)} / 1,500만원)</strong></div>`
               : ""
             }
             ${ad.isAuto
-              ? `<div class="tt-row" style="color: #facc15;"><span>└ 목표 CIF 자동인출:</span><strong>${fmtKoreanMoneyHint(ad.fillMonthly)} / 월</strong></div>`
+              ? `<div class="tt-row" style="color: #facc15;"><span>└ 목표 생활비 자동인출:</span><strong>${fmtKoreanMoneyHint(ad.fillMonthly)} / 월</strong></div>`
               : `<div class="tt-row" style="color: #38bdf8;"><span>└ 직접 설정 인출액:</span><strong>${fmtKoreanMoneyHint(ad.manualMonthly)} / 월 (${ad.mode === "period" ? "기간분할" : ad.mode === "fixed" ? "월정액" : ad.mode === "rate" ? "연정률" : "수익만"})</strong></div>`
             }
             <div class="tt-divider"></div>
-            <div style="font-size: 11px; color: #94a3b8; line-height: 1.4;">
+            <div style="font-size: 12.5px; color: #94a3b8; line-height: 1.4;">
               * 연간 인출 합계: <b>${fmtKoreanMoneyHint(ad.totalMonthly * 12)} / 년</b>
             </div>
           `;
@@ -3603,22 +3593,22 @@
             <div class="tt-title">${r.age}세 (${r.year}년) 연금저축 CIF 계산 과정</div>
             <div class="tt-row"><span>월간 총 CIF:</span><strong>${fmtKoreanMoneyHint(ad.totalMonthly)} / 월</strong></div>
             <div class="tt-divider"></div>
-            <div class="tt-row" style="color: #ddd6fe; font-size: 11px;"><span>구성 비중:</span><span>성장형 ${ad.growthRatio || 60}% (${ad.growthReturnRate || 5.0}%) / 배당형 ${ad.dividendRatio || 40}% (${ad.dividendReturnRate || 3.5}%)</span></div>
+            <div class="tt-row" style="color: #ddd6fe; font-size: 12.5px;"><span>구성 비중:</span><span>성장형 ${ad.growthRatio || 60}% (${ad.growthReturnRate || 5.0}%) / 배당형 ${ad.dividendRatio || 40}% (${ad.dividendReturnRate || 3.5}%)</span></div>
             ${divPart}
             ${sellPart}
             <div class="tt-row"><span>├ 연초 평가액:</span><strong>${fmtKoreanMoneyHint(ad.startBal)}</strong></div>
             <div class="tt-row" style="color: #10b981;"><span>├ 연간 수령한도:</span><strong>${limitStr}</strong></div>
             ${ad.capAnnualLimit
-              ? `<div class="tt-row" style="color: #67e8f9; font-size: 11px;"><span>├ 사적연금 절세 한도:</span><strong>연금저축+IRP 합산 연 1,500만원(월 125만원) 캡 적용</strong></div>
-                 <div class="tt-row" style="color: #a7f3d0; font-size: 11px;"><span>├ 당해년 합산 인출액:</span><strong>월 ${fmtKoreanMoneyHint(ad.sharedMonthlyTotal || ad.totalMonthly)} (연 ${fmtKoreanMoneyHint(ad.sharedAnnualTotal || ad.totalMonthly * 12)} / 1,500만원)</strong></div>`
+              ? `<div class="tt-row" style="color: #67e8f9; font-size: 12.5px;"><span>├ 사적연금 절세 한도:</span><strong>연금저축+IRP 합산 연 1,500만원(월 125만원) 캡 적용</strong></div>
+                 <div class="tt-row" style="color: #a7f3d0; font-size: 12.5px;"><span>├ 당해년 합산 인출액:</span><strong>월 ${fmtKoreanMoneyHint(ad.sharedMonthlyTotal || ad.totalMonthly)} (연 ${fmtKoreanMoneyHint(ad.sharedAnnualTotal || ad.totalMonthly * 12)} / 1,500만원)</strong></div>`
               : ""
             }
             ${ad.isAuto
-              ? `<div class="tt-row" style="color: #facc15;"><span>└ 목표 CIF 자동인출:</span><strong>${fmtKoreanMoneyHint(ad.fillMonthly)} / 월</strong></div>`
+              ? `<div class="tt-row" style="color: #facc15;"><span>└ 목표 생활비 자동인출:</span><strong>${fmtKoreanMoneyHint(ad.fillMonthly)} / 월</strong></div>`
               : `<div class="tt-row" style="color: #38bdf8;"><span>└ 직접 설정 인출액:</span><strong>${fmtKoreanMoneyHint(ad.manualMonthly)} / 월 (${ad.mode === "period" ? "기간분할" : ad.mode === "fixed" ? "월정액" : ad.mode === "rate" ? "연정률" : "수익만"})</strong></div>`
             }
             <div class="tt-divider"></div>
-            <div style="font-size: 11px; color: #94a3b8; line-height: 1.4;">
+            <div style="font-size: 12.5px; color: #94a3b8; line-height: 1.4;">
               * 연간 인출 합계: <b>${fmtKoreanMoneyHint(ad.totalMonthly * 12)} / 년</b>
             </div>
           `;
@@ -3632,7 +3622,7 @@
             <div class="tt-row"><span>├ 확정 수령 기간:</span><strong>${ad.payoutYears}년 동안</strong></div>
             <div class="tt-row"><span>├ 약정 월 수령액:</span><strong>${fmtKoreanMoneyHint(ad.monthlyPayout)} / 월</strong></div>
             <div class="tt-divider"></div>
-            <div style="font-size: 11px; color: #94a3b8; line-height: 1.4;">
+            <div style="font-size: 12.5px; color: #94a3b8; line-height: 1.4;">
               * ${ad.isTaxFree ? "10년 이상 유지 비과세 연금보험 (세금·건보료 완전 제외)" : "일반 과세 연금보험"}<br/>
               * 연간 확정 수령액: <b>${fmtKoreanMoneyHint(ad.totalMonthly * 12)} / 년</b>
             </div>
@@ -3645,7 +3635,7 @@
             <div class="tt-divider"></div>
             <div class="tt-row"><span>├ 기준 개시나이:</span><strong>65세 (설정 개시: ${ad.startAge}세)</strong></div>
             <div class="tt-row"><span>├ 기준 월 예상액:</span><strong>${fmtKoreanMoneyHint(ad.baseAmount)} / 월</strong></div>
-            <div style="font-size: 11px; color: #94a3b8; margin-top: 5px; line-height: 1.4;">
+            <div style="font-size: 12.5px; color: #94a3b8; margin-top: 5px; line-height: 1.4;">
               * 조기/연기 규칙 및 매년 물가상승률이 누적 반영된 실수령 예상액입니다.
             </div>
           `;
@@ -3656,7 +3646,7 @@
             <div class="tt-row"><span>월간 수령액:</span><strong>${fmtKoreanMoneyHint(ad.totalMonthly)} / 월</strong></div>
             <div class="tt-divider"></div>
             <div class="tt-row"><span>├ 가입 여부:</span><strong>${ad.useRm ? `가입 (${ad.startAge}세 개시)` : "미가입"}</strong></div>
-            <div style="font-size: 11px; color: #94a3b8; margin-top: 5px; line-height: 1.4;">
+            <div style="font-size: 12.5px; color: #94a3b8; margin-top: 5px; line-height: 1.4;">
               * 한국주택금융공사(HF) 지급률표 기준 종신정액 수령액 (비과세 현금흐름)
             </div>
           `;
@@ -3687,9 +3677,9 @@
         tooltip.innerHTML = `
           <div class="tt-title">${r.age}세 (${r.year}년) 세금 세부 부과 내역</div>
           <div class="tt-row" style="color: #fda4af; font-size: 13px;"><span>월간 총 세금:</span><strong>-${fmtKoreanMoneyHint(r.tax)} / 월</strong></div>
-          <div class="tt-row" style="color: #94a3b8; font-size: 11px;"><span>└ 연간 환산 총 세액:</span><strong>-${fmtKoreanMoneyHint(r.tax * 12)} / 년</strong></div>
+          <div class="tt-row" style="color: #94a3b8; font-size: 12.5px;"><span>└ 연간 환산 총 세액:</span><strong>-${fmtKoreanMoneyHint(r.tax * 12)} / 년</strong></div>
           <div class="tt-divider"></div>
-          <div style="font-size: 11.5px; font-weight: 700; color: #cbd5e1; margin-bottom: 4px;">[원천별 세금 부과 내역 (월 기준 / 연 환산)]</div>
+          <div style="font-size: 13px; font-weight: 700; color: #cbd5e1; margin-bottom: 4px;">[원천별 세금 부과 내역 (월 기준 / 연 환산)]</div>
           
           <div class="tt-row" style="opacity: ${(tb.salaryTax || 0) > 0.0001 ? "1" : "0.5"}; color: #5eead4;">
             <span>├ 근로소득세 (근로소득공제·세액공제 반영):</span>
@@ -3732,7 +3722,7 @@
           </div>
 
           <div class="tt-divider"></div>
-          <div style="font-size: 11px; color: #94a3b8; line-height: 1.4;">
+          <div style="font-size: 12.5px; color: #94a3b8; line-height: 1.4;">
             * 사적연금 과세 판정: <b>${r.chosenTaxRule}</b><br/>
             ${r.taxSavedAnnual > 0.001 ? `* 분리/종합 자동비교로 연간 <b>${fmtKoreanMoneyHint(r.taxSavedAnnual)}</b> 절세됨` : ""}
           </div>
@@ -4302,7 +4292,7 @@
       <table class="ps-table"><tbody>
         <tr><th>계산 기간</th><td>${m.currentAge}세 ~ ${m.endAge}세</td><th>물가상승률</th><td>${m.inflationRate}%</td></tr>
         <tr><th>값 기준</th><td>${modeTxt}</td><th>보험료율 기준</th><td>${rateTxt} (건보 ${tx.nhisRate}%, 장기요양 ${tx.ltciRateOfNhis}%, 점수당 ${tx.nhisPointValue}원)</td></tr>
-        <tr><th>목표 CIF</th><td>${t.enabled ? `월 ${t.netMonthly}백만원 (${t.measure === "net" ? "세후" : "세전"}, ${t.basis === "real" ? "현재가치" : "명목"}, ${t.startAge}세부터)` : "미설정"}</td><th>사적연금 과세</th><td>${esc(tx.privatePensionOver15MMode)}</td></tr>
+        <tr><th>목표 생활비</th><td>${t.enabled ? `월 ${t.netMonthly}백만원 (${t.measure === "net" ? "세후" : "세전"}, ${t.basis === "real" ? "현재가치" : "명목"}, ${t.startAge}세부터)` : "미설정"}</td><th>사적연금 과세</th><td>${esc(tx.privatePensionOver15MMode)}</td></tr>
       </tbody></table>
       ${(currentState.events || []).length ? `<h3>생애 이벤트</h3><table class="ps-table"><tbody>${[...currentState.events].sort((x, y) => x.age - y.age).map((e) => `<tr><td>${esc(e.age)}세</td><td>${esc(e.label || "")}</td><td>${e.kind === "in" ? "수입 +" : "지출 -"}${esc(e.amount)}백만원${Number(e.years) > 1 ? ` × ${esc(e.years)}년` : ""}${Number(e.growth) ? ` (연 ${esc(e.growth)}% 인상)` : ""}${e.fixed ? "(명목 고정)" : "(현재가치)"}</td></tr>`).join("")}</tbody></table>` : ""}
       <h3>자산별 입력 요약</h3>
@@ -4331,7 +4321,7 @@
     const res = window.SimulatorAnalysis.runWithdrawalStrategies(window.SimulatorEngine, currentState);
     if (!res.applicable) {
       out.innerHTML = currentState.target.enabled
-        ? '<p class="hint">목표 CIF 자동조절이 켜져 있으면 인출 방식이 자동으로 정해지므로 비교하지 않습니다. 자동조절을 끄면 비교할 수 있습니다.</p>'
+        ? '<p class="hint">목표 생활비 자동조절이 켜져 있으면 인출 방식이 자동으로 정해지므로 비교하지 않습니다. 자동조절을 끄면 비교할 수 있습니다.</p>'
         : '<p class="hint">비교할 계좌(퇴직연금 DC·IRP·연금저축, 평가액 > 0)가 없습니다.</p>';
       return;
     }
@@ -4416,7 +4406,7 @@
     if (late.startAge > res.ref) sentences.push(`${late.startAge}세 연기수령은 ${res.ref}세 기준수령보다 ${fmtAgeYM(late[be])} 이후부터 누적 수령액이 앞섭니다(월 수령액 +${Math.round((late.factor - 1) * 100)}%).`);
     const endKey = res.userEndAge >= 90 ? 90 : 85;
     const ranked = [early, ref, late].filter((o, i, arr) => arr.indexOf(o) === i).sort((x, y) => y[cum][endKey] - x[cum][endKey]);
-    sentences.push(`${endKey}세까지 누적 수령액은 ${ranked.map((o) => `${o.startAge}세 개시 ${Math.round(o[cum][endKey])}백만원`).join(" > ")} 순입니다.`);
+    sentences.push(`${endKey}세까지 누적 수령액은 ${ranked.map((o) => `${o.startAge}세 개시 ${fmtKoreanMoneyHint(o[cum][endKey])}`).join(" > ")} 순입니다.`);
     out.innerHTML = `
       <p class="np-sum">${sentences.map(esc).join("<br/>")}</p>
       <div class="np-chart">${npLineSvg(res, key, res.userEndAge)}</div>
@@ -4511,14 +4501,14 @@
         </div>
         <p class="hint">기준: ${basisTxt} · ${r.startAge}세부터 ${r.endAge}세까지 매년 목표를 채우는 조건(미달 연도 0). 부족분은 ${r.accounts.length}개 금융자산에서 우선순위대로 인출한다고 가정합니다.
           ②는 금융자산 평가액(퇴직연금 DC·IRP·연금저축·주식)을 같은 비율로 키우거나 줄여 찾은 값이며, 국민연금·주택연금·개인연금 월 수령액은 그대로입니다.</p>
-        <button type="button" id="reverseApply" class="btn">이 목표를 '목표 CIF 자동조절'에 적용</button>`;
+        <button type="button" id="reverseApply" class="btn">이 목표를 '목표 생활비 자동조절'에 적용</button>`;
       document.getElementById("reverseApply").addEventListener("click", () => {
         currentState.target.netMonthly = r.target;
         currentState.target.enabled = true;
         rebuildAllControls();
         recalculateAndRender();
         scheduleAutoSave();
-        setSaveStatus(`목표 CIF ${r.target}백만원 적용됨`);
+        setSaveStatus(`목표 생활비 ${r.target}백만원 적용됨`);
       });
     } catch (e) {
       out.innerHTML = '<p class="hint">계산 중 오류가 발생했습니다: ' + esc(e.message) + "</p>";
@@ -4575,7 +4565,7 @@
       out.innerHTML = `
         <div class="mc-head">
           <div class="mc-big ${tone}">${pctTxt}%</div>
-          <div>종료 나이(${r.ages[r.ages.length - 1]}세)까지 금융자산이 유지될 확률${currentState.target.enabled ? " (목표 CIF 미달 없음 포함)" : ""}
+          <div>종료 나이(${r.ages[r.ages.length - 1]}세)까지 금융자산이 유지될 확률${currentState.target.enabled ? " (목표 생활비 미달 없음 포함)" : ""}
             <div class="hint">${r.n.toLocaleString()}회 · 연 변동성 ${(r.sigma * 100).toFixed(0)}% · 현재가치 기준${r.depletionCount ? ` · 소진 ${r.depletionCount}회(중앙 ${r.medianDepletionAge}세)` : ""}</div></div>
         </div>
         <div class="table-wrapper"><table class="sim-table"><thead><tr><th>종료 시점 금융자산 (백만원)</th><th>하위 10%</th><th>중앙값</th><th>상위 10%</th></tr></thead>
@@ -4626,7 +4616,7 @@
             <td><strong>${man(x.safeMonthly)}</strong></td>
             <td class="${cls(x.safeDelta, 0.005)}">${x.key === "base" ? "—" : sgn(x.safeDelta, man)}</td></tr>`).join("")}
         </tbody></table></div>
-        <p class="hint">"같은 하락이 나중에"와 비교하면 같은 충격이라도 퇴직 직후에 오면 훨씬 불리한 <strong>순서 위험</strong>을 볼 수 있습니다. 충격은 주식형 자산(주식, 계좌형 연금의 성장형 비중)의 연 수익률에 더한 값이며 개인연금·국민연금·주택은 변동하지 않습니다. "지킬 수 있는 월 생활비"는 목표 CIF 방식으로 시작 나이부터 종료 나이까지 매년 채울 수 있는 최대 금액입니다. 같은 입력은 항상 같은 결과가 나옵니다.</p>`;
+        <p class="hint">"같은 하락이 나중에"와 비교하면 같은 충격이라도 퇴직 직후에 오면 훨씬 불리한 <strong>순서 위험</strong>을 볼 수 있습니다. 충격은 주식형 자산(주식, 계좌형 연금의 성장형 비중)의 연 수익률에 더한 값이며 개인연금·국민연금·주택은 변동하지 않습니다. "지킬 수 있는 월 생활비"는 목표 생활비 방식으로 시작 나이부터 종료 나이까지 매년 채울 수 있는 최대 금액입니다. 같은 입력은 항상 같은 결과가 나옵니다.</p>`;
     } catch (e) {
       out.innerHTML = '<p class="hint">계산 중 오류가 발생했습니다: ' + esc(e.message) + "</p>";
     } finally {
@@ -4760,7 +4750,7 @@
     const pct = (v) => (v === null || v === undefined ? "-" : Math.round(v * 100) + "%");
     el.textContent = `세후 ${pct(r.netRatio)} · 세전 ${pct(r.grossRatio)}`;
     const pts = [65, 75, 85].filter((k) => r.at[k]).map((k) => `${k}세 ${pct(r.at[k].net)}`).join(" · ");
-    sub.textContent = `${r.retireAge}세 은퇴 직전 월 급여 ${r.refGross.toFixed(2)}백만원(현재가치) 대비 은퇴 후 평균${pts ? " · 세후 " + pts : ""}`;
+    sub.textContent = `${r.retireAge}세 은퇴 직전 월 급여 ${fmtKoreanMoneyHint(r.refGross)}(오늘 돈 가치) 대비 은퇴 후 평균${pts ? " · 세후 " + pts : ""}`;
   }
 
   function performRenderNow() {

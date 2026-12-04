@@ -52,7 +52,7 @@
       });
     }
 
-    // 3) 목표 CIF 미달
+    // 3) 목표 생활비 미달
     const s = sim.summary;
     if (s.targetEnabled && s.shortfallYears > 0) {
       list.push({
@@ -200,7 +200,7 @@
     // 생활비 곡선 점검
     const sps = t.spending;
     if (sps && sps.enabled) {
-      if (!t.enabled) add("warn", "생활비 곡선을 켰지만 '목표 CIF 자동조절'이 꺼져 있어 반영되지 않습니다. 목표 CIF 자동조절을 켜세요.");
+      if (!t.enabled) add("warn", "생활비 곡선을 켰지만 '목표 생활비 자동조절'이 꺼져 있어 반영되지 않습니다. 목표 생활비 자동조절을 켜세요.");
       if (sps.midUntilAge <= sps.activeUntilAge) add("info", "생활비 중간기 종료 나이가 활동기 종료 나이보다 크지 않아 중간기 비율이 적용되지 않습니다.");
       if (sps.midRatio > 100 || sps.lateRatio > 100) add("info", "고령기 생활비 비율이 100%를 넘습니다. 의도한 값인지 확인하세요(보통 활동기보다 줄어듭니다).");
       if (sps.healthMonthly * 12 >= 36) add("warn", `의료·돌봄비가 월 ${sps.healthMonthly}백만원(연 ${(sps.healthMonthly * 12).toFixed(0)}백만원)입니다. 단위(백만원)를 확인하세요.`);
@@ -315,7 +315,7 @@
 
   /**
    * 연도별 수익률을 무작위로 흔들어 N번 돌립니다(주식형 자산에 연 변동성 sigma 적용, 평균은 입력 수익률 유지).
-   * 성공 = 종료 나이 전에 금융자산이 소진되지 않고, 목표 CIF를 켰다면 미달 연도가 없음.
+   * 성공 = 종료 나이 전에 금융자산이 소진되지 않고, 목표 생활비를 켰다면 미달 연도가 없음.
    * opts: { n=500, sigma=0.15, seed=20260101, chunk=20, onProgress(done,n) } — 비동기로 UI를 양보하며 실행.
    */
   async function runMonteCarlo(E, state, opts) {
@@ -365,7 +365,7 @@
   }
 
   // ---- 목표 역산 ----
-  /** 목표 CIF를 켜고 금융자산을 '자동조절'로 돌려 목표를 지킬 수 있는지 시험할 상태를 만듭니다. */
+  /** 목표 생활비를 켜고 금융자산을 '자동조절'로 돌려 목표를 지킬 수 있는지 시험할 상태를 만듭니다. */
   function prepReverse(E, state, targetMonthly, assetScale) {
     const st = clone(state);
     st.meta.valueMode = "nominal"; // 목표 달성 판정은 엔진 내부 기준(명목)에서 하고, 금액 표시는 목표 기준(현재가치/명목)을 따름

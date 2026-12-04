@@ -21,14 +21,14 @@
     .cta a { text-decoration: none; padding: 11px 16px; border-radius: 10px; font-weight: 700; font-size: 14.5px; border: 1px solid var(--border-color); color: var(--text-primary); background: var(--bg-card); }
     .cta a.primary { background: linear-gradient(135deg, #2563eb, #0284c7); border-color: transparent; color: #fff; }
     .cta a:hover { border-color: var(--accent-blue); }
-    .status { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; font-size: 12.5px; }
+    .status { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; font-size: 13.5px; }
     .status span { padding: 4px 10px; border-radius: 999px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-secondary); }
     .status .ok { color: var(--accent-emerald); } .status .warn { color: var(--accent-amber); }
     .hero-art svg { width: 100%; height: auto; display: block; }
     .hero-art .bar1 { fill: var(--c-salary); } .hero-art .bar2 { fill: var(--c-irp); } .hero-art .bar3 { fill: var(--c-np); } .hero-art .bar4 { fill: var(--c-stock); }
     .hero-art .net { fill: none; stroke: var(--c-net); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
     .hero-art .base { stroke: var(--border-strong); stroke-width: 1.5; }
-    .hero-art text { fill: var(--text-muted); font-size: 12px; }
+    .hero-art text { fill: var(--text-muted); font-size: 13px; }
     h2.sec { font-size: 18px; margin: 30px 0 4px; }
     p.sec-sub { color: var(--text-muted); font-size: 13.5px; margin-bottom: 12px; }
     .journey { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; counter-reset: step; position: relative; }
@@ -38,19 +38,19 @@
     .journey .no { display: inline-flex; width: 26px; height: 26px; border-radius: 50%; align-items: center; justify-content: center; background: var(--accent-blue); color: var(--on-accent); font-weight: 800; font-size: 13px; }
     .journey .ic { font-size: 28px; float: right; line-height: 1; }
     .journey b { display: block; margin: 10px 0 4px; font-size: 15px; color: var(--text-primary); }
-    .journey small { display: block; font-size: 12.5px; color: var(--text-muted); line-height: 1.5; }
+    .journey small { display: block; font-size: 13.5px; color: var(--text-muted); line-height: 1.5; }
     .journey a:not(:last-child)::after { content: "→"; position: absolute; right: -13px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 14px; z-index: 1; }
     .group { margin-top: 22px; }
     .group-h { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
     .group-h .chip { font-size: 15px; font-weight: 800; padding: 5px 12px; border-radius: 999px; background: color-mix(in srgb, var(--g) 16%, transparent); color: var(--g); }
-    .group-h .cnt { font-size: 12.5px; color: var(--text-muted); }
+    .group-h .cnt { font-size: 13.5px; color: var(--text-muted); }
     .group-h .line { flex: 1; height: 1px; background: var(--border-color); }
     .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
     .tile { display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: inherit; background: var(--bg-panel); border: 1px solid var(--border-color); border-top: 4px solid var(--g); border-radius: 14px; padding: 14px; min-height: 118px; transition: transform .12s, border-color .12s; }
     .tile:hover, .tile:focus-visible { transform: translateY(-2px); border-color: var(--g); outline: none; }
     .tile .ic { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px; background: color-mix(in srgb, var(--g) 14%, transparent); }
     .tile b { font-size: 15px; color: var(--text-primary); }
-    .tile small { font-size: 12.5px; color: var(--text-muted); line-height: 1.45; }
+    .tile small { font-size: 13.5px; color: var(--text-muted); line-height: 1.45; }
     .g-sim { --g: var(--accent-blue); } .g-plan { --g: var(--accent-purple); } .g-calc { --g: var(--accent-emerald); } .g-learn { --g: var(--accent-amber); } .g-std { --g: var(--soft-teal); }
     @media (prefers-reduced-motion: reduce) { .tile, .journey a { transition: none; } .tile:hover, .journey a:hover { transform: none; } }
     @media (max-width: 900px) {
