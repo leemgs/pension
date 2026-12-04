@@ -6,7 +6,7 @@ const docs = path.join(__dirname, "..", "docs");
 const read = (f) => fs.readFileSync(path.join(docs, f), "utf8");
 
 test("옵션 패널 4개가 접기/펼치기(details)이고 배지를 가진다", () => {
-  const html = read("simulator.html");
+  const html = read("simulation.html");
   for (const id of ["spouse-panel", "nhis-continue-panel", "basic-pension-panel", "unemployment-panel"]) {
     assert.ok(new RegExp('<details class="panel-box opt-panel" id="' + id + '">').test(html), id);
     assert.ok(html.includes('id="' + id + '-badge"'), id + " 배지");
@@ -15,7 +15,7 @@ test("옵션 패널 4개가 접기/펼치기(details)이고 배지를 가진다"
 });
 
 test("플랜 신호등 영역과 갱신 함수가 연결되어 있다", () => {
-  assert.ok(read("simulator.html").includes('id="planSignal"'));
+  assert.ok(read("simulation.html").includes('id="planSignal"'));
   const app = read("app.js");
   assert.ok(app.includes("renderPlanSignal(latestSimResult)") && app.includes("updateOptionBadges(false)") && app.includes("updateOptionBadges(true)"));
 });

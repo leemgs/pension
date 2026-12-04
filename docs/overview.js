@@ -112,18 +112,18 @@
     var dep = null;
     for (var i = 0; i < recs.length; i++) if (recs[i].balances && recs[i].balances.financialTotal < 0.01) { dep = recs[i]; break; }
     out.push({ id: "net", title: "은퇴 기간 월평균 실수령액", value: Math.round(sm.avgNetCif * 100).toLocaleString("ko-KR") + "만원",
-      sub: "세금·건보료를 뺀 금액(" + (state.meta && state.meta.valueMode === "real" ? "현재가치" : "명목") + ")", level: "info", href: "simulator.html" });
+      sub: "세금·건보료를 뺀 금액(" + (state.meta && state.meta.valueMode === "real" ? "현재가치" : "명목") + ")", level: "info", href: "simulation.html" });
     out.push(dep
-      ? { id: "life", title: "금융자산 유지", value: dep.age + "세에 소진", sub: "종료 나이 " + last.age + "세보다 " + (last.age - dep.age) + "년 먼저 바닥납니다", level: "bad", href: "simulator.html" }
-      : { id: "life", title: "금융자산 유지", value: last.age + "세까지 유지", sub: "종료 시점 금융자산 " + Math.round(last.balances.financialTotal / 100 * 10) / 10 + "억원", level: "ok", href: "simulator.html" });
+      ? { id: "life", title: "금융자산 유지", value: dep.age + "세에 소진", sub: "종료 나이 " + last.age + "세보다 " + (last.age - dep.age) + "년 먼저 바닥납니다", level: "bad", href: "simulation.html" }
+      : { id: "life", title: "금융자산 유지", value: last.age + "세까지 유지", sub: "종료 시점 금융자산 " + Math.round(last.balances.financialTotal / 100 * 10) / 10 + "억원", level: "ok", href: "simulation.html" });
     var burden = sm.effectiveDeductionRate || 0;
-    out.push({ id: "burden", title: "세금·보험료 부담률", value: (Math.round(burden * 10) / 10) + "%", sub: "수입 중 세금·건보료로 나가는 비율", level: burden > 20 ? "warn" : "info", href: "simulator.html" });
+    out.push({ id: "burden", title: "세금·보험료 부담률", value: (Math.round(burden * 10) / 10) + "%", sub: "수입 중 세금·건보료로 나가는 비율", level: burden > 20 ? "warn" : "info", href: "simulation.html" });
     var st = TR.staleness(now), ry = state.taxConfig && state.taxConfig.rateYear;
     var planOld = ry !== undefined && ry !== "custom" && Number(ry) < TR.latest;
     out.push({ id: "rates", title: "기준값 상태",
       value: planOld ? "플랜이 " + ry + "년 요율" : st.level === "ok" ? TR.latest + "년 기준 최신" : "점검 필요",
       sub: planOld ? "시뮬레이션에서 기준 연도를 " + TR.latest + "년으로 바꾸세요" : st.messages[0] || "마지막 대조 " + TR.checked,
-      level: planOld || st.level !== "ok" ? "warn" : "ok", href: planOld ? "simulator.html" : "assumptions.html" });
+      level: planOld || st.level !== "ok" ? "warn" : "ok", href: planOld ? "simulation.html" : "assumptions.html" });
     if (ye) {
       var todos = ye.checklist.filter(function (x) { return x.level === "todo"; }).length;
       out.push({ id: "yearend", title: "연말 할 일", value: todos ? todos + "개 남음" : "모두 확인", sub: "올해가 " + ye.daysLeft + "일 남았습니다", level: todos ? "warn" : "ok", href: "year-end.html" });
@@ -136,7 +136,7 @@
   /** 목적별 바로가기 */
   var TASKS = [
     { icon: "🚀", title: "처음이에요", desc: "질문 몇 개로 내 첫 플랜 만들기", links: [["wizard.html", "시작 마법사"], ["guide.html", "사용 가이드"]] },
-    { icon: "📊", title: "내 노후 현금흐름", desc: "나이별 수입·세금·잔액을 계산", links: [["simulator.html", "시뮬레이션"], ["compare.html", "플랜 비교"]] },
+    { icon: "📊", title: "내 노후 현금흐름", desc: "나이별 수입·세금·잔액을 계산", links: [["simulation.html", "시뮬레이션"], ["compare.html", "플랜 비교"]] },
     { icon: "📅", title: "올해 절세", desc: "연말 전에 세액공제·금융소득 점검", links: [["year-end.html", "연말 점검"], ["tax-credit.html", "세액공제"], ["financial-income.html", "금융소득"]] },
     { icon: "🌉", title: "퇴직 직후", desc: "퇴직금·건강보험·연금 전 공백", links: [["severance.html", "퇴직금 IRP"], ["nhis.html", "건강보험"], ["bridge.html", "소득 공백"]] },
     { icon: "🧓", title: "65세 전후", desc: "국민연금 늘리기와 기초연금", links: [["np-extend.html", "국민연금 추가납부"], ["basic-pension.html", "기초연금"]] },

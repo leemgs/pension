@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow, noarchive" />
   <script>
     // 예전 시뮬레이션 주소(index.html?preset=1, ?case=, ?wizard=1, #s=공유링크, #패널)는 새 주소로 넘깁니다.
-    if (location.search || /^#./.test(location.hash)) location.replace("simulator.html" + location.search + location.hash);
+    if (location.search || /^#./.test(location.hash)) location.replace("simulation.html" + location.search + location.hash);
   </script>
   <script src="assets/site.js"></script>
   <title>홈 | 노후 현금흐름(CIF) 시뮬레이션</title>
@@ -69,7 +69,7 @@
         <p>근로소득·국민연금·퇴직연금·IRP·연금저축·주식·주택연금을 합쳐, 나이별로 손에 쥐는 돈과 세금·건강보험료를 계산합니다. 아래에서 하고 싶은 일을 고르세요.</p>
         <div class="cta">
           <a class="primary" href="wizard.html">🚀 처음이에요 — 시작 마법사</a>
-          <a href="simulator.html">📊 시뮬레이션 열기</a>
+          <a href="simulation.html">📊 시뮬레이션 열기</a>
           <a href="overview.html">🗺️ 한눈에 보기</a>
         </div>
         <div class="status" id="homeStatus" aria-live="polite"></div>
@@ -88,7 +88,7 @@
     <p class="sec-sub">처음이라면 왼쪽부터 순서대로 따라가면 됩니다.</p>
     <div class="journey">
       <a href="wizard.html"><span class="no">1</span><span class="ic">🚀</span><b>첫 플랜 만들기</b><small>나이·자산·연금 몇 가지만 답하면 기본 플랜이 채워집니다</small></a>
-      <a href="simulator.html"><span class="no">2</span><span class="ic">📊</span><b>현금흐름 계산</b><small>나이별 수입·세금·건보료·잔액을 그래프로 확인</small></a>
+      <a href="simulation.html"><span class="no">2</span><span class="ic">📊</span><b>현금흐름 계산</b><small>나이별 수입·세금·건보료·잔액을 그래프로 확인</small></a>
       <a href="compare.html"><span class="no">3</span><span class="ic">⚖️</span><b>여러 안 비교</b><small>은퇴 나이·연금 시작 시기를 바꿔 나란히 비교</small></a>
       <a href="year-end.html"><span class="no">4</span><span class="ic">📅</span><b>올해 절세 점검</b><small>세액공제 한도·ISA 이전·금융소득 기준 확인</small></a>
       <a href="bridge.html"><span class="no">5</span><span class="ic">🌉</span><b>은퇴 전후 준비</b><small>소득 공백·퇴직금·건강보험·기초연금</small></a>
@@ -97,7 +97,7 @@
     <h2 class="sec">전체 메뉴</h2>
     <p class="sec-sub">모든 화면을 목적별로 모았습니다. 위쪽 메뉴에서도 같은 묶음으로 찾을 수 있습니다.</p>
     <div id="homeGroups"></div>
-    <noscript><p>메뉴를 보려면 자바스크립트를 켜 주세요. <a href="simulator.html">시뮬레이션으로 바로 가기</a></p></noscript>
+    <noscript><p>메뉴를 보려면 자바스크립트를 켜 주세요. <a href="simulation.html">시뮬레이션으로 바로 가기</a></p></noscript>
   </main>
   <footer class="disclaimer">
     ⚠️ 결과는 입력 가정에 따른 참고용 추정치이며 세무·재무·법률 자문이 아닙니다. 중요한 결정 전에는 공식 자료와 전문가를 통해 확인하세요.
@@ -133,7 +133,7 @@
       }
       var saved = false;
       try { saved = !!localStorage.getItem("fi_cif_simulator_last_state_v1"); } catch (_) {}
-      out.push(saved ? '<span>💾 이 브라우저에 저장된 플랜이 있습니다 — <a href="simulator.html">이어서 계산</a></span>' : "<span>💡 입력값은 이 브라우저에만 저장됩니다</span>");
+      out.push(saved ? '<span>💾 이 브라우저에 저장된 플랜이 있습니다 — <a href="simulation.html">이어서 계산</a></span>' : "<span>💡 입력값은 이 브라우저에만 저장됩니다</span>");
       st.innerHTML = out.join("");
 
       // 장식 그래프(예시 모양): 나이별 수입 막대 + 실수령 선

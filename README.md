@@ -51,7 +51,7 @@
     ├── wizard.html              # 시작 마법사 (질문 → 초기값, 보기 전용으로 열림)
     ├── wizard.js                # 마법사 로직(답변 → 상태 변환·검증)
     ├── index.html               # 홈: 모든 메뉴를 카드로 고르는 첫 화면 (진입점)
-    ├── simulator.html           # 시뮬레이션
+    ├── simulation.html           # 시뮬레이션
     ├── scenarios.html           # 시나리오 소개 (?preset=1~3 딥링크)
     ├── compare.html             # 저장 시나리오 나란히 비교
     ├── taxrates.js              # 연도별 보험료율·기준값 (2024~2027)
@@ -124,7 +124,7 @@
 
 ## 실행 방법
 
-- **간단 실행:** `docs/index.html`(홈)을 크롬/엣지 등 브라우저에서 엽니다. 시뮬레이션은 `docs/simulator.html`입니다.
+- **간단 실행:** `docs/index.html`(홈)을 크롬/엣지 등 브라우저에서 엽니다. 시뮬레이션은 `docs/simulation.html`입니다.
   Python 없이 단독으로 동작하며, 브라우저 자동저장을 사용합니다.
 - **로컬 서버 실행(Python):**
   ```bash
@@ -141,7 +141,7 @@
 |------|------|
 | 시작 마법사 | `docs/wizard.html` |
 | 홈 (전체 메뉴) | `docs/index.html` |
-| 시뮬레이션 | `docs/simulator.html` |
+| 시뮬레이션 | `docs/simulation.html` |
 | 시나리오 | `docs/scenarios.html` |
 | 시나리오 비교 | `docs/compare.html` |
 | 사용 가이드 | `docs/guide.html` |
@@ -163,8 +163,8 @@
 | 연금·투자 가이드 | `docs/learn.html` (하위: `learn-top3.html`, `learn-guide.html`, `learn-accounts.html`) |
 
 예전 주소(`index.html?preset=1`, `index.html#s=...` 공유 링크 등)는 홈이 자동으로 시뮬레이션으로 넘겨 줍니다.
-시뮬레이션 안의 영역은 `simulator.html#kpi-area`, `#cif-chart`, `#detail-table`, `#target-panel`, `#settings-panel`, `#scenario-panel`로,
-시나리오는 `simulator.html?preset=1`~`3`, 가이드 사례는 `simulator.html?case=pension-55` / `?case=pension-65`, 사례 비교는 `compare.html?cases=pension-55,pension-65`로 바로 열 수 있습니다.
+시뮬레이션 안의 영역은 `simulation.html#kpi-area`, `#cif-chart`, `#detail-table`, `#target-panel`, `#settings-panel`, `#scenario-panel`로,
+시나리오는 `simulation.html?preset=1`~`3`, 가이드 사례는 `simulation.html?case=pension-55` / `?case=pension-65`, 사례 비교는 `compare.html?cases=pension-55,pension-65`로 바로 열 수 있습니다.
 
 ## 프리셋
 

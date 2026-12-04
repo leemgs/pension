@@ -46,7 +46,7 @@ test("입력 상태를 바꾸지 않고 같은 입력은 같은 결과를 낸다
 });
 
 test("화면 연결: 패널·버튼·실행 함수", () => {
-  const html = fs.readFileSync(path.join(__dirname, "..", "docs", "simulator.html"), "utf8");
+  const html = fs.readFileSync(path.join(__dirname, "..", "docs", "simulation.html"), "utf8");
   assert.ok(html.includes('id="riskPanel"') && html.includes('id="riskRun"') && html.includes('id="riskBody"'));
   const app = fs.readFileSync(path.join(__dirname, "..", "docs", "app.js"), "utf8");
   assert.ok(app.includes("runRiskUi") && app.includes("markRiskStale"));

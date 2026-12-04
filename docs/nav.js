@@ -4,7 +4,7 @@
 (function () {
   var groups = [
     { label: "🏠 홈", items: [{ href: "index.html", label: "🏠 홈", desc: "모든 메뉴를 한 화면에서 고르기" }] },
-    { label: "📊 시뮬레이션", items: [{ href: "simulator.html", label: "📊 시뮬레이션", desc: "내 노후 현금흐름 계산" }] },
+    { label: "📊 시뮬레이션", items: [{ href: "simulation.html", label: "📊 시뮬레이션", desc: "내 노후 현금흐름 계산" }] },
     { label: "🧭 계획하기", items: [
       { href: "wizard.html", label: "🚀 시작 마법사", desc: "질문 몇 개로 첫 플랜 만들기" },
       { href: "overview.html", label: "🗺️ 한눈에 보기", desc: "핵심 숫자·할 일·기준값 그래프" },

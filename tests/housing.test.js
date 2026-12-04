@@ -76,7 +76,7 @@ test("월세 전환 비교: 월세 이벤트와 보증금 반환이 들어간다
 });
 
 test("화면 연결", () => {
-  const html = fs.readFileSync(path.join(__dirname, "..", "docs", "simulator.html"), "utf8");
+  const html = fs.readFileSync(path.join(__dirname, "..", "docs", "simulation.html"), "utf8");
   assert.ok(html.includes('id="housingPanel"') && html.includes('id="hsRun"') && html.includes('id="hsBody"'));
   const app = fs.readFileSync(path.join(__dirname, "..", "docs", "app.js"), "utf8");
   assert.ok(app.includes("runHousingUi") && app.includes("markHousingStale"));
