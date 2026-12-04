@@ -2702,6 +2702,65 @@
     }
   }
 
+  // 결과 맨 위 '한 줄 결론': 매달 손에 쥐는 돈, 자산 유지, 월급·국민연금 사이 공백, 지금 할 일 3가지
+  function conclusionFacts(sim, state) {
+    const rec = sim.yearlyRecords, s = sim.summary, last = rec[rec.length - 1];
+    const salaryEnd = (() => { let a = null; rec.forEach((r) => { if (r.salary > 0.005) a = r.age; }); return a; })();
+    const retireAge = salaryEnd === null ? rec[0].age : salaryEnd + 1;
+    const npRec = rec.find((r) => r.np > 0.005);
+    const npAge = npRec ? npRec.age : null;
+    const dep = rec.find((r, i) => i > 0 && r.balances.financialTotal < 0.05 && rec[i - 1].balances.financialTotal >= 0.05);
+    const gapRecs = npAge !== null ? rec.filter((r) => r.age >= retireAge && r.age < npAge) : [];
+    const gapAvg = gapRecs.length ? gapRecs.reduce((t, r) => t + r.netCif, 0) / gapRecs.length : null;
+    return { retireAge, npAge, depAge: dep && dep.age < last.age ? dep.age : null, endAge: last.age, avgNet: s.avgNetCif,
+      gapYears: gapRecs.length, gapFrom: gapRecs.length ? gapRecs[0].age : null, gapTo: gapRecs.length ? gapRecs[gapRecs.length - 1].age : null, gapAvg,
+      real: state.meta && state.meta.valueMode === "real" };
+  }
+  function renderConclusion(sim) {
+    const box = document.getElementById("conclusionCard");
+    if (!box || !sim) return;
+    const f = conclusionFacts(sim, currentState);
+    const W = (v) => fmtKoreanMoneyHint(v);
+    const basis = f.real ? "오늘 돈 가치" : "그때 금액";
+    const line1 = `${f.retireAge}세 은퇴 후 매달 평균 <b>${W(f.avgNet)}</b>을 손에 쥡니다 <small>(세금·건보료 뺀 뒤, ${basis})</small>.`;
+    const line2 = f.depAge === null
+      ? `금융자산은 <b class="ok">${f.endAge}세까지 남습니다</b>.`
+      : `금융자산이 <b class="bad">${f.depAge}세에 바닥납니다</b>. 생활비나 연금 받는 시기를 조정해야 합니다.`;
+    let gap = "";
+    const gapLow = f.gapAvg !== null && f.gapAvg < Math.max(0.5, f.avgNet * 0.5);
+    if (f.gapYears > 0) {
+      gap = `<div class="cc-gap ${gapLow ? "bad" : ""}"><b>${f.gapFrom}~${f.gapTo}세 (${f.gapYears}년)</b>는 월급도 국민연금도 없는 기간입니다. ` +
+        (gapLow ? `이 기간 월 수입이 평균 <b>${W(f.gapAvg)}</b>뿐입니다. 퇴직연금·연금저축을 이 기간에 나눠 받도록 계획하세요.` : `이 기간에는 퇴직연금·저축 등으로 월 평균 <b>${W(f.gapAvg)}</b>을 씁니다.`) + "</div>";
+    }
+    // 지금 할 일 3가지(결과에 따라 고름)
+    const todo = [];
+    const curAge = Number(currentState.meta.currentAge);
+    if (curAge < f.retireAge + 2) todo.push(["retire-plan.html", "📆 정년 준비 일정 보기", "퇴직 전후 기한 있는 일을 날짜순으로"]);
+    if (f.depAge !== null) todo.push(["#target-panel", "🎯 목표 생활비 맞추기", "어디서 얼마를 꺼내 쓸지 자동으로 조절"]);
+    if (gapLow) todo.push(["bridge.html", "🌉 소득 공백 메우기", "국민연금 전 기간 생활비 계획"]);
+    let warnTxt = "";
+    try { warnTxt = window.SimulatorAnalysis.analyzeThresholds(window.SimulatorEngine, currentState).map((w) => w.text).join(" "); } catch (_) {}
+    if (/2,000만원/.test(warnTxt)) todo.push(["financial-income.html", "💰 금융소득 2,000만원 관리", "배당·이자가 기준을 넘는 해가 있습니다"]);
+    if (/1,500만원/.test(warnTxt)) todo.push(["#strategyPanel", "🧮 연금 받는 순서·금액 조절", "사적연금이 연 1,500만원을 넘는 해가 있습니다"]);
+    todo.push(["year-end.html", "📅 올해 절세 점검", "세액공제 한도·ISA·금융소득"]);
+    todo.push(["nhis.html", "🩺 퇴직 후 건강보험", "피부양자·임의계속·지역 보험료 비교"]);
+    const picks = todo.filter((t, i) => todo.findIndex((x) => x[0] === t[0]) === i).slice(0, 3);
+    box.innerHTML = `<div class="cc-head"><span class="cc-tag">한 줄 결론</span><div class="cc-acts"><button type="button" class="cc-btn" id="ccCopy">📋 결론 복사</button><button type="button" class="cc-btn" id="ccShare">🔗 공유</button></div></div>
+      <p class="cc-main">${line1} ${line2}</p>${gap}
+      <div class="cc-todo"><span>지금 할 일</span>${picks.map((t, i) => `<a href="${t[0]}"><b>${i + 1}. ${t[1]}</b><small>${t[2]}</small></a>`).join("")}</div>`;
+    const plain = box.querySelector(".cc-main").textContent.replace(/\s+/g, " ").trim() + (gap ? " " + box.querySelector(".cc-gap").textContent.trim() : "");
+    box.querySelector("#ccCopy").addEventListener("click", async (e) => {
+      try { await navigator.clipboard.writeText(plain + "\n(노후 현금흐름 시뮬레이션 결과, 참고용 추정치)"); e.target.textContent = "✅ 복사됨"; setTimeout(() => { e.target.textContent = "📋 결론 복사"; }, 1500); } catch (_) { e.target.textContent = "복사 안 됨"; }
+    });
+    box.querySelector("#ccShare").addEventListener("click", () => { const b = document.getElementById("btnShare"); if (b) b.click(); });
+    // 목차 링크(#패널)는 접힌 패널·닫힌 분석 패널을 펼칩니다.
+    box.querySelectorAll('.cc-todo a[href^="#"]').forEach((a) => a.addEventListener("click", () => {
+      const t = document.getElementById(a.getAttribute("href").slice(1));
+      if (t && t.tagName === "DETAILS") t.open = true;
+      if (t && t.classList.contains("collapsed")) { t.classList.remove("collapsed"); const h = t.querySelector(".panel-box-header"); if (h) h.setAttribute("aria-expanded", "true"); }
+    }));
+  }
+
   function renderPlanSignal(sim) {
     const box = document.getElementById("planSignal");
     if (!box || !sim) return;
@@ -4756,6 +4815,7 @@
   function performRenderNow() {
     renderRafId = null;
     latestSimResult = window.SimulatorEngine.runSimulation(currentState);
+    renderConclusion(latestSimResult);
     renderPlanSignal(latestSimResult);
     updateOptionBadges(false);
     renderKpisAndTable(latestSimResult);

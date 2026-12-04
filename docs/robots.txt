@@ -1,3 +1,16 @@
-# 초대받은 사용자를 위한 사이트입니다. 검색엔진 색인을 요청하지 않습니다.
+# 초대받은 사용자를 위한 사이트입니다. 검색엔진 색인은 요청하지 않습니다.
+# 단, 카카오톡·메신저에서 링크를 보냈을 때 미리보기(제목·이미지)가 보이도록 링크 미리보기 로봇만 허용합니다.
+User-agent: kakaotalk-scrap
+Allow: /
+
+User-agent: facebookexternalhit
+Allow: /
+
+User-agent: Twitterbot
+Allow: /
+
+User-agent: Slackbot-LinkExpanding
+Allow: /
+
 User-agent: *
 Disallow: /

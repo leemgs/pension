@@ -76,8 +76,10 @@ test("모든 페이지가 <head> 안에서 접속 코드 게이트(assets/site.j
 test("초대 전용 사이트: 모든 페이지가 noindex이고 robots.txt가 전체 차단한다", () => {
   for (const f of pages) assert.match(read(f), /<meta name="robots" content="[^"]*noindex/, `${f}: noindex 없음`);
   const robots = read("robots.txt");
-  assert.match(robots, /User-agent:\s*\*/);
-  assert.match(robots, /Disallow:\s*\//);
+  assert.match(robots, /User-agent:\s*\*\s*\nDisallow:\s*\/\s*$/m, "나머지 모든 로봇은 차단");
+  // 링크 미리보기 로봇만 허용하고, 검색엔진(구글·네이버·빙·다음)은 허용 목록에 없어야 합니다.
+  for (const bot of ["Googlebot", "Yeti", "bingbot", "Daumoa"]) assert.ok(!new RegExp("User-agent:\\s*" + bot, "i").test(robots), bot + " 허용 금지");
+  assert.match(robots, /User-agent:\s*kakaotalk-scrap\s*\nAllow:\s*\//);
 });
 
 test("개인 식별 정보(작성자 이름)가 사이트에 없다", () => {
@@ -111,4 +113,15 @@ test("예전 주소 simulator.html은 쿼리·해시를 유지한 채 simulation
   assert.match(stub, /location\.replace\("simulation\.html" \+ location\.search \+ location\.hash\)/);
   assert.match(stub, /noindex/);
   for (const f of allHtml.filter(isRedirect)) assert.ok(fs.existsSync(path.join(DOCS, read(f).match(/<meta name="redirect-to" content="([^"]+)"/)[1])), f);
+});
+
+test("카카오톡 미리보기: 주요 페이지에 OG 제목·설명·이미지(1200×630)", () => {
+  for (const f of ["index.html", "simulation.html", "retire-plan.html", "wizard.html", "overview.html", "year-end.html"]) {
+    const h = read(f);
+    for (const p of ["og:title", "og:description", "og:image", "og:url"]) assert.match(h, new RegExp(`<meta property="${p}" content="[^"]+"`), `${f}: ${p}`);
+    assert.match(h, /og:image" content="https:\/\/leemgs\.github\.io\/pension\/assets\/og-image\.png"/);
+  }
+  const png = fs.readFileSync(path.join(DOCS, "assets", "og-image.png"));
+  assert.strictEqual(png.readUInt32BE(16), 1200);
+  assert.strictEqual(png.readUInt32BE(20), 630);
 });

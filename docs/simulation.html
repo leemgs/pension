@@ -3,6 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="연금·퇴직금·주식·주택연금을 합쳐 나이별 실수령액, 세금·건강보험료, 국민연금 전 소득 공백을 계산합니다." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="노후 현금흐름 시뮬레이션" />
+  <meta property="og:title" content="노후 현금흐름 시뮬레이션 — 나이별 월 실수령액" />
+  <meta property="og:description" content="연금·퇴직금·주식·주택연금을 합쳐 나이별 실수령액, 세금·건강보험료, 국민연금 전 소득 공백을 계산합니다." />
+  <meta property="og:url" content="https://leemgs.github.io/pension/simulation.html" />
+  <meta property="og:image" content="https://leemgs.github.io/pension/assets/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:locale" content="ko_KR" />
+  <meta name="twitter:card" content="summary_large_image" />
   <meta name="robots" content="noindex, nofollow, noarchive" />
   <script src="assets/site.js"></script>
   <title>노후 현금흐름(CIF) 시뮬레이션 | 연금·세금·건보료 반영 월 실수령액</title>
@@ -118,6 +129,7 @@
     <!-- 우측: KPI 요약 + 메인 월간 CIF 그래프 + 보조 잔여자산 그래프 + 연도별 상세 표 -->
     <section class="dashboard-area" id="result-area">
       <!-- 내 플랜 신호등 -->
+      <section class="conclusion" id="conclusionCard" aria-label="한 줄 결론" aria-live="polite"></section>
       <div class="plan-signal" id="planSignal" aria-label="내 플랜 요약" aria-live="polite"></div>
 
       <!-- 상단 핵심 요약 지표 -->
