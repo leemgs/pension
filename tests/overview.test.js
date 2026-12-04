@@ -45,3 +45,18 @@ test("기준 연도 비교: 2027 요율이면 장기요양 인상으로 은퇴 �
   assert.ok(same.rows.every((r) => Math.abs(r.diff) < 1e-9));
   assert.match(OV.diffBars(c), /^<svg viewBox="0 0 680 190"/);
 });
+
+test("첫 화면 요약 카드: 실수령액·자금 유지·부담률·기준값 상태·연말 할 일", () => {
+  const st = E.createDefaultState();
+  const sim = E.runSimulation(JSON.parse(JSON.stringify(st)));
+  const now = new Date(2026, 11, 4, 9);
+  const cards = OV.dashboardCards(sim, st, TR, now, null);
+  assert.strictEqual(cards.map((c) => c.id).join(","), "net,life,burden,rates,yearend");
+  assert.match(cards[0].value, /만원$/);
+  assert.strictEqual(cards.find((c) => c.id === "rates").level, "ok"); // 기본 플랜은 최신 요율
+  const old = JSON.parse(JSON.stringify(st)); old.taxConfig.rateYear = 2025;
+  assert.strictEqual(OV.dashboardCards(sim, old, TR, now, null).find((c) => c.id === "rates").level, "warn");
+  const ye = { daysLeft: 27, checklist: [{ level: "todo" }, { level: "info" }] };
+  assert.strictEqual(OV.dashboardCards(sim, st, TR, now, ye).find((c) => c.id === "yearend").value, "1개 남음");
+  for (const t of OV.TASKS) for (const [href] of t.links) assert.ok(fs.existsSync(path.join(docs, href)), href);
+});

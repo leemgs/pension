@@ -84,3 +84,13 @@ test("개인 식별 정보(작성자 이름)가 사이트에 없다", () => {
     assert.ok(!read(f).includes(author), `${f}에 작성자 이름이 있음`);
   }
 });
+
+test("묶음 메뉴: 모든 페이지가 메뉴에 한 번씩 있고 묶음은 7개 이하", () => {
+  const nav = read("nav.js");
+  const hrefs = [...nav.matchAll(/href:\s*"([^"]+)"/g)].map((m) => m[1]);
+  assert.strictEqual(new Set(hrefs).size, hrefs.length, "중복 메뉴");
+  const main = pages.filter((f) => !/^learn-/.test(f));
+  for (const f of main) assert.ok(hrefs.includes(f), f + " 가 메뉴에 없음");
+  const groups = (nav.match(/\{ label: "/g) || []).length;
+  assert.ok(groups <= 7, "묶음이 너무 많음: " + groups);
+});

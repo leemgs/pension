@@ -101,7 +101,51 @@
     return '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="나이별 월 실수령액 차이(' + cmp.to + "년 기준 − " + cmp.from + '년 기준)">' + g + "</svg>";
   }
 
-  global.SimulatorOverview = { seriesDefs: seriesDefs, lineChart: lineChart, compareRateYears: compareRateYears, diffBars: diffBars };
+  /**
+   * 첫 화면 요약 카드. 금액 단위: 만원/월.
+   * @param {object} sim runSimulation 결과, @param {object} state 플랜, @param {Date} now, @param {object|null} ye 연말 점검 결과(plan) 또는 null
+   * @returns {Array<{id,title,value,sub,level,href}>} level: ok | warn | bad | info
+   */
+  function dashboardCards(sim, state, TR, now, ye) {
+    var recs = sim.yearlyRecords, sm = sim.summary, out = [];
+    var last = recs[recs.length - 1];
+    var dep = null;
+    for (var i = 0; i < recs.length; i++) if (recs[i].balances && recs[i].balances.financialTotal < 0.01) { dep = recs[i]; break; }
+    out.push({ id: "net", title: "은퇴 기간 월평균 실수령액", value: Math.round(sm.avgNetCif * 100).toLocaleString("ko-KR") + "만원",
+      sub: "세금·건보료를 뺀 금액(" + (state.meta && state.meta.valueMode === "real" ? "현재가치" : "명목") + ")", level: "info", href: "index.html" });
+    out.push(dep
+      ? { id: "life", title: "금융자산 유지", value: dep.age + "세에 소진", sub: "종료 나이 " + last.age + "세보다 " + (last.age - dep.age) + "년 먼저 바닥납니다", level: "bad", href: "index.html" }
+      : { id: "life", title: "금융자산 유지", value: last.age + "세까지 유지", sub: "종료 시점 금융자산 " + Math.round(last.balances.financialTotal / 100 * 10) / 10 + "억원", level: "ok", href: "index.html" });
+    var burden = sm.effectiveDeductionRate || 0;
+    out.push({ id: "burden", title: "세금·보험료 부담률", value: (Math.round(burden * 10) / 10) + "%", sub: "수입 중 세금·건보료로 나가는 비율", level: burden > 20 ? "warn" : "info", href: "index.html" });
+    var st = TR.staleness(now), ry = state.taxConfig && state.taxConfig.rateYear;
+    var planOld = ry !== undefined && ry !== "custom" && Number(ry) < TR.latest;
+    out.push({ id: "rates", title: "기준값 상태",
+      value: planOld ? "플랜이 " + ry + "년 요율" : st.level === "ok" ? TR.latest + "년 기준 최신" : "점검 필요",
+      sub: planOld ? "시뮬레이터에서 기준 연도를 " + TR.latest + "년으로 바꾸세요" : st.messages[0] || "마지막 대조 " + TR.checked,
+      level: planOld || st.level !== "ok" ? "warn" : "ok", href: planOld ? "index.html" : "assumptions.html" });
+    if (ye) {
+      var todos = ye.checklist.filter(function (x) { return x.level === "todo"; }).length;
+      out.push({ id: "yearend", title: "연말 할 일", value: todos ? todos + "개 남음" : "모두 확인", sub: "올해가 " + ye.daysLeft + "일 남았습니다", level: todos ? "warn" : "ok", href: "year-end.html" });
+    } else {
+      out.push({ id: "yearend", title: "연말 할 일", value: "점검 전", sub: "세액공제·ISA·금융소득 기준 확인하기", level: "info", href: "year-end.html" });
+    }
+    return out;
+  }
+
+  /** 목적별 바로가기 */
+  var TASKS = [
+    { icon: "🚀", title: "처음이에요", desc: "질문 몇 개로 내 첫 플랜 만들기", links: [["wizard.html", "시작 마법사"], ["guide.html", "사용 가이드"]] },
+    { icon: "📊", title: "내 노후 현금흐름", desc: "나이별 수입·세금·잔액을 계산", links: [["index.html", "시뮬레이터"], ["compare.html", "플랜 비교"]] },
+    { icon: "📅", title: "올해 절세", desc: "연말 전에 세액공제·금융소득 점검", links: [["year-end.html", "연말 점검"], ["tax-credit.html", "세액공제"], ["financial-income.html", "금융소득"]] },
+    { icon: "🌉", title: "퇴직 직후", desc: "퇴직금·건강보험·연금 전 공백", links: [["severance.html", "퇴직금 IRP"], ["nhis.html", "건강보험"], ["bridge.html", "소득 공백"]] },
+    { icon: "🧓", title: "65세 전후", desc: "국민연금 늘리기와 기초연금", links: [["np-extend.html", "국민연금 추가납부"], ["basic-pension.html", "기초연금"]] },
+    { icon: "🎁", title: "자녀에게 넘길 때", desc: "증여·상속 세금 미리 보기", links: [["gift.html", "증여세·상속세"]] },
+    { icon: "📚", title: "제도 공부", desc: "연금저축·IRP·ISA 핵심 정리", links: [["learn.html", "연금·투자 가이드"], ["links.html", "참고 링크"]] },
+    { icon: "📐", title: "숫자 믿어도 되나", desc: "기준값 출처와 공식 계산기 대조", links: [["rules.html", "법령·제도 기준"], ["verify.html", "교차 검증"]] },
+  ];
+
+  global.SimulatorOverview = { seriesDefs: seriesDefs, lineChart: lineChart, compareRateYears: compareRateYears, diffBars: diffBars, dashboardCards: dashboardCards, TASKS: TASKS };
 
   // ---------------- 화면 연결 ----------------
   if (typeof document === "undefined" || !document.getElementById("ovCharts")) return;
@@ -145,6 +189,25 @@
     $("ovBars").innerHTML = diffBars(c);
     $("ovNote").textContent = "금액은 " + c.unit + " 기준이며, " + to + "년 요율을 전 기간에 적용했을 때의 차이입니다(" + to + "년 일부 값은 가정). 막대에 마우스를 올리면 나이별 값을 볼 수 있습니다.";
   }
-  $("ovRun").addEventListener("click", renderCompare);
+  function renderDashboard() {
+    var src = stateFromStorage();
+    var sim = E.runSimulation(JSON.parse(JSON.stringify(src.state)));
+    var ye = null;
+    try {
+      var yin = JSON.parse(localStorage.getItem("pension_yearend_v1") || "null");
+      if (yin && global.SimulatorYearEnd) ye = global.SimulatorYearEnd.plan(yin, new Date());
+    } catch (_) {}
+    var icon = { ok: "✅", warn: "⚠️", bad: "⛔", info: "📌" };
+    $("ovKpis").innerHTML = dashboardCards(sim, src.state, TR, new Date(), ye).map(function (c) {
+      return '<a class="ov-kpi ov-' + c.level + '" href="' + c.href + '"><span class="ov-kpi-t">' + icon[c.level] + " " + esc(c.title) + '</span><b>' + esc(c.value) + '</b><small>' + esc(c.sub) + "</small></a>";
+    }).join("");
+    $("ovKpiSrc").textContent = src.saved ? "이 브라우저에 저장된 시뮬레이터 플랜 기준입니다. 카드를 누르면 자세히 볼 수 있습니다." : "저장된 플랜이 없어 기본값으로 보여 줍니다. 시뮬레이터나 시작 마법사에서 내 플랜을 만들어 보세요.";
+  }
+  $("ovTasks").innerHTML = TASKS.map(function (t) {
+    return '<div class="ov-task"><div class="ov-task-h"><span aria-hidden="true">' + t.icon + "</span> " + esc(t.title) + '</div><p>' + esc(t.desc) + '</p><div class="ov-task-l">' +
+      t.links.map(function (l) { return '<a href="' + l[0] + '">' + esc(l[1]) + " →</a>"; }).join("") + "</div></div>";
+  }).join("");
+  $("ovRun").addEventListener("click", function () { renderDashboard(); renderCompare(); });
+  renderDashboard();
   renderCompare();
 })(typeof window !== "undefined" ? window : globalThis);

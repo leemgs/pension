@@ -11,6 +11,7 @@
   <style>
     .ov-panel { background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 14px; padding: 16px; margin-top: 12px; }
     .ov-panel svg { width: 100%; height: auto; display: block; }
+    .ov-panel svg.ov-flow { max-width: 760px; margin: 0 auto; }
     .ov-flow text { font-size: 13px; fill: var(--text-primary); }
     .ov-flow .sub { font-size: 11.5px; fill: var(--text-muted); }
     .ov-flow .src rect { fill: rgba(16,185,129,.12); stroke: var(--accent-emerald); }
@@ -47,15 +48,48 @@
     .ov-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     .ov-row button { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); cursor: pointer; }
     .ov-hint { font-size: 12.5px; color: var(--text-muted); }
+    .ov-jump { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; position: sticky; top: 52px; z-index: 5; background: var(--bg-main, #0f172a); padding: 6px 0; }
+    .ov-jump a { font-size: 12.5px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border-color); color: var(--text-secondary); text-decoration: none; }
+    .ov-jump a:hover { color: var(--text-primary); background: var(--bg-card); }
+    .doc-page section { scroll-margin-top: 110px; }
+    .ov-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    .ov-kpi { display: block; text-decoration: none; background: var(--bg-panel); border: 1px solid var(--border-color); border-top: 3px solid var(--accent-blue); border-radius: 12px; padding: 12px 14px; color: inherit; }
+    .ov-kpi:hover { border-color: var(--accent-blue); }
+    .ov-kpi.ov-ok { border-top-color: var(--accent-emerald); } .ov-kpi.ov-warn { border-top-color: var(--accent-amber); } .ov-kpi.ov-bad { border-top-color: var(--accent-rose); }
+    .ov-kpi-t { display: block; font-size: 12.5px; color: var(--text-muted); }
+    .ov-kpi b { display: block; font-size: 22px; color: var(--text-primary); margin: 2px 0; line-height: 1.3; }
+    .ov-kpi.ov-ok b { color: var(--accent-emerald); } .ov-kpi.ov-warn b { color: var(--accent-amber); } .ov-kpi.ov-bad b { color: var(--accent-rose); }
+    .ov-kpi small { display: block; font-size: 12px; color: var(--text-secondary); line-height: 1.45; }
+    .ov-tasks { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+    .ov-task { background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 12px; padding: 12px 14px; }
+    .ov-task-h { font-weight: 700; color: var(--text-primary); }
+    .ov-task p { margin: 2px 0 8px; font-size: 12.5px; color: var(--text-muted); line-height: 1.45; }
+    .ov-task-l { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 13px; }
+    .ov-task-l a { color: var(--accent-blue); text-decoration: none; font-weight: 600; }
+    .ov-task-l a:hover { text-decoration: underline; }
+    @media (max-width: 700px) { .ov-jump { position: static; } .ov-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ov-kpi { padding: 10px 11px; } .ov-kpi b { font-size: 17px; } }
   </style>
 </head>
 <body>
   <nav id="siteNav"></nav>
-  <main class="doc-page learn">
-    <h1>🗺️ 한눈에 보기</h1>
-    <p class="lead">이 사이트의 계산에 쓰이는 연도별 기준값이 어디서 와서 어느 화면에 쓰이는지, 해마다 어떻게 바뀌는지, 그 변화가 내 플랜의 실수령액을 얼마나 바꾸는지 그림으로 보여 줍니다. 그래프는 모두 기준값 표(taxrates.js)에서 바로 읽어 그립니다.</p>
+  <main class="doc-page learn" style="max-width: 1100px">
+    <h1>🏠 한눈에 보기</h1>
+    <p class="lead">내 플랜의 핵심 숫자, 지금 할 일, 목적별 바로가기, 해마다 바뀌는 기준값을 한 화면에 모았습니다.</p>
+    <nav class="ov-jump" aria-label="이 페이지 목차"><a href="#s-summary">요약</a><a href="#s-tasks">바로가기</a><a href="#s-flow">기준값 흐름</a><a href="#s-charts">연도별 기준값</a><a href="#s-compare">내 플랜 영향</a></nav>
 
-    <h2>1. 기준값의 흐름</h2>
+    <section id="s-summary">
+    <h2>1. 내 플랜 요약</h2>
+    <div class="ov-kpis" id="ovKpis"></div>
+    <p class="ov-hint" id="ovKpiSrc"></p>
+    </section>
+
+    <section id="s-tasks">
+    <h2>2. 무엇을 하고 싶으세요?</h2>
+    <div class="ov-tasks" id="ovTasks"></div>
+    </section>
+
+    <section id="s-flow">
+    <h2>3. 기준값의 흐름</h2>
     <div class="ov-panel">
       <svg class="ov-flow" viewBox="0 0 680 330" role="img" aria-label="공식 발표가 taxrates.js로 들어가고 engine.js, nhis.js, yearend.js를 거쳐 시뮬레이터, 퇴직 후 건강보험, 연말 점검 화면에 쓰이며, 만료 점검이 기준값을 감시합니다.">
         <defs><marker id="ovArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M2 1L8 5L2 9" fill="none" stroke="#94a3b8" stroke-width="1.5"/></marker></defs>
@@ -80,11 +114,17 @@
       <p class="ov-hint">상자를 누르면 해당 화면으로 이동합니다. 기준값은 <code>taxrates.js</code> 한 곳만 고치면 모든 화면에 반영됩니다. 마지막 대조일: <span id="ovChecked"></span></p>
     </div>
 
-    <h2>2. 연도별 기준값</h2>
+    </section>
+
+    <section id="s-charts">
+    <h2>4. 연도별 기준값</h2>
     <div class="ov-legend"><span><i class="ov-sw"></i>확정값</span><span><i class="ov-sw ov-dash"></i>발표 전 가정값(빈 점)</span><span><i class="ov-sw ov-alt"></i>실업급여 상한</span></div>
     <div class="ov-panel"><div class="ov-grid-wrap" id="ovCharts"></div></div>
 
-    <h2>3. 내 플랜: <span id="ovFrom"></span>년 기준 → <span id="ovTo"></span>년 기준 실수령액</h2>
+    </section>
+
+    <section id="s-compare">
+    <h2>5. 기준값 변화가 내 플랜에 주는 영향: <span id="ovFrom"></span>년 → <span id="ovTo"></span>년 기준</h2>
     <div class="ov-panel">
       <div class="ov-row"><button type="button" id="ovRun">저장된 플랜으로 다시 계산</button><span class="ov-hint" id="ovSrc"></span></div>
       <div class="ov-stats" id="ovStats"></div>
@@ -92,7 +132,9 @@
       <p class="ov-hint"><span style="color:var(--accent-emerald)">■</span> 늘어남 <span style="color:var(--accent-rose)">■</span> 줄어듦 · <span id="ovNote"></span></p>
     </div>
 
-    <div class="callout warn"><strong>읽는 법</strong><p>3번은 같은 플랜에 보험료율 기준 연도만 바꿔 계산한 차이입니다. 근로 기간에는 국민연금·건강보험 부담 변화가, 은퇴 후에는 지역 건강보험료(장기요양 포함) 변화가 주로 반영됩니다. 세법·연금액 변화는 포함하지 않습니다.</p></div>
+    </section>
+
+    <div class="callout warn"><strong>읽는 법</strong><p>5번은 같은 플랜에 보험료율 기준 연도만 바꿔 계산한 차이입니다. 근로 기간에는 국민연금·건강보험 부담 변화가, 은퇴 후에는 지역 건강보험료(장기요양 포함) 변화가 주로 반영됩니다. 세법·연금액 변화는 포함하지 않습니다.</p></div>
     <p class="pager"><a href="year-end.html">← 연말 점검</a><a href="index.html">시뮬레이터 →</a></p>
   </main>
   <footer class="disclaimer">
@@ -100,6 +142,9 @@
   </footer>
   <script src="taxrates.js"></script>
   <script src="engine.js"></script>
+  <script src="taxcredit.js"></script>
+  <script src="fincome.js"></script>
+  <script src="yearend.js"></script>
   <script src="overview.js"></script>
   <script src="nav.js"></script>
 </body>
