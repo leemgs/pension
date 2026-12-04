@@ -1,1 +1,6 @@
 .env
+
+# 로컬 자동저장 서버(server.py)가 만드는 개인 저장 데이터: 저장소·공개 사이트에 올리지 않습니다.
+docs/data/last_state.json
+docs/data/embedded_state.js
+docs/data/presets/

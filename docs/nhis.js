@@ -7,7 +7,8 @@
 (function (global) {
   "use strict";
 
-  var LOW = 2.016;      // 월 최저 보험료(만원, 20,160원)
+  // 월 최저 보험료(만원): taxrates.js 최신 기준 연도 값(2026년 20,160원)
+  var LOW = (function () { var TR = global.SimulatorTaxRates; var r = TR && TR.get ? TR.get(TR.latest) : null; return r && r.nhisMinMonthly ? r.nhisMinMonthly / 1e4 : 2.016; })();
   var CAP = 918.348;    // 직장 보수월액보험료 월 상한(만원, 9,183,480원 · 2025.12 고시)
   var MONTHS = 36;      // 임의계속가입 최대 기간
 

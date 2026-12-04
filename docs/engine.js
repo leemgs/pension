@@ -18,7 +18,7 @@
     if (!tc || tc.rateYear !== undefined) return tc;
     var L = TR().legacy;
     tc.rateYear = "custom";
-    ["nhisRate", "ltciRateOfNhis", "nhisPointValue", "npEmployeeRate", "npMonthlyCap"].forEach(function (k) {
+    ["nhisRate", "ltciRateOfNhis", "nhisPointValue", "npEmployeeRate", "npMonthlyCap", "nhisMinMonthly"].forEach(function (k) {
       if (tc[k] === undefined) tc[k] = L[k];
     });
     return tc;
@@ -829,10 +829,10 @@
     const nhisRate = (taxConfig.nhisRate || TR().legacy.nhisRate) / 100.0;
     const ltciRate = (taxConfig.ltciRateOfNhis || TR().legacy.ltciRateOfNhis) / 100.0;
 
-    // 연 소득 336만원(3.36 백만원) 이하 시 소득 최저보험료(월 19,780원 = 0.01978 백만원) 적용
+    // 연 소득 336만원(3.36 백만원) 이하 시 소득 최저보험료(기준 연도별, 2026년 월 20,160원) 적용
     let monthlyNhisIncomePart = 0;
     if (nhisAnnualAssessedIncome <= 3.36) {
-      monthlyNhisIncomePart = 0.01978;
+      monthlyNhisIncomePart = TR().minPremium(taxConfig);
     } else {
       monthlyNhisIncomePart = (nhisAnnualAssessedIncome / 12.0) * nhisRate;
     }
@@ -1070,7 +1070,6 @@
   }
 
   const NHIS_CONT_MONTHS = 36;           // 임의계속가입 최대 기간
-  const NHIS_LOW = 0.02016;              // 월 최저 보험료(백만원, 20,160원)
   const NHIS_CAP = 9.18348;              // 직장 보수월액보험료 월 상한(백만원, 9,183,480원)
 
   /** 기초연금 설정 정리. 꺼져 있거나 금액이 0이면 null */
@@ -1811,7 +1810,7 @@ function simulateYear(ctx, s, yIdx, fill) {
       if (overlap > 0) {
         const rateNhis = (taxConfig.nhisRate || TR().legacy.nhisRate) / 100.0;
         const rateLtci = (taxConfig.ltciRateOfNhis || TR().legacy.ltciRateOfNhis) / 100.0;
-        const contMonthly = Math.max(NHIS_LOW, Math.min(NHIS_CAP, nc.wage * rateNhis)) * nc.burden * (1 + rateLtci);
+        const contMonthly = Math.max(TR().minPremium(taxConfig), Math.min(NHIS_CAP, nc.wage * rateNhis)) * nc.burden * (1 + rateLtci);
         const local = taxAndNhis.monthlyNhis;
         const blended = (overlap * contMonthly + (12 - overlap) * local) / 12.0;
         taxAndNhis.totalMonthlyCost += blended - local;
@@ -1841,7 +1840,7 @@ function simulateYear(ctx, s, yIdx, fill) {
         spFour = r.fourMajorTotal * 12.0; // 직장 4대보험(건보·요양·국민연금·고용) 근로자분
       } else if (sp2.nhisMode === "regional") {
         const assessed = sums.spNp * 0.5; // 지역가입자 세대원: 공적연금 50% 반영, 소득 336만원 이하는 최저보험료
-        const incPart = assessed <= 3.36 ? 0.01978 : (assessed / 12.0) * rateNhis;
+        const incPart = assessed <= 3.36 ? TR().minPremium(taxConfig) : (assessed / 12.0) * rateNhis;
         spNhis = incPart * (1 + rateLtci);
       }
       // 배우자가 직장가입자이면 본인이 피부양자(소득 연 2,000만원 이하·재산 과세표준 5.4억 이하)로 올라 건강보험료가 0원이 될 수 있음

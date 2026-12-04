@@ -9,7 +9,6 @@
 
 ```
 .
-├── FI_CIF_Web_Package_.zip      # 배포용 원본 압축 파일
 ├── .github/workflows/test.yml   # 푸시·PR마다 테스트 실행(GitHub Actions)
 ├── tests/
 │   ├── engine.test.js           # 계산 엔진 단위 테스트
@@ -86,14 +85,14 @@
     ├── app.js                   # UI 로직
     ├── engine.js                # 시뮬레이션 계산 엔진
     ├── styles.css               # 스타일
-    ├── server.py                # 로컬 자동저장 서버 (선택)
-    ├── data/                    # 마지막 설정 및 프리셋 3종
+    ├── server.py                # 로컬 자동저장 서버 (선택, 같은 PC의 이 페이지에서 온 요청만 저장)
+    ├── data/                    # 로컬 서버가 만드는 저장 데이터(.gitignore, 저장소에는 없음)
     ├── 웹_시뮬레이터_실행.bat
     └── 실행방법_안내.txt
 ```
 
 > ⚠️ **면책 고지:** 결과는 입력 가정에 따른 참고용 추정치이며 세무·재무 자문이 아닙니다.
-> 세법 기준은 2024~2026년 현행 규정이고 매년 개정될 수 있으니 공식 자료로 확인하세요.
+> 세법·보험료율 기준은 2024~2027년 값(2027년은 일부 미확정)이며 매년 개정될 수 있으니 공식 자료로 확인하세요.
 
 ## 접속 코드 (접근 제한)
 
@@ -149,6 +148,14 @@
 | 참고 링크 | `docs/links.html` |
 | 세액공제 계산기 | `docs/tax-credit.html` |
 | 금융소득 관리 | `docs/financial-income.html` |
+| 법령·제도 기준 | `docs/rules.html` |
+| 교차 검증 | `docs/verify.html` |
+| 소득 공백 브리지 | `docs/bridge.html` |
+| 기초연금 | `docs/basic-pension.html` |
+| 국민연금 추가납부 | `docs/np-extend.html` |
+| 증여세·상속세 | `docs/gift.html` |
+| 퇴직금 IRP 이전 | `docs/severance.html` |
+| 퇴직 후 건강보험 | `docs/nhis.html` |
 | 연금·투자 가이드 | `docs/learn.html` (하위: `learn-top3.html`, `learn-guide.html`, `learn-accounts.html`) |
 
 시뮬레이터 안의 영역은 `index.html#kpi-area`, `#cif-chart`, `#detail-table`, `#target-panel`, `#settings-panel`, `#scenario-panel`로,
@@ -165,6 +172,17 @@
 ## 상태 저장/복원
 
 상단의 **상태 파일 내보내기/불러오기(.json)** 버튼으로 현재 설정과 프리셋을 백업·복원할 수 있습니다.
+
+- 브라우저에서 바로 열면 설정은 그 브라우저의 `localStorage`에만 저장됩니다.
+- `server.py`로 실행하면 `docs/data/`에 `last_state.json`, `embedded_state.js`, `presets/*.json`이 만들어집니다.
+  이 파일들은 개인 재무 설정이므로 `.gitignore`로 제외되어 있습니다. **저장소에 올리지 마세요**(GitHub Pages로 그대로 공개됩니다).
+- 저장 데이터가 없으면 시뮬레이터는 최신 기준 연도의 기본값과 내장 샘플 프리셋 3종으로 시작합니다.
+- 로컬 서버는 `127.0.0.1`/`localhost`에서 같은 페이지가 보낸 JSON 요청만 저장합니다. 다른 웹사이트가 보낸 요청은 403으로 거부합니다.
+
+## 배포 패키지
+
+예전의 `FI_CIF_Web_Package_.zip`은 저장소에서 뺐습니다. 오프라인용 묶음이 필요하면 `docs/` 폴더를 그대로 압축하거나
+GitHub **Releases**에 올려 배포하세요(저장소의 최신 코드와 어긋나지 않도록).
 
 ## 테스트
 

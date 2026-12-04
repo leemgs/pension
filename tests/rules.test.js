@@ -44,11 +44,26 @@ test("표의 퇴직소득 공제 구간이 코드(severance)와 같다", () => {
   assert.ok(byId("sev-converted").value.includes("55%") && byId("sev-converted").value.includes("45%"));
 });
 
-test("월 최저 보험료 불일치가 표에 공개되어 있다", () => {
-  const nh = sb.SimulatorNhis;
-  assert.strictEqual(nh.LOW, 2.016); // 20,160원
+test("월 최저 보험료는 연도별 값 하나로 통일되어 있다(시뮬레이터·임의계속 페이지·표)", () => {
+  const TR = sb.SimulatorTaxRates, E = sb.SimulatorEngine;
+  assert.strictEqual(TR.get(2025).nhisMinMonthly, 19780);
+  assert.strictEqual(TR.get(2026).nhisMinMonthly, 20160);
+  assert.strictEqual(sb.SimulatorNhis.LOW, TR.get(TR.latest).nhisMinMonthly / 1e4); // 만원 단위
+  assert.strictEqual(TR.minPremium({ rateYear: 2026 }), 0.02016);
+  assert.strictEqual(TR.minPremium({ rateYear: 2025 }), 0.01978);
+  // 예전 저장본(rateYear 없음)은 당시 값 19,780원을 유지
+  const tc = { nhisRate: 7.09 };
+  E.migrateTaxConfig(tc);
+  assert.strictEqual(TR.minPremium(tc), 0.01978);
   const r = byId("nhis-min");
-  assert.ok(r.value.includes("19,780") && r.value.includes("20,160"));
+  assert.ok(r.value.includes("20,160") && r.status === "official");
+});
+
+test("2027년 장기요양 비율이 확정값 13.90%로 반영되어 있다", () => {
+  const t = sb.SimulatorTaxRates.get(2027);
+  assert.strictEqual(t.ltciRateOfNhis, 13.9);
+  assert.ok(byId("nhis-ltci").value.includes("13.90%"));
+  assert.ok(fs.readFileSync(path.join(docs, "assumptions.html"), "utf8").includes("<td>13.90%</td>"));
 });
 
 test("rules.html이 스크립트와 컨테이너를 가진다", () => {
