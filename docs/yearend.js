@@ -72,6 +72,7 @@
       credit.detail.push("예상 공제액 " + r1(c0.baseCredit).toLocaleString("ko-KR") + "만원(공제율 " + (c0.rate * 100).toFixed(1) + "%).");
       if (payRoom > 0) credit.detail.push("공제는 끝났지만 납입 한도는 " + r1(payRoom).toLocaleString("ko-KR") + "만원 남았습니다. 추가 납입분은 과세이연 효과만 있습니다.");
     }
+    credit.meter = { value: c0.eligible, max: TC.TOTAL_CAP, label: "공제 한도 " + TC.TOTAL_CAP + "만원 중 " + r1(c0.eligible) + "만원" };
     c0.notices.filter(function (x) { return x.level === "warn"; }).forEach(function (x) { credit.detail.push("⚠️ " + x.text); if (credit.status === "ok") credit.status = "warn"; });
     out.cards.push(credit);
 
@@ -130,6 +131,7 @@
         fc.actions.push("새로 받을 이자·배당은 ISA·연금계좌 안에서 받기");
         if (fc.status === "todo") todo(out.lastBizDay, "금융소득 2,000만원 넘지 않게 연말 이자 지급 일정 확인", "todo");
       }
+      fc.meter = { value: fi.total, max: FI.LIMIT, label: "기준 " + FI.LIMIT.toLocaleString("ko-KR") + "만원 중 " + r1(fi.total).toLocaleString("ko-KR") + "만원" };
       if (fi.total > FI.NHIS_LINE) fc.detail.push("1,000만원을 넘어 지역가입자 건강보험료 소득에 반영됩니다(이 사이트의 건보 모델 기준).");
       out.cards.push(fc);
     }
@@ -152,6 +154,7 @@
           todo(out.lastBizDay, "사적연금 연 1,500만원 넘지 않게 12월 수령액 확인", "todo");
         }
       }
+      pc.meter = { value: pp, max: PRIVATE_LIMIT, label: "기준 " + PRIVATE_LIMIT.toLocaleString("ko-KR") + "만원 중 " + r1(pp).toLocaleString("ko-KR") + "만원" };
       out.cards.push(pc);
     }
 
@@ -204,7 +207,12 @@
     $("yeDays").textContent = r.daysLeft > 0 ? "올해가 " + r.daysLeft + "일 남았습니다" : "오늘이 올해 마지막 날입니다";
     $("yeDaysSub").textContent = r.year + "년 · 마지막 평일 " + r.lastBizDay + " · 할 일 " + r.checklist.filter(function (x) { return x.level === "todo"; }).length + "개";
     $("yeCards").innerHTML = r.cards.map(function (c) {
-      return '<article class="ye-card ye-' + c.status + '"><div class="ye-badge">' + LABEL[c.status] + '</div><h3>' + esc(c.title) + '</h3><p class="ye-head">' + esc(c.headline) + "</p>" +
+      var meter = "";
+      if (c.meter && c.meter.max > 0) {
+        var p = Math.max(0, c.meter.value / c.meter.max * 100);
+        meter = '<div class="ye-meter' + (p > 100 ? " over" : "") + '" role="meter" aria-valuemin="0" aria-valuemax="' + c.meter.max + '" aria-valuenow="' + Math.round(c.meter.value) + '" aria-label="' + esc(c.meter.label) + '"><i style="width:' + Math.min(100, p).toFixed(1) + '%"></i></div><div class="ye-meter-txt">' + esc(c.meter.label) + " (" + Math.round(p) + "%)</div>";
+      }
+      return '<article class="ye-card ye-' + c.status + '"><div class="ye-badge">' + LABEL[c.status] + '</div><h3>' + esc(c.title) + '</h3><p class="ye-head">' + esc(c.headline) + "</p>" + meter +
         (c.detail.length ? "<ul>" + c.detail.map(function (d) { return "<li>" + esc(d) + "</li>"; }).join("") + "</ul>" : "") +
         (c.actions.length ? '<div class="ye-act">' + c.actions.map(function (a) { return "<div>→ " + esc(a) + "</div>"; }).join("") + "</div>" : "") + "</article>";
     }).join("");

@@ -149,6 +149,7 @@
 | 세액공제 계산기 | `docs/tax-credit.html` |
 | 금융소득 관리 | `docs/financial-income.html` |
 | 연말 점검 | `docs/year-end.html` |
+| 한눈에 보기 (기준값 흐름·연도별 그래프·실수령액 비교) | `docs/overview.html` |
 | 법령·제도 기준 | `docs/rules.html` |
 | 교차 검증 | `docs/verify.html` |
 | 소득 공백 브리지 | `docs/bridge.html` |
