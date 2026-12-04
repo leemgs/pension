@@ -12,6 +12,7 @@
     { href: "verify.html", label: "✅ 교차 검증" },
     { href: "learn.html", label: "📚 연금·투자 가이드" },
     { href: "tax-credit.html", label: "🧮 세액공제 계산기" },
+    { href: "year-end.html", label: "📅 연말 점검" },
     { href: "financial-income.html", label: "💰 금융소득 관리" },
     { href: "bridge.html", label: "🌉 소득 공백 브리지" },
     { href: "basic-pension.html", label: "🧓 기초연금" },

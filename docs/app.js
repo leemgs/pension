@@ -709,6 +709,16 @@
         : TRr.note(tax.rateYear);
       container.appendChild(info);
       yearInfoEl = info;
+      // 기준값 만료 안내: 해가 바뀌었는데 기본값이 지난해 기준이거나, 오래 점검하지 않았을 때
+      const st = TRr.staleness ? TRr.staleness(new Date()) : null;
+      if (st && st.level !== "ok") {
+        const w = document.createElement("div");
+        w.className = "range-msg rate-stale";
+        w.setAttribute("role", "status");
+        w.style.color = st.level === "error" ? "#f87171" : "#fbbf24";
+        w.textContent = "⚠️ 기준값 점검: " + st.messages.join(" ") + " 「법령·제도 기준」 페이지와 공식 발표로 확인하세요.";
+        container.appendChild(w);
+      }
       const rateRows = [
         ["건강보험료율 (직장·지역 공통)", "nhisRate", 5, 9, 0.01, "%"],
         ["장기요양보험료율 (건강보험료 대비)", "ltciRateOfNhis", 8, 18, 0.01, "%"],
@@ -3906,7 +3916,7 @@
     };
     box.appendChild(check("퇴직 후 실업급여(구직급여)를 받는다", un.enabled, (v) => { un.enabled = v; renderUnemploymentPanel(); done(); }));
     if (!un.enabled) {
-      box.appendChild(mk("div", "hint", "정년퇴직 등 비자발적 이직이면 퇴직 후 소정급여일수 동안 평균임금의 60%(1일 상한 68,100원·하한 66,048원)를 받을 수 있습니다. 비과세이며 건강보험료 소득에 반영되지 않습니다. 자발적 퇴사는 원칙적으로 대상이 아닙니다."));
+      box.appendChild(mk("div", "hint", "정년퇴직 등 비자발적 이직이면 퇴직 후 소정급여일수 동안 평균임금의 60%를 받을 수 있습니다(1일 상·하한은 이직 연도 기준, 2026년 상한 68,100원·하한 66,048원). 비과세이며 건강보험료 소득에 반영되지 않습니다. 자발적 퇴사는 원칙적으로 대상이 아닙니다."));
       return;
     }
     const g1 = mk("div", "ph-row");
@@ -3919,13 +3929,15 @@
     const g2 = mk("div", "ph-row");
     g2.appendChild(num("수급 중 재취업까지 개월(0=끝까지 수급)", un.reemployMonths, 0, 11, 1, (v) => { un.reemployMonths = Math.round(v); renderUnemploymentPanel(); done(); }));
     box.appendChild(g2);
-    const plan = window.SimulatorEngine._internal.planUnemployment(un, Number(currentState.meta.currentAge));
+    const plan = window.SimulatorEngine._internal.planUnemployment(un, Number(currentState.meta.currentAge), Number(currentState.meta.baseYear));
     let msg = "";
     if (!plan) msg = "";
     else if (!plan.eligible) msg = "수급 자격이 없는 것으로 계산합니다(피보험기간 180일 미만 또는 자격 미충족).";
     else {
       const capTxt = plan.capped === "upper" ? " (상한 적용)" : plan.capped === "lower" ? " (하한 적용)" : "";
-      msg = `1일 ${Math.round(plan.daily * 1e6).toLocaleString("ko-KR")}원${capTxt} × 소정급여일수 ${plan.days}일 = 총 약 ${(plan.total).toFixed(1)}백만원(월 약 ${(plan.daily * 30 * 100).toFixed(0)}만원).` +
+      const won = (v) => Math.round(v * 1e6).toLocaleString("ko-KR");
+      msg = `${plan.year}년 이직 기준(1일 상한 ${won(plan.upper)}원·하한 ${won(plan.lower)}원${plan.limitsPartial ? ", 상한 미확정" : ""}). ` +
+        `1일 ${Math.round(plan.daily * 1e6).toLocaleString("ko-KR")}원${capTxt} × 소정급여일수 ${plan.days}일 = 총 약 ${(plan.total).toFixed(1)}백만원(월 약 ${(plan.daily * 30 * 100).toFixed(0)}만원).` +
         (plan.early > 0 ? (plan.lump > 0 ? ` 조기 재취업수당 약 ${plan.lump.toFixed(1)}백만원 포함.` : " 소정급여일수의 절반 미만이 남아 조기 재취업수당은 없습니다.") : "");
       if (plan.startIdx < 0) msg += " ⚠️ 수급 시작이 시뮬레이션 시작 나이보다 앞서 일부는 반영되지 않습니다.";
     }

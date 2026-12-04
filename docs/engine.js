@@ -1017,8 +1017,8 @@
     privatePension: 0,
   };
 
-  // 구직급여(실업급여) 기준 — 2026년 1월 1일 이후 이직자: 평균임금 일액의 60%, 1일 상한 68,100원·하한 66,048원(최저임금 80%×8시간), 단위 백만원
-  const UB_RATE = 0.6, UB_UPPER = 0.0681, UB_LOWER = 0.066048;
+  // 구직급여(실업급여): 평균임금 일액의 60%. 1일 상·하한은 이직 연도별 값(taxrates.js의 UB 표, 단위 백만원)
+  const UB_RATE = 0.6;
 
   /** 소정급여일수: 고용보험법 별표(50세 이상·장애인은 일수가 더 깁니다) */
   function unemploymentDays(age50Plus, insuredYears) {
@@ -1031,7 +1031,7 @@
    * 실업급여 지급 계획. 시뮬레이션 월 인덱스(yIdx*12+m) → 지급액(백만원) 표를 만듭니다. 꺼져 있으면 null.
    * 단순화: 대기기간·구직활동 인정, 수급 중 재취업 신고 절차는 반영하지 않고, 월 30일 단위로 지급합니다.
    */
-  function planUnemployment(un, simStartAge) {
+  function planUnemployment(un, simStartAge, baseYear) {
     if (!un || typeof un !== "object" || !un.enabled) return null;
     const startAge = Math.round(num(un.startAge, 55));
     const insured = Math.max(0, num(un.insuredYears, 0));
@@ -1040,9 +1040,13 @@
     if (!eligible) return out;
     const wageMonthly = Math.max(0, num(un.monthlyAvgWage, 0));
     const raw = (wageMonthly * 12 / 365) * UB_RATE;
+    // 이직 연도 = 기준 연도 + (수급 시작 나이 − 시뮬레이션 시작 나이)
+    const by = Number.isFinite(Number(baseYear)) && Number(baseYear) > 0 ? Number(baseYear) : TR().latest;
+    const lim = TR().unemployment(by + (startAge - num(simStartAge, startAge)));
+    out.year = lim.year; out.upper = lim.upper; out.lower = lim.lower; out.limitsPartial = lim.partial;
     out.rawDaily = raw;
-    out.daily = Math.max(UB_LOWER, Math.min(UB_UPPER, raw));
-    out.capped = raw > UB_UPPER ? "upper" : raw < UB_LOWER ? "lower" : "none";
+    out.daily = Math.max(lim.lower, Math.min(lim.upper, raw));
+    out.capped = raw > lim.upper ? "upper" : raw < lim.lower ? "lower" : "none";
     out.days = unemploymentDays(startAge >= 50, insured);
     const months = Math.ceil(out.days / 30);
     const startIdx = (startAge - simStartAge) * 12 + Math.max(0, Math.min(11, Math.round(num(un.startMonth, 1))));
@@ -1070,7 +1074,6 @@
   }
 
   const NHIS_CONT_MONTHS = 36;           // 임의계속가입 최대 기간
-  const NHIS_CAP = 9.18348;              // 직장 보수월액보험료 월 상한(백만원, 9,183,480원)
 
   /** 기초연금 설정 정리. 꺼져 있거나 금액이 0이면 null */
   function normalizeBasicPension(b) {
@@ -1810,7 +1813,7 @@ function simulateYear(ctx, s, yIdx, fill) {
       if (overlap > 0) {
         const rateNhis = (taxConfig.nhisRate || TR().legacy.nhisRate) / 100.0;
         const rateLtci = (taxConfig.ltciRateOfNhis || TR().legacy.ltciRateOfNhis) / 100.0;
-        const contMonthly = Math.max(TR().minPremium(taxConfig), Math.min(NHIS_CAP, nc.wage * rateNhis)) * nc.burden * (1 + rateLtci);
+        const contMonthly = Math.max(TR().minPremium(taxConfig), Math.min(TR().capPremium(taxConfig), nc.wage * rateNhis)) * nc.burden * (1 + rateLtci);
         const local = taxAndNhis.monthlyNhis;
         const blended = (overlap * contMonthly + (12 - overlap) * local) / 12.0;
         taxAndNhis.totalMonthlyCost += blended - local;
@@ -1945,7 +1948,7 @@ function solveYearForTarget(ctx, s0, yIdx, order, targetNominal, measure) {
       shocks: opts.shocks || null,
       events: Array.isArray(state.events) ? state.events : [],
       spouse: normalizeSpouse(state.spouse),
-      ui: planUnemployment(state.unemployment, startAge),
+      ui: planUnemployment(state.unemployment, startAge, baseYear),
       nhisCont: normalizeNhisContinue(state.nhisContinue, startAge),
       bp: normalizeBasicPension(state.basicPension),
     };
