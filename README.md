@@ -151,6 +151,7 @@
 | 세액공제 계산기 | `docs/tax-credit.html` |
 | 금융소득 관리 | `docs/financial-income.html` |
 | 연말 점검 | `docs/year-end.html` |
+| 정년 준비 일정 | `docs/retire-plan.html` |
 | 한눈에 보기 (기준값 흐름·연도별 그래프·실수령액 비교) | `docs/overview.html` |
 | 법령·제도 기준 | `docs/rules.html` |
 | 교차 검증 | `docs/verify.html` |

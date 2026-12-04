@@ -138,7 +138,7 @@
     { icon: "🚀", title: "처음이에요", desc: "질문 몇 개로 내 첫 플랜 만들기", links: [["wizard.html", "시작 마법사"], ["guide.html", "사용 가이드"]] },
     { icon: "📊", title: "내 노후 현금흐름", desc: "나이별 수입·세금·잔액을 계산", links: [["simulation.html", "시뮬레이션"], ["compare.html", "플랜 비교"]] },
     { icon: "📅", title: "올해 절세", desc: "연말 전에 세액공제·금융소득 점검", links: [["year-end.html", "연말 점검"], ["tax-credit.html", "세액공제"], ["financial-income.html", "금융소득"]] },
-    { icon: "🌉", title: "퇴직 직후", desc: "퇴직금·건강보험·연금 전 공백", links: [["severance.html", "퇴직금 IRP"], ["nhis.html", "건강보험"], ["bridge.html", "소득 공백"]] },
+    { icon: "🌉", title: "정년을 앞두고", desc: "퇴직 전후 할 일·기한, 퇴직금·건강보험·연금 전 공백", links: [["retire-plan.html", "정년 준비 일정"], ["severance.html", "퇴직금 IRP"], ["nhis.html", "건강보험"], ["bridge.html", "소득 공백"]] },
     { icon: "🧓", title: "65세 전후", desc: "국민연금 늘리기와 기초연금", links: [["np-extend.html", "국민연금 추가납부"], ["basic-pension.html", "기초연금"]] },
     { icon: "🎁", title: "자녀에게 넘길 때", desc: "증여·상속 세금 미리 보기", links: [["gift.html", "증여세·상속세"]] },
     { icon: "📚", title: "제도 공부", desc: "연금저축·IRP·ISA 핵심 정리", links: [["learn.html", "연금·투자 가이드"], ["links.html", "참고 링크"]] },

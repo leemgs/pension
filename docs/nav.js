@@ -7,6 +7,7 @@
     { label: "📊 시뮬레이션", items: [{ href: "simulation.html", label: "📊 시뮬레이션", desc: "내 노후 현금흐름 계산" }] },
     { label: "🧭 계획하기", items: [
       { href: "wizard.html", label: "🚀 시작 마법사", desc: "질문 몇 개로 첫 플랜 만들기" },
+      { href: "retire-plan.html", label: "📆 정년 준비 일정", desc: "퇴직 전후 할 일과 놓치면 안 되는 기한" },
       { href: "overview.html", label: "🗺️ 한눈에 보기", desc: "핵심 숫자·할 일·기준값 그래프" },
       { href: "scenarios.html", label: "🗂️ 시나리오", desc: "예시 은퇴 플랜 바로 열기" },
       { href: "compare.html", label: "⚖️ 비교", desc: "플랜 여러 개 나란히 비교" },
