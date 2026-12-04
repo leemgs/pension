@@ -4180,10 +4180,69 @@
       box.innerHTML = '<div class="wn wn-ok">✅ 소득 공백·자산 소진·목표 미달 등 주요 위험 신호가 발견되지 않았습니다.</div>';
       return;
     }
+    // 한 줄 요약(분류 + 첫 문장)만 보여 주고, 나머지 설명은 눌러서 펼칩니다.
     const icon = { danger: "🚨", warn: "⚠️", info: "ℹ️" };
-    box.innerHTML = items
-      .map((w) => `<div class="wn wn-${w.level}">${icon[w.level] || ""} ${esc(w.text)}</div>`)
-      .join("");
+    const order = { danger: 0, warn: 1, info: 2 };
+    items.sort((a, b) => (order[a.level] ?? 3) - (order[b.level] ?? 3));
+    const split = (t) => {
+      const m = /^([^:：]{1,12})[:：]\s*(.*)$/.exec(t);
+      const tag = m ? m[1] : "", body = m ? m[2] : t;
+      const cut = body.search(/\.\s/); // 첫 문장 끝(소수점 1.5 같은 경우는 뒤에 공백이 없어 제외)
+      return cut > 0 ? { tag, head: body.slice(0, cut + 1), rest: body.slice(cut + 2) } : { tag, head: body, rest: "" };
+    };
+    const cnt = (lv) => items.filter((w) => w.level === lv).length;
+    const sum = [["danger", "위험"], ["warn", "주의"], ["info", "참고"]].filter(([lv]) => cnt(lv)).map(([lv, nm]) => `${icon[lv]} ${nm} ${cnt(lv)}`).join(" · ");
+    box.innerHTML = `<div class="wn-summary">점검 결과 ${items.length}건 <span>${sum}</span><small>항목을 누르면 자세한 설명이 나옵니다</small></div>` +
+      items.map((w) => {
+        const x = split(w.text);
+        const tag = x.tag ? `<span class="wn-tag">${esc(x.tag)}</span>` : "";
+        return x.rest
+          ? `<details class="wn wn-${w.level}"><summary>${icon[w.level] || ""} ${tag}${esc(x.head)}</summary><p>${esc(x.rest)}</p></details>`
+          : `<div class="wn wn-${w.level}">${icon[w.level] || ""} ${tag}${esc(x.head)}</div>`;
+      }).join("");
+  }
+
+  // 왼쪽 입력 패널 접기/펼치기: 제목을 누르면 접힙니다. 선택은 이 브라우저에 기억합니다.
+  function setupCollapsiblePanels() {
+    const KEY = "pension_panels_collapsed_v1";
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (_) { saved = {}; }
+    const defaults = {
+      "scenario-panel": true,
+      "target-panel": !(currentState.target && currentState.target.enabled),
+      "events-panel": !(Array.isArray(currentState.events) && currentState.events.length),
+      "settings-panel": false,
+    };
+    Object.keys(defaults).forEach((id) => {
+      const panel = document.getElementById(id);
+      const head = panel && panel.querySelector(".panel-box-header");
+      if (!head || head.dataset.collapsible) return;
+      head.dataset.collapsible = "1";
+      head.setAttribute("role", "button");
+      head.tabIndex = 0;
+      const chev = document.createElement("span");
+      chev.className = "panel-chev";
+      chev.setAttribute("aria-hidden", "true");
+      chev.textContent = "▾";
+      head.appendChild(chev);
+      const apply = (c) => { panel.classList.toggle("collapsed", c); head.setAttribute("aria-expanded", String(!c)); };
+      apply(id in saved ? !!saved[id] : defaults[id]);
+      const toggle = (e) => {
+        if (e.target.closest("button, input, select, a, label")) return; // 제목 안의 버튼은 그대로 동작
+        const c = !panel.classList.contains("collapsed");
+        apply(c); saved[id] = c;
+        try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (_) {}
+      };
+      head.addEventListener("click", toggle);
+      head.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(e); } });
+    });
+    // 주소의 #패널id(예: 매뉴얼 링크 simulator.html#target-panel)로 오면 그 패널을 펼칩니다.
+    const openFromHash = () => {
+      const t = document.getElementById(location.hash.slice(1));
+      if (t && t.classList.contains("collapsed")) { t.classList.remove("collapsed"); const h = t.querySelector(".panel-box-header"); if (h) h.setAttribute("aria-expanded", "true"); }
+    };
+    openFromHash();
+    window.addEventListener("hashchange", openFromHash);
   }
 
   let stressTimer = null;
@@ -4934,6 +4993,14 @@
       npp.addEventListener("toggle", () => { if (npp.open) renderNpPanel(); });
       const nb = document.getElementById("npBasis");
       if (nb) nb.addEventListener("change", renderNpPanel);
+    }
+    setupCollapsiblePanels();
+    // 헤더 '⋯ 더보기' 메뉴: 바깥을 누르거나 Esc를 누르면 닫힘
+    const more = document.querySelector(".more-actions");
+    if (more) {
+      document.addEventListener("click", (e) => { if (more.open && !more.contains(e.target)) more.open = false; });
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape" && more.open) { more.open = false; more.querySelector("summary").focus(); } });
+      more.querySelector(".more-menu").addEventListener("click", (e) => { if (e.target.closest("button")) more.open = false; });
     }
     // 주소의 #패널id 로 분석 패널을 바로 열기 (예: simulator.html#npPanel)
     const hid = location.hash.slice(1);
