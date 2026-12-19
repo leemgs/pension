@@ -149,4 +149,26 @@
     b.addEventListener("click", function () { window.SiteAuth.lock(); });
     el.appendChild(b);
   }
+
+  // 최근 본 화면 기록(홈의 '최근 본 화면' 바로가기에 사용) — 저장이 안 되는 브라우저는 조용히 넘어갑니다.
+  var RECENT_KEY = "pension_recent_v1";
+  var labelByHref = {};
+  items.forEach(function (it) { labelByHref[it.href] = it.label; });
+  function recordRecent(href) {
+    if (!href || href === "index.html" || !labelByHref[href]) return;
+    try {
+      var list = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]");
+      if (!Array.isArray(list)) list = [];
+      list = list.filter(function (x) { return x && x.href && x.href !== href; });
+      list.unshift({ href: href, ts: Date.now() });
+      localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 6)));
+    } catch (_) {}
+  }
+  document.addEventListener("click", function (e) {
+    var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+    if (!a) return;
+    var href = (a.getAttribute("href") || "").split("#")[0].split("?")[0];
+    recordRecent(href);
+  });
+  recordRecent(cur);
 })();

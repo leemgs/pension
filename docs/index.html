@@ -64,6 +64,23 @@
     .tile small { font-size: 13.5px; color: var(--text-muted); line-height: 1.45; }
     .g-sim { --g: var(--accent-blue); } .g-plan { --g: var(--accent-purple); } .g-calc { --g: var(--accent-emerald); } .g-learn { --g: var(--accent-amber); } .g-std { --g: var(--soft-teal); }
     @media (prefers-reduced-motion: reduce) { .tile, .journey a { transition: none; } .tile:hover, .journey a:hover { transform: none; } }
+    /* 최근 본 화면 + 메뉴 검색 */
+    .home-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 12px; }
+    .recent { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 1 1 100%; }
+    .recent[hidden] { display: none; }
+    .recent-label { font-size: 13.5px; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
+    .recent-links { display: flex; flex-wrap: wrap; gap: 6px; }
+    .recent-links a { text-decoration: none; font-size: 13.5px; font-weight: 600; color: var(--text-secondary); background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 999px; padding: 5px 11px; }
+    .recent-links a:hover, .recent-links a:focus-visible { border-color: var(--accent-blue); color: var(--accent-blue); outline: none; }
+    .home-search { display: flex; align-items: center; gap: 8px; flex: 1 1 260px; position: relative; }
+    .home-search input { flex: 1; width: 100%; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 15px; font-family: inherit; }
+    .home-search input:focus { outline: 2px solid var(--accent-blue); outline-offset: 1px; border-color: var(--accent-blue); }
+    .home-search .cnt { font-size: 13px; color: var(--text-muted); white-space: nowrap; }
+    .home-search kbd { font-size: 12px; border: 1px solid var(--border-color); border-bottom-width: 2px; border-radius: 6px; padding: 1px 6px; color: var(--text-muted); background: var(--bg-panel); }
+    .menu-empty { padding: 22px; text-align: center; color: var(--text-muted); background: var(--bg-panel); border: 1px dashed var(--border-color); border-radius: 14px; }
+    .menu-empty button { margin-top: 8px; background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 10px; padding: 7px 12px; font-family: inherit; cursor: pointer; font-weight: 600; }
+    .menu-empty button:hover { border-color: var(--accent-blue); }
+    @media (max-width: 520px) { .home-search kbd { display: none; } }
     @media (max-width: 900px) {
       .hero { grid-template-columns: minmax(0, 1fr); padding: 20px; } .hero-art { order: -1; max-width: 420px; }
       .journey { grid-template-columns: repeat(2, minmax(0, 1fr)); } .journey a::after { display: none; }
@@ -107,6 +124,19 @@
 
     <h2 class="sec">전체 메뉴</h2>
     <p class="sec-sub">모든 화면을 목적별로 모았습니다. 위쪽 메뉴에서도 같은 묶음으로 찾을 수 있습니다.</p>
+    <div class="home-tools">
+      <div id="recentWrap" class="recent" hidden>
+        <span class="recent-label">🕘 최근 본 화면</span>
+        <div id="recentLinks" class="recent-links"></div>
+      </div>
+      <div class="home-search" role="search">
+        <label for="menuSearch" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">메뉴 검색</label>
+        <input id="menuSearch" type="search" placeholder="🔎 메뉴 검색 — 예: 건강보험, 세액공제, 정년, 연금"
+               autocomplete="off" aria-describedby="menuSearchCount" />
+        <kbd aria-hidden="true">/</kbd>
+        <span id="menuSearchCount" class="cnt" aria-live="polite"></span>
+      </div>
+    </div>
     <div id="homeGroups"></div>
     <noscript><p>메뉴를 보려면 자바스크립트를 켜 주세요. <a href="simulation.html">시뮬레이션으로 바로 가기</a></p></noscript>
   </main>
@@ -127,14 +157,62 @@
         if (g.items.length === 1) { carry = carry.concat(g.items); return; }
         groups.push({ label: g.label, items: carry.concat(g.items) }); carry = [];
       });
-      document.getElementById("homeGroups").innerHTML = groups.map(function (g) {
-        var icon = g.label.split(" ")[0], name = g.label.replace(/^\S+\s/, "");
-        return '<section class="group ' + (CLS[icon] || "g-sim") + '" aria-label="' + esc(name) + '"><div class="group-h"><span class="chip">' + esc(g.label) + '</span><span class="cnt">' + g.items.length + '개</span><span class="line"></span></div><div class="tiles">' +
-          g.items.map(function (it) {
-            var ic = it.label.split(" ")[0], t = it.label.replace(/^\S+\s/, "");
-            return '<a class="tile" href=\"' + esc(it.href) + '\"><span class="ic" aria-hidden="true">' + ic + "</span><b>" + esc(t) + "</b><small>" + esc(it.desc) + "</small></a>";
-          }).join("") + "</div></section>";
-      }).join("");
+      var homeGroupsEl = document.getElementById("homeGroups");
+      function norm(s) { return String(s || "").toLowerCase().replace(/\s+/g, " ").trim(); }
+      // 검색어가 있으면 메뉴 이름·설명·묶음 이름에서 모든 단어가 들어간 항목만 보여 줍니다.
+      function renderGroups(query) {
+        var tokens = norm(query).split(" ").filter(Boolean);
+        var total = 0;
+        var html = groups.map(function (g) {
+          var items2 = g.items.filter(function (it) {
+            if (!tokens.length) return true;
+            var hay = norm(it.label + " " + it.desc + " " + g.label);
+            return tokens.every(function (t) { return hay.indexOf(t) !== -1; });
+          });
+          total += items2.length;
+          if (!items2.length) return "";
+          var icon = g.label.split(" ")[0], name = g.label.replace(/^\S+\s/, "");
+          return '<section class="group ' + (CLS[icon] || "g-sim") + '" aria-label="' + esc(name) + '"><div class="group-h"><span class="chip">' + esc(g.label) + '</span><span class="cnt">' + items2.length + '개</span><span class="line"></span></div><div class="tiles">' +
+            items2.map(function (it) {
+              var ic = it.label.split(" ")[0], t = it.label.replace(/^\S+\s/, "");
+              return '<a class="tile" href=\"' + esc(it.href) + '\"><span class="ic" aria-hidden="true">' + ic + "</span><b>" + esc(t) + "</b><small>" + esc(it.desc) + "</small></a>";
+            }).join("") + "</div></section>";
+        }).join("");
+        if (!html) html = '<div class="menu-empty">' + (tokens.length ? '"' + esc(query.trim()) + '" 검색 결과가 없습니다.' : "표시할 메뉴가 없습니다.") + '<br><button type="button" id="menuClear">검색 지우기</button></div>';
+        homeGroupsEl.innerHTML = html;
+        var cnt = document.getElementById("menuSearchCount");
+        if (cnt) cnt.textContent = tokens.length ? (total ? "검색 결과 " + total + "개 화면" : "0개") : "";
+        var cbtn = document.getElementById("menuClear");
+        if (cbtn) cbtn.addEventListener("click", function () { var el = document.getElementById("menuSearch"); el.value = ""; renderGroups(""); el.focus(); });
+      }
+      renderGroups("");
+
+      // 메뉴 검색: '/' 키로 검색창 이동, Esc 로 지우기
+      var mSearch = document.getElementById("menuSearch");
+      if (mSearch) {
+        mSearch.addEventListener("input", function () { renderGroups(mSearch.value); });
+        mSearch.addEventListener("keydown", function (e) { if (e.key === "Escape") { mSearch.value = ""; renderGroups(""); } });
+        document.addEventListener("keydown", function (e) {
+          var tag = (document.activeElement && document.activeElement.tagName) || "";
+          if (e.key === "/" && !/^(INPUT|TEXTAREA|SELECT)$/.test(tag)) { e.preventDefault(); mSearch.focus(); }
+        });
+      }
+
+      // 최근 본 화면(nav.js 가 localStorage 에 기록) — 메뉴 검색 옆에 바로가기로 보여 줍니다.
+      try {
+        var recent = JSON.parse(localStorage.getItem("pension_recent_v1") || "[]");
+        var labelOf = {};
+        (window.SiteNavItems || []).forEach(function (it) { labelOf[it.href] = it.label; });
+        if (Array.isArray(recent)) {
+          var chips = recent.filter(function (x) { return x && labelOf[x.href]; }).slice(0, 5).map(function (x) {
+            return '<a href=\"' + esc(x.href) + '\">' + esc(labelOf[x.href]) + "</a>";
+          }).join("");
+          if (chips) {
+            document.getElementById("recentLinks").innerHTML = chips;
+            document.getElementById("recentWrap").hidden = false;
+          }
+        }
+      } catch (_) {}
 
       // 상태 표시: 기준값 연도·점검 상태, 저장된 플랜 여부
       var TR = window.SimulatorTaxRates, st = document.getElementById("homeStatus"), out = [];

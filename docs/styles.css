@@ -1,4 +1,6 @@
 /* -*- coding: utf-8 -*- */
+/* 한글 가독성을 위해 Pretendard 가변 웹폰트를 불러옵니다(미설치·오프라인에서는 시스템 폰트로 대체). */
+@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css');
 :root {
   --bg-main: #0f172a;
   --bg-panel: #1e293b;
@@ -89,13 +91,20 @@ html[data-theme="light"] .site-nav .nav-panel { box-shadow: 0 12px 28px rgba(15,
 }
 
 body {
-  font-family: "Pretendard", "Malgun Gothic", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: "Pretendard Variable", Pretendard, "Malgun Gothic", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   background-color: var(--bg-main);
   color: var(--text-primary);
   line-height: 1.45;
   font-size: 14px;
   overflow-x: hidden;
 }
+
+/* 키보드 사용자를 위한 초점 표시 */
+:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
+
+/* 표 가로 스크롤 래퍼 — 좁은 화면에서 열이 많아도 잘리지 않게 한다 */
+.tbl-wrap, .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 8px 0 12px; }
+.table-scroll table { min-width: 560px; }
 
 /* 상단 헤더 바 */
 .top-header {
@@ -897,6 +906,12 @@ table.sim-table tr:hover td {
 .doc-page table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 13px; }
 .doc-page th, .doc-page td { border: 1px solid var(--border-color); padding: 6px 10px; text-align: left; }
 .doc-page th { background: var(--bg-panel); }
+.doc-page .table-scroll { border: 1px solid var(--border-color); border-radius: 10px; }
+.doc-page .table-scroll table { margin: 0; }
+@media (max-width: 640px) {
+  .doc-page table { font-size: 12.5px; }
+  .doc-page th, .doc-page td { padding: 5px 8px; }
+}
 .scn-card { background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 12px; padding: 16px; margin: 12px 0; }
 .scn-card h3 { font-size: 16px; margin-bottom: 4px; }
 .scn-card p { color: var(--text-secondary); margin-bottom: 10px; }
