@@ -1,8 +1,10 @@
 /* 간단 접속 코드 게이트 (정적 사이트용)
  *
  * 동작: 입력한 코드를 브라우저에서 SHA-256으로 해시해 config/access.json 의 digest 와 비교하고,
- *       일치하면 sessionStorage 에 접근 허용 상태(+ 설정 version)를 기록합니다.
- *       access.json 의 version 을 올리면 이전에 허용된 세션은 다시 코드를 입력해야 합니다.
+ *       일치하면 일치한 digest 를 localStorage 의 공통 키(leemgs_pages_access_v1)에 기록합니다.
+ *       leemgs.github.io 의 다른 프로젝트 사이트와 같은 origin 이라 한 번 입력하면
+ *       브라우저를 닫았다 열거나 다른 프로젝트로 옮겨도 다시 입력하지 않아도 됩니다.
+ *       access.json 의 digest 목록에서 해당 digest 가 빠지면(코드 교체·폐기) 기존 허용은 자동 무효화됩니다.
  *
  * ⚠️ 정적 사이트의 간단한 접근 제한이며 민감정보 보호 목적이 아닙니다.
  *    해시가 클라이언트에 노출되므로(짧은 코드는 해시로 역추적 가능) 진짜 보안 경계로 사용하지 마세요.
@@ -23,7 +25,8 @@
 (function (global) {
   "use strict";
 
-  var SESSION_KEY = "pension_access_v1";
+  var SESSION_KEY = "pension_access_v1";           // 레거시(이전 버전 키)
+  var SHARED_KEY = "leemgs_pages_access_v1";      // leemgs.github.io 공통 허용 키(localStorage)
   var CONFIG_PATH = "../config/access.json"; // site.js 위치(assets/) 기준 상대 경로
 
   // ---------------------------------------------------------------------------
@@ -108,33 +111,45 @@
     return diff === 0;
   }
 
-  /** 입력한 코드가 config.codes 의 어느 digest 와 일치하는지 확인합니다. 앞뒤 공백은 무시합니다. */
-  function verifyCode(code, config) {
+  /** 입력한 코드와 일치하는 digest 를 반환합니다(일치 없으면 null). 앞뒤 공백은 무시합니다. */
+  function matchDigest(code, config) {
     var codes = (config && config.codes) || [];
     return sha256Hex(String(code == null ? "" : code).trim()).then(function (hex) {
-      var ok = false;
+      var matched = null;
       for (var i = 0; i < codes.length; i++) {
-        if (safeEqual(hex, String(codes[i].digest || "").toLowerCase())) ok = true; // 모두 비교(조기 종료 없음)
+        if (safeEqual(hex, String(codes[i].digest || "").toLowerCase())) matched = String(codes[i].digest || "").toLowerCase(); // 모두 비교(조기 종료 없음)
       }
-      return ok;
+      return matched;
     });
   }
 
-  function readSession(storage) {
-    try {
-      var raw = storage.getItem(SESSION_KEY);
-      return raw ? JSON.parse(raw) : null;
-    } catch (_) { return null; }
+  /** 입력한 코드가 config.codes 의 어느 digest 와 일치하는지 확인합니다. 앞뒤 공백은 무시합니다. */
+  function verifyCode(code, config) {
+    return matchDigest(code, config).then(function (m) { return !!m; });
   }
 
-  /** 이 세션이 현재 설정 version 으로 허용된 상태인지 */
+  /** 이 브라우저가 현재 설정의 허용 digest 로 열려 있는지 (공통 키 값이 digest 목록에 있어야 함) */
   function isUnlockedFor(config, storage) {
-    var s = readSession(storage);
-    return !!(s && s.ok === true && config && s.version === config.version);
+    var saved = null;
+    try { saved = storage ? String(storage.getItem(SHARED_KEY) || "").toLowerCase() : ""; } catch (_) { saved = ""; }
+    if (!saved || !config) return false;
+    var codes = config.codes || [];
+    for (var i = 0; i < codes.length; i++) {
+      if (safeEqual(saved, String(codes[i].digest || "").toLowerCase())) return true;
+    }
+    return false;
   }
 
-  function markUnlocked(config, storage) {
-    try { storage.setItem(SESSION_KEY, JSON.stringify({ ok: true, version: config.version, at: Date.now() })); } catch (_) {}
+  function markUnlocked(config, storage, digest) {
+    if (!digest) return;
+    try { storage.setItem(SHARED_KEY, String(digest).toLowerCase()); } catch (_) {}
+  }
+
+  /** localStorage 공통 키 → 막힌 환경에서는 sessionStorage 공통 키로 폴백해 허용 여부를 확인 */
+  function hasStoredGrant(config) {
+    try { if (isUnlockedFor(config, global.localStorage)) return true; } catch (_) {}
+    try { if (isUnlockedFor(config, global.sessionStorage)) return true; } catch (_) {}
+    return false;
   }
 
   // ---------------------------------------------------------------------------
@@ -196,7 +211,7 @@
         '<input id="agCode" name="code" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" />' +
         '<div class="ag-err" role="alert" aria-live="assertive"></div>' +
         '<button type="submit">확인</button>' +
-        '<p class="ag-note">간단한 접근 제한입니다. 허용 상태는 이 탭에서만 유지되며, 탭을 닫으면 다시 입력해야 합니다.</p>' +
+        '<p class="ag-note">간단한 접근 제한입니다. 허용 상태는 이 브라우저에 유지되며, 같은 브라우저의 다른 leemgs.github.io 프로젝트에도 적용됩니다.</p>' +
         "</form>";
       document.body.appendChild(g);
       var form = g.querySelector("form");
@@ -235,21 +250,23 @@
 
   var scriptSrc = hasDom && document.currentScript ? document.currentScript.src : "";
 
-  /** 코드를 확인하고, 맞으면 sessionStorage 에 기록한 뒤 화면을 엽니다. 성공 여부(Promise<boolean>)를 반환합니다. */
+  /** 코드를 확인하고, 맞으면 공통 키에 기록한 뒤 화면을 엽니다. 성공 여부(Promise<boolean>)를 반환합니다. */
   function unlock(code) {
     if (!config) return Promise.resolve(false);
-    return verifyCode(code, config).then(function (ok) {
-      if (ok) {
-        markUnlocked(config, global.sessionStorage);
+    return matchDigest(code, config).then(function (matched) {
+      if (matched) {
+        try { markUnlocked(config, global.localStorage, matched); } catch (_) {}
+        try { markUnlocked(config, global.sessionStorage, matched); } catch (_) {} // localStorage 막힌 환경 폴백
         if (hasDom) releasePage();
       }
-      return ok;
+      return !!matched;
     });
   }
 
   /** 접근 허용 상태를 지우고 다시 잠급니다. */
   function lock() {
-    try { global.sessionStorage.removeItem(SESSION_KEY); } catch (_) {}
+    try { global.localStorage.removeItem(SHARED_KEY); } catch (_) {}
+    try { global.sessionStorage.removeItem(SHARED_KEY); } catch (_) {}
     if (hasDom) global.location.reload();
   }
 
@@ -262,7 +279,7 @@
     lockPage();
     loadConfig().then(function (cfg) {
       config = cfg;
-      if (isUnlockedFor(cfg, global.sessionStorage)) releasePage();
+      if (hasStoredGrant(cfg)) releasePage();
       else showGate();
     }).catch(function (e) {
       // 설정을 못 읽으면 열지 않고(fail-closed) 안내만 보여 줍니다.
@@ -275,7 +292,7 @@
     unlock: unlock,
     lock: lock,
     // 테스트용 내부 함수
-    _test: { sha256Hex: sha256Hex, sha256HexJs: sha256HexJs, verifyCode: verifyCode, isUnlockedFor: isUnlockedFor, markUnlocked: markUnlocked, SESSION_KEY: SESSION_KEY },
+    _test: { sha256Hex: sha256Hex, sha256HexJs: sha256HexJs, verifyCode: verifyCode, matchDigest: matchDigest, isUnlockedFor: isUnlockedFor, markUnlocked: markUnlocked, hasStoredGrant: hasStoredGrant, SESSION_KEY: SESSION_KEY, SHARED_KEY: SHARED_KEY },
   };
 
   initAuth();

@@ -65,19 +65,18 @@ test("verifyCode: 일치하는 코드만 통과하고 앞뒤 공백은 무시한
   assert.strictEqual(await t.verifyCode("test-code-one", null), false);
 });
 
-test("세션 기록: 같은 version일 때만 허용 상태, version을 올리면 다시 잠긴다", () => {
+test("공통 키 기록: 현재 허용 digest 목록에 있는 값일 때만 통과하고, 코드를 교체하면 다시 잠긴다", () => {
   const t = load();
   const store = new Map();
   const storage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
-  const v1 = { version: 1, codes: [] }, v2 = { version: 2, codes: [] };
-  assert.strictEqual(t.isUnlockedFor(v1, storage), false, "처음에는 잠김");
-  t.markUnlocked(v1, storage);
-  assert.strictEqual(t.isUnlockedFor(v1, storage), true);
-  assert.strictEqual(t.isUnlockedFor(v2, storage), false, "version 변경 시 재인증");
-  store.set(t.SESSION_KEY, "{깨진 json");
-  assert.strictEqual(t.isUnlockedFor(v1, storage), false, "손상된 기록은 잠김");
-  store.set(t.SESSION_KEY, JSON.stringify({ ok: false, version: 1 }));
-  assert.strictEqual(t.isUnlockedFor(v1, storage), false);
+  const cfg = { version: 1, codes: [{ label: "a", digest: sha("test-code-one") }, { label: "b", digest: sha("test-code-two") }] };
+  assert.strictEqual(t.isUnlockedFor(cfg, storage), false, "처음에는 잠김");
+  t.markUnlocked(cfg, storage, sha("test-code-one"));
+  assert.strictEqual(store.get(t.SHARED_KEY), sha("test-code-one"), "공통 키에 일치한 digest 저장");
+  assert.strictEqual(t.isUnlockedFor(cfg, storage), true);
+  assert.strictEqual(t.isUnlockedFor({ version: 1, codes: [{ label: "b", digest: sha("test-code-two") }] }, storage), false, "코드가 목록에서 빠지면 재인증");
+  store.set(t.SHARED_KEY, "not-a-digest");
+  assert.strictEqual(t.isUnlockedFor(cfg, storage), false, "잘못된 값은 잠김");
 });
 
 test("digest는 config 파일 밖(스크립트·페이지)에 복제되지 않는다", () => {
