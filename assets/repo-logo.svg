@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-label="pension logo">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#052016"/><stop offset="1" stop-color="#06503C"/></linearGradient>
+    <linearGradient id="acc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#10B981"/><stop offset="1" stop-color="#34D399"/></linearGradient>
+    <radialGradient id="g1" cx="0.86" cy="0.05" r="0.75"><stop offset="0" stop-color="#10B981" stop-opacity="0.42"/><stop offset="1" stop-color="#10B981" stop-opacity="0"/></radialGradient>
+    <radialGradient id="g2" cx="0.04" cy="1.05" r="0.65"><stop offset="0" stop-color="#34D399" stop-opacity="0.30"/><stop offset="1" stop-color="#34D399" stop-opacity="0"/></radialGradient>
+    <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#FFFFFF" fill-opacity="0.07"/></pattern>
+    <clipPath id="round"><rect width="1280" height="320" rx="26"/></clipPath>
+  </defs>
+  <g clip-path="url(#round)">
+    <rect width="1280" height="320" fill="url(#bg)"/>
+    <rect width="1280" height="320" fill="url(#dots)"/>
+    <rect width="1280" height="320" fill="url(#g1)"/>
+    <rect width="1280" height="320" fill="url(#g2)"/>
+    <circle cx="1140" cy="30" r="150" fill="none" stroke="#34D399" stroke-opacity="0.22" stroke-width="2"/>
+    <circle cx="1140" cy="30" r="220" fill="none" stroke="#10B981" stroke-opacity="0.12" stroke-width="2"/>
+    <circle cx="40" cy="320" r="120" fill="none" stroke="#34D399" stroke-opacity="0.12" stroke-width="2"/>
+    <rect x="0" y="315" width="1280" height="5" fill="url(#acc)" opacity="0.9"/>
+  </g>
+  <circle cx="150" cy="160" r="104" fill="none" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="2"/>
+  <circle cx="150" cy="160" r="86" fill="url(#acc)"/>
+  <circle cx="150" cy="160" r="86" fill="none" stroke="#FFFFFF" stroke-opacity="0.30" stroke-width="2"/>
+  <circle cx="150" cy="160" r="78" fill="none" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="1.5"/>
+  <g transform="translate(98,108) scale(1.04)" fill="none" stroke="#FFFFFF" stroke-opacity="0.95" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="50" r="34"/><path d="M50 30V70"/><path d="M60 40C60 32 52 30 46 33C40 36 42 44 50 47C58 50 60 56 54 60C48 64 40 62 38 56"/></g>
+  <text x="1244" y="52" text-anchor="end" font-family="'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace" font-size="15" fill="#FFFFFF" fill-opacity="0.42">github.com/leemgs/pension</text>
+  <text x="272" y="122" font-family="'Pretendard','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif" font-size="60" font-weight="800" fill="#FFFFFF" letter-spacing="-0.5">pension</text>
+  <text x="272" y="180" font-family="'Pretendard','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif" font-size="24" font-weight="500" fill="#E5E7EB" fill-opacity="0.92">은퇴 후 현금흐름(FI·CIF) 시뮬레이터 —</text><text x="272" y="212" font-family="'Pretendard','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif" font-size="24" font-weight="500" fill="#E5E7EB" fill-opacity="0.92">국민연금·퇴직연금·IRP·주택연금·세금·건보료 반영</text>
+  <rect x="272.0" y="252" width="121.6" height="32" rx="16" fill="#FFFFFF" fill-opacity="0.07" stroke="#34D399" stroke-opacity="0.45"/><circle cx="288.0" cy="268" r="4.5" fill="#F1E05A"/><text x="298.0" y="273" font-family="'Pretendard','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#F1F5F9">JavaScript</text><rect x="401.6" y="252" width="79.1" height="32" rx="16" fill="#FFFFFF" fill-opacity="0.05" stroke="#FFFFFF" stroke-opacity="0.16"/><text x="414.6" y="273" font-family="'Pretendard','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif" font-size="15" fill="#CBD5E1">finance</text><rect x="488.7" y="252" width="119.6" height="32" rx="16" fill="#FFFFFF" fill-opacity="0.05" stroke="#FFFFFF" stroke-opacity="0.16"/><text x="501.7" y="273" font-family="'Pretendard','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif" font-size="15" fill="#CBD5E1">github-pages</text><rect x="616.3" y="252" width="79.1" height="32" rx="16" fill="#FFFFFF" fill-opacity="0.05" stroke="#FFFFFF" stroke-opacity="0.16"/><text x="629.3" y="273" font-family="'Pretendard','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif" font-size="15" fill="#CBD5E1">pension</text>
+</svg>
