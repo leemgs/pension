@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/repo-logo.svg" alt="pension logo" width="100%">
+</p>
+
 # pension
 
 노후 현금흐름(CIF) 시뮬레이션 (FI · CIF Simulator): 연금·세금·건보료를 반영한 월 실수령액 계산 도구입니다.
