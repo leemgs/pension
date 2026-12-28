@@ -46,6 +46,15 @@
 │   ├── access.test.js           # 접속 코드 게이트 검증
 │   ├── isa.test.js              # ISA 계좌 모델 검증
 │   ├── verification.test.js     # 세금·건보료 손계산/공표값 검증
+│   ├── cases2.test.js           # 가이드 사례(4% 법칙·은퇴 설계) 재현 검증
+│   ├── cases3.test.js           # 건강보험료 절감 사례 검증
+│   ├── cases4.test.js           # 인출 전략 사례(연 1,500만원 한도 등) 손계산 비교
+│   ├── retire55.test.js         # 55세 퇴직 사례 검증
+│   ├── scenarios.test.js        # 시나리오 페이지 주제 묶음·비교 링크 검증
+│   ├── overview.test.js         # 한눈에 보기(기준값 그래프·실수령액 비교) 검증
+│   ├── retireplan.test.js       # 정년 준비 일정 검증
+│   ├── yearend.test.js          # 연말 점검 검증
+│   ├── staleness.test.js        # 기준값(taxrates.js) 갱신 기한 점검
 │   └── site.test.js             # 내부 링크·앵커·메타 무결성
 └── docs/
     ├── robots.txt               # 검색엔진 색인 차단 (모든 페이지에 noindex 메타도 포함)
@@ -55,7 +64,8 @@
     ├── wizard.html              # 시작 마법사 (질문 → 초기값, 보기 전용으로 열림)
     ├── wizard.js                # 마법사 로직(답변 → 상태 변환·검증)
     ├── index.html               # 홈: 모든 메뉴를 카드로 고르는 첫 화면 (진입점)
-    ├── simulation.html           # 시뮬레이션
+    ├── simulation.html          # 시뮬레이션
+    ├── simulator.html           # 예전 주소 → simulation.html로 이동(리다이렉트)
     ├── scenarios.html           # 시나리오 소개 (?preset=1~3 딥링크)
     ├── compare.html             # 저장 시나리오 나란히 비교
     ├── taxrates.js              # 연도별 보험료율·기준값 (2024~2027)
@@ -79,6 +89,9 @@
     ├── severance.js             # 퇴직금 → IRP 이전·퇴직소득세 계산·화면
     ├── bridge.js                # 소득 공백 브리지 플래너(퇴직~연금 수령 전) 계산·화면
     ├── fincome.js               # 금융소득 계산 로직(비교과세)
+    ├── overview.html · overview.js       # 한눈에 보기(연도별 기준값 SVG 그래프·실수령액 비교)
+    ├── retire-plan.html · retireplan.js  # 정년 준비 일정(생년월·퇴직일 → 할 일·기한)
+    ├── year-end.html · yearend.js        # 연말 점검(세액공제 한도·ISA 이전 기한 등)
     ├── tax-credit.html          # 연말정산 세액공제 계산기 (연금저축·IRP·ISA 이전)
     ├── taxcredit.js             # 세액공제 계산 로직
     ├── learn.html               # 연금·투자 가이드 목록
@@ -90,10 +103,12 @@
     ├── app.js                   # UI 로직
     ├── engine.js                # 시뮬레이션 계산 엔진
     ├── styles.css               # 스타일
+    ├── app_icon.ico · assets/og-image.png  # 아이콘·공유 미리보기 이미지
     ├── server.py                # 로컬 자동저장 서버 (선택, 같은 PC의 이 페이지에서 온 요청만 저장)
     ├── data/                    # 로컬 서버가 만드는 저장 데이터(.gitignore, 저장소에는 없음)
-    ├── 웹_시뮬레이션_실행.bat
+    ├── 웹_시뮬레이션_실행.bat    # Windows용 로컬 서버 실행
     └── 실행방법_안내.txt
+pension_before_after.docx        # 이전 패키지(FI_CIF_Web_Package_.zip) 대비 변경 비교 문서(Word)
 ```
 
 > ⚠️ **면책 고지:** 결과는 입력 가정에 따른 참고용 추정치이며 세무·재무 자문이 아닙니다.
@@ -106,7 +121,7 @@
 
 - **구현:** `docs/assets/site.js`의 `initAuth()` / `unlock()`
 - **설정:** `docs/config/access.json`에 접속 코드의 **SHA-256 해시(digest)만** 저장
-- **동작:** 입력한 코드를 브라우저에서 SHA-256으로 해시해 `access.json`의 digest와 비교하고, 일치하면 `sessionStorage`에 접근 허용 상태를 기록합니다. 허용 상태는 같은 탭에서만 유지되고(탭을 닫으면 다시 입력), 상단 메뉴의 "🔒 잠금" 버튼으로 바로 다시 잠글 수 있습니다.
+- **동작:** 입력한 코드를 브라우저에서 SHA-256으로 해시해 `access.json`의 digest와 비교하고, 일치하면 그 digest를 `localStorage`의 leemgs.github.io 공통 키 `leemgs_pages_access_v1`에 기록합니다(막힌 환경은 `sessionStorage`로 폴백). 같은 origin의 다른 프로젝트 사이트와 허용 상태를 공유하므로 브라우저를 다시 열어도 유지되며, 상단 메뉴의 "🔒 잠금" 버튼으로 이 브라우저의 허용을 해제할 수 있습니다.
 
 > ⚠️ **정적 사이트의 간단한 접근 제한이며, 민감정보 보호 목적이 아닙니다.** 해시가 클라이언트에 노출되므로(짧은 코드는 해시만으로 역추적할 수 있습니다) 진짜 보안 경계로 사용하지 마세요.
 > 자바스크립트를 끈 경우, 그리고 `docs/` 폴더를 `file://`로 직접 열어 쓰는 경우(이미 파일을 가진 경우)에는 적용되지 않습니다. 저장소가 공개라면 페이지 소스도 누구나 볼 수 있습니다.
@@ -122,7 +137,7 @@
 
 보충 설명:
 - `codes` 배열의 항목 하나가 코드 하나입니다. 코드를 추가하려면 `{ "label": "이름", "digest": "해시" }` 항목을 더하고, 폐기하려면 해당 항목을 지웁니다.
-- `version`을 올리면 이미 허용된 세션도 무효가 되어 모두 새 코드로 다시 입력해야 합니다. 코드를 바꾸면 **반드시** 올리세요.
+- 이전 코드의 digest를 `codes`에서 지우면 그 코드로 허용된 브라우저도 무효가 되어 새 코드로 다시 입력해야 합니다. (현재 `site.js`는 `version` 값만으로는 허용 상태를 무효화하지 않습니다.)
 - 코드 앞뒤 공백은 무시되고 대소문자는 구분됩니다. 길고 추측하기 어려운 코드를 쓰세요.
 - 코드를 바꾼 뒤 `main`에 반영되면(GitHub Pages 배포 후) 새 설정이 적용됩니다. 브라우저는 설정 파일을 캐시 없이 읽습니다.
 
@@ -213,4 +228,6 @@ GitHub **Releases**에 올려 배포하세요(저장소의 최신 코드와 어�
 node --test
 ```
 
-GitHub Actions(`.github/workflows/test.yml`)가 `main` 푸시와 모든 PR에서 같은 테스트를 자동 실행합니다.
+외부 패키지(`package.json`)가 없어 설치 없이 바로 실행됩니다. 테스트는 `vm` 샌드박스에 `docs/*.js`를 불러와 검증합니다.
+
+GitHub Actions(`.github/workflows/test.yml`, Node 22)가 `main` 푸시와 모든 PR, 매월 1일 예약 실행에서 같은 테스트를 자동 실행합니다.
