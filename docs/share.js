@@ -196,9 +196,12 @@
     var d = sanitize(diff(sanitize(st), sanitize(clone(defaults || {}))) || {});
     var json = JSON.stringify(d);
     var bytes = utf8(json), tag = "r", payload = bytes;
+    if (bytes.length > MAX_DECODED) throw new Error("설정이 너무 커서 링크로 만들 수 없습니다. 상태 파일 내보내기를 이용하세요.");
     if (opts.compress !== false && hasStreams()) {
-      var z = await deflate(bytes);
-      if (z.length < bytes.length) { payload = z; tag = "d"; }
+      try {
+        var z = await deflate(bytes);
+        if (z.length < bytes.length) { payload = z; tag = "d"; }
+      } catch (_) { /* deflate-raw 미지원 환경에서는 비압축 링크 사용 */ }
     }
     var enc = VERSION + tag + "." + bytesToB64url(payload);
     if (enc.length > MAX_ENCODED) throw new Error("설정이 너무 커서 링크로 만들 수 없습니다. 상태 파일 내보내기를 이용하세요.");

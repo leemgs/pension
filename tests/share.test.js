@@ -119,3 +119,19 @@ test("diff/applyDiff: 배열은 통째로 교체하고 기본값과 같은 값�
   const merged = T.applyDiff({ a: 1, b: { c: 3, d: [1] } }, { b: { d: [9] } });
   assert.deepStrictEqual(JSON.parse(JSON.stringify(merged)), { a: 1, b: { c: 3, d: [9] } });
 });
+
+test("공유 링크 생성 시 압축하기 전 복원 크기 제한을 지킨다", async () => {
+  const state = defaults();
+  state.meta.synthetic = "a".repeat(210000);
+  await assert.rejects(() => S.encodeState(state, defaults()), /너무/);
+});
+
+test("압축 API가 있지만 deflate-raw를 지원하지 않으면 비압축 링크를 생성한다", async () => {
+  const partial = mk({ CompressionStream: function () { throw new TypeError("unsupported format"); } });
+  const state = partial.SimulatorEngine.createDefaultState();
+  state.meta.title = "synthetic";
+  const enc = await partial.SimulatorShare.encodeState(state, partial.SimulatorEngine.createDefaultState(), { includeTitle: true });
+  assert.ok(enc.startsWith("v1r."));
+  const back = await partial.SimulatorShare.decodeState(enc, partial.SimulatorEngine.createDefaultState());
+  assert.strictEqual(back.meta.title, "synthetic");
+});

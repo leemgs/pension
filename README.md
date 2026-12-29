@@ -183,6 +183,7 @@ pension_before_after.docx        # 이전 패키지(FI_CIF_Web_Package_.zip) 대
 | 연금·투자 가이드 | `docs/learn.html` (하위: `learn-top3.html`, `learn-guide.html`, `learn-accounts.html`) |
 
 예전 주소(`index.html?preset=1`, `index.html#s=...` 공유 링크 등)는 홈이 자동으로 시뮬레이션으로 넘겨 줍니다.
+공유 링크는 복원 크기를 먼저 검사하며, 브라우저가 `deflate-raw` 압축을 지원하지 않으면 비압축 링크를 생성합니다.
 시뮬레이션 안의 영역은 `simulation.html#kpi-area`, `#cif-chart`, `#detail-table`, `#target-panel`, `#settings-panel`, `#scenario-panel`로,
 시나리오는 `simulation.html?preset=1`~`3`, 가이드 사례는 `simulation.html?case=pension-55` / `?case=pension-65`, 사례 비교는 `compare.html?cases=pension-55,pension-65`로 바로 열 수 있습니다.
 
