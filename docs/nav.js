@@ -172,3 +172,21 @@
   });
   recordRecent(cur);
 })();
+
+/* 시각화 레이어 로더: 전 페이지 공통 메뉴(nav.js)에서 viz.css/viz.js를 한 번만 불러옵니다.
+   수치는 각 페이지 본문 값만 쓰고 출처 캡션을 붙입니다(assets/viz.js 참고). */
+(function () {
+  try {
+    if (typeof document === "undefined" || !document.head || !document.createElement) return;
+    if (document.querySelector && document.querySelector('link[data-viz="1"]')) return;
+    var base = "";
+    var cs = document.currentScript;
+    if (cs && cs.src) base = cs.src.replace(/[^/]*$/, "");
+    var link = document.createElement("link");
+    link.rel = "stylesheet"; link.href = base + "assets/viz.css"; link.setAttribute("data-viz", "1");
+    document.head.appendChild(link);
+    var script = document.createElement("script");
+    script.src = base + "assets/viz.js"; script.defer = true;
+    document.head.appendChild(script);
+  } catch (_) { /* 시각화는 보조 레이어라 실패해도 본문·계산은 그대로 동작합니다 */ }
+})();
