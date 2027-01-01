@@ -17,7 +17,7 @@
     max = max || Math.max.apply(null, rows.map(function (r) { return r[1]; }));
     return '<div class="viz-bars">' + rows.map(function (r) {
       return '<div class="viz-bar"><span>' + r[0] + '</span><div class="viz-track"><div class="viz-fill' + (r[3] ? " warn" : "") +
-        '" style="width:' + Math.max(2, r[1] / max * 100) + '%"></div></div><span class="viz-val">' + r[2] + "</span></div>";
+        '" style="width:' + Math.max(0, Math.min(100, max > 0 ? r[1] / max * 100 : 0)) + '%"></div></div><span class="viz-val">' + r[2] + "</span></div>";
     }).join("") + "</div>";
   }
   function tl(years) {
@@ -161,40 +161,38 @@
       src("이 페이지 본문의 표·공식 링크 기준.");
   }
 
-  /* 표 자동 막대그래프: % 수치가 3개 이상인 정적 표 뒤에 상위 6개 막대 추가 (최대 3표) */
-  function autoCharts() {
-    var made = 0;
-    document.querySelectorAll("table").forEach(function (t) {
-      if (made >= 3 || t.closest(".viz")) return;
-      var rows = [], seen = {};
-      t.querySelectorAll("tr").forEach(function (tr) {
-        var cells = [].map.call(tr.querySelectorAll("th,td"), function (c) { return c.textContent.trim(); });
-        var pct = cells.join(" ").match(/(\d+(?:\.\d+)?)\s*%/);
-        if (pct && cells[0] && !seen[cells[0]]) { seen[cells[0]] = 1; rows.push([cells[0].slice(0, 30), parseFloat(pct[1]), pct[1] + "%"]); }
-      });
-      if (rows.length >= 3) {
-        made++;
-        var fig = el("<h3>📊 표 수치 막대그래프 (자동 생성)</h3>" + bars(rows.slice(0, 6), 100) +
-          src("바로 위 표의 % 수치를 그대로 시각화했습니다. 원수치·기준은 표와 본문 출처를 따릅니다."));
-        t.parentNode.insertBefore(fig, t.nextSibling);
-      }
-    });
-  }
-  /* 출처 패널: 페이지 내 외부 링크 도메인 목록 */
+  /* 출처 링크는 본문에 실제 표시된 링크를 보존합니다. 단순히 외부 링크가
+     있다는 이유로 모든 수치의 공식 출처라고 단정하지 않습니다. */
   function sourcePanel() {
-    var hosts = {};
-    document.querySelectorAll('a[href^="http"]').forEach(function (a) {
-      try { var h = new URL(a.href).hostname; if (h !== location.hostname && !hosts[h]) hosts[h] = a.href; } catch (e) {}
-    });
-    var keys = Object.keys(hosts);
-    if (!keys.length) return;
     var main = document.querySelector("main");
     if (!main) return;
-    main.appendChild(el("<h2>🔎 이 페이지 출처·근거 링크</h2>" +
-      '<p class="viz-sub">본문 수치는 아래 기관·공식 자료를 근거로 하며, 최신 고시·공고가 우선합니다.</p>' +
-      '<div class="viz-grid">' + keys.slice(0, 12).map(function (h) {
-        return '<div class="viz-kpi"><div class="l"><a href="' + hosts[h] + '" target="_blank" rel="noopener noreferrer">' + h + "</a></div></div>";
-      }).join("") + "</div>"));
+    var panel = el('<h2>🔎 본문 근거 · 추가 확인</h2><p class="viz-sub">본문에 연결된 자료입니다. 개별 수치의 기준 연도와 확인 상태는 본문 및 법령·제도 기준에서 확인하세요.</p>');
+    var list = document.createElement("ul");
+    list.className = "viz-sources";
+    var seen = new Set();
+    main.querySelectorAll('a[href^="https://"], a[href^="http://"]').forEach(function (a) {
+      if (list.children.length >= 16 || seen.has(a.href)) return;
+      seen.add(a.href);
+      var item = document.createElement("li"), link = document.createElement("a");
+      link.href = a.href;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = a.textContent.trim() || new URL(a.href).hostname;
+      var host = document.createElement("small");
+      host.textContent = new URL(a.href).hostname;
+      item.append(link, host);
+      list.appendChild(item);
+    });
+    var nav = document.createElement("p");
+    nav.className = "viz-src";
+    [["rules.html", "법령·제도 기준과 확인 상태"], ["assumptions.html", "계산 가정·기준 연도"], ["links.html", "공식 기관 링크"]].forEach(function (entry, i) {
+      if (i) nav.appendChild(document.createTextNode(" · "));
+      var a = document.createElement("a");
+      a.href = entry[0]; a.textContent = entry[1]; nav.appendChild(a);
+    });
+    if (list.children.length) panel.appendChild(list);
+    panel.appendChild(nav);
+    main.appendChild(panel);
   }
   function init() {
     var main = document.querySelector("main");
@@ -211,7 +209,6 @@
         main.insertBefore(dash, block.nextSibling);
       } else main.insertBefore(dash, main.firstChild);
     }
-    autoCharts();
     sourcePanel();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

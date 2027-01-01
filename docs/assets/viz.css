@@ -36,3 +36,11 @@
 .viz-legend s{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px;text-decoration:none;vertical-align:-1px}
 @media (max-width:560px){.viz{padding:14px}.viz-bar{grid-template-columns:minmax(92px,38%) 1fr 70px}.viz-arrow{transform:rotate(90deg)}}
 @media print{.viz{break-inside:avoid}}
+
+/* Keep explanatory figures out of simulation's two-column calculation grid. */
+.main-layout > .viz{grid-column:1/-1;min-width:0}
+.viz-sources{padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px}
+.viz-sources li{padding:10px;border:1px solid var(--border-color);border-radius:10px;min-width:0;background:var(--bg-card);overflow-wrap:anywhere}
+.viz-sources a{color:var(--accent-blue);font-weight:700}
+.viz-sources small{display:block;margin-top:4px;color:var(--text-secondary);font-size:12px}
+@media(max-width:560px){.viz-flow{flex-direction:column;gap:5px}.viz-step{flex:auto}.viz-arrow{transform:rotate(90deg)}.viz-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr))}.viz-bar{grid-template-columns:minmax(80px,1fr) minmax(50px,1fr) minmax(54px,auto);gap:6px}.viz-val{overflow-wrap:anywhere}}
