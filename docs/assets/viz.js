@@ -3,6 +3,19 @@
    본문이 "확인 필요·2차 자료·일부 미확정"으로 표시한 값은 캡션에도 그대로 적습니다. */
 (function () {
   "use strict";
+  // Read only known financial table cells. Never infer a number from arbitrary prose.
+  function moneyCell(text) {
+    var m = String(text).trim().match(/^([+−-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)\s*(?:만원)?(?:\s*⚠️?)?$/u);
+    if (!m) return null;
+    var n = Number(m[1].replace(/,/g, "").replace("−", "-"));
+    return Number.isFinite(n) ? n : null;
+  }
+  function extent(values) {
+    var lo = Math.min.apply(null, [0].concat(values)), hi = Math.max.apply(null, [0].concat(values));
+    if (hi === lo) hi = lo + 1;
+    return [lo, hi];
+  }
+  if (typeof module !== "undefined" && module.exports) module.exports = { moneyCell: moneyCell, extent: extent };
   if (typeof document === "undefined" || !document.querySelector) return;
   var page = (location.pathname.split("/").pop() || "index.html").replace(/\.html$/, "") || "index";
   function el(html) { var d = document.createElement("section"); d.className = "viz"; d.innerHTML = html; return d; }
@@ -61,7 +74,7 @@
       src("시작 마법사 본문 기준. 기존 작업 상태는 보존되며, 모르는 값은 대략으로 넣고 나중에 고칠 수 있습니다."); },
     "scenarios": function () { return "<h2>🗂️ 한눈에 보기 — 기본 프리셋 3종</h2>" +
       "<h3>표준 균형 플랜 개시 나이</h3>" + bars([["사적연금·주식배당 개시", 60, "60세"], ["국민연금", 65, "65세"], ["주택연금", 70, "70세"]], 70) +
-      flow([["1. 표준 균형", "60→65→70세 단계별"], ["2. 배당·연금 조기은퇴", "56세 조기은퇴"], ["3. 연기연금+주택연금", "국민연금 68세 연기", 1]]) +
+      kpis([["표준 균형", "60→65→70세 단계별"], ["배당·연금 조기은퇴", "56세 조기은퇴"], ["연기연금+주택연금", "국민연금 68세 연기"]]) +
       kpis([["+21.6%", "68세 연기 시 증액 (프리셋 3 설명)"], ["32종", "가이드 사례 재현 (README 기준)"]]) +
       src("시나리오 페이지 본문·README 기준. 프리셋은 예시 가정이며 개인 상황에 맞게 값을 바꿔 보세요."); },
     "compare": function () { return "<h2>⚖️ 한눈에 보기 — 비교 읽는 법</h2>" +
@@ -98,7 +111,7 @@
       kpis([["30~40%", "연금 수령 시 퇴직소득세 절감 (본문)"], ["55세 이후", "연금 수령 시작"], ["120%", "연금수령 한도 산식의 비율"]]) +
       src("퇴직금 IRP 이전 본문 계산 기준. 연금소득 1,500만 원 초과 과세·건보료 영향은 반영하지 않았습니다."); },
     "nhis": function () { return "<h2>🩺 한눈에 보기 — 퇴직 후 건강보험 3갈래</h2>" +
-      flow([["임의계속가입", "퇴직 후 36개월·직장 수준"], ["지역가입자", "소득·재산 기준"], ["피부양자", "소득·재산 요건 충족 시", 1]]) +
+      kpis([["임의계속가입", "퇴직 후 36개월·직장 수준"], ["지역가입자", "소득·재산 기준"], ["피부양자", "소득·재산 요건 충족 시"]]) +
       "<h3>지역가입자 소득 반영률</h3>" + bars([["근로·공적연금 소득", 50, "50%"], ["사업·임대 소득", 100, "100%", 1], ["금융소득 (연 1,000만 원 초과 시)", 100, "전액", 1]], 100) +
       kpis([["36개월", "임의계속가입 적용 기간"], ["2개월 이내", "첫 고지서 납부기한에서 신청 기한"], ["7.19%", "건강보험료율 (2026년)"], ["연 2,000만 원 이하", "피부양자 소득 요건"]]) +
       src("퇴직 후 건강보험 본문 기준. 임의계속 본인 부담 비율(50%/100%)은 공단 안내에 명시되지 않아 두 가정을 모두 계산합니다 — 신청 전 공단(1577-1000)에 확인하세요."); },
@@ -194,6 +207,87 @@
     panel.appendChild(nav);
     main.appendChild(panel);
   }
+  /* Phase 2: read the calculation's own rendered cells, not a second model.
+     Fixed selectors, exact unit, table order, no storage/network and no input writes. */
+  var calculated = {
+    bridge: ["brRows", 5, "일반 자산 잔액 추이", "연도별 흐름의 마지막 열 · 현재가치"],
+    "financial-income": ["fiRows", 1, "금융소득 규모별 추정 세금", "현재 조건을 사용한 비교표의 추정 세금 열"],
+    severance: ["svCompare", 1, "연금 수령 기간별 세금 합계", "동일 조건·수령 기간별 비교표"],
+    "np-extend": ["neRows", 2, "납부액을 뺀 순이득", "누적 연금 증가분에서 납부액을 뺀 표의 순이득 열"],
+    "tax-credit": ["tcCum", 1, "누적 환급액 (가정)", "납입·소득 변동 없다고 가정한 본문 표"],
+    nhis: ["nhYears", null, "36개월 보험료 합계 비교", "연차별 보험료 합계 표의 합계 행 · 부담 비율별 두 가정 병기"]
+  };
+  function resultChart() {
+    var spec = calculated[page];
+    if (!spec) return;
+    var body = document.getElementById(spec[0]);
+    if (!body || !body.closest) return;
+    var table = body.closest("table"), wrapper = table.parentNode;
+    var fig = document.createElement("figure"); fig.className = "viz-result";
+    var heading = document.createElement("figcaption"); heading.textContent = spec[2] + " (만원)"; fig.appendChild(heading);
+    var summary = document.createElement("p"); summary.className = "viz-sub"; fig.appendChild(summary);
+    var chart = document.createElement("div"); chart.className = "viz-result-plot"; fig.appendChild(chart);
+    var source = document.createElement("p"); source.className = "viz-src";
+    source.textContent = "근거 · " + spec[3] + " · 현재 입력과 함께 갱신되며 표의 표시값을 그대로 사용합니다. 모의계산이며 공식 판정이 아닙니다.";
+    fig.appendChild(source); wrapper.parentNode.insertBefore(fig, wrapper);
+    function make(tag, cls, value) { var e = document.createElement(tag); if (cls) e.className = cls; if (value !== undefined) e.textContent = value; return e; }
+    function readRows() {
+      var rows = Array.from(body.querySelectorAll("tr"));
+      if (page === "nhis") {
+        var total = rows.find(function (r) { return r.cells[0] && r.cells[0].textContent.trim() === "합계"; });
+        return total ? ["지역가입자", "임의계속 50% 가정", "임의계속 100% 가정"].map(function (label, i) { return [label, moneyCell(total.cells[i + 1].textContent)]; }) : [];
+      }
+      return rows.map(function (r) { return [r.cells[0] ? r.cells[0].textContent.trim() : "", r.cells[spec[1]] ? moneyCell(r.cells[spec[1]].textContent) : null]; });
+    }
+    function render() {
+      chart.textContent = "";
+      var rows = readRows();
+      // Refuse missing data rather than silently drawing a partial or misleading series.
+      if (!rows.length || rows.some(function (r) { return r[1] === null || !r[0]; })) { summary.textContent = "표에 비교 가능한 결과가 나타나면 그래프가 표시됩니다."; return; }
+      var values = rows.map(function (r) { return r[1]; }), range = extent(values), lo = range[0], hi = range[1];
+      var fmt = function (v) { return v.toLocaleString("ko-KR", {maximumFractionDigits: 3}); };
+      var low = rows[values.indexOf(Math.min.apply(null, values))], high = rows[values.indexOf(Math.max.apply(null, values))];
+      summary.textContent = "표시 범위: " + low[0] + " " + fmt(low[1]) + " ~ " + high[0] + " " + fmt(high[1]) + "만원 · " + rows.length + "개 항목";
+      if (rows.length > 15) {
+        // A compact SVG trace (table row order, not invented interpolated dates).
+        var ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
+        svg.setAttribute("viewBox", "0 0 500 126"); svg.setAttribute("class", "viz-trace"); svg.setAttribute("aria-hidden", "true");
+        function line(tag, attrs) { var e = document.createElementNS(ns, tag); Object.keys(attrs).forEach(function(k){e.setAttribute(k,String(attrs[k]));}); svg.appendChild(e); return e; }
+        function y(v) { return 12 + (hi - v) / (hi - lo) * 98; }
+        line("line", {x1:8,x2:492,y1:y(0),y2:y(0),class:"viz-zero"});
+        var points = rows.map(function(r, i){return (8 + 484*i/(rows.length-1)).toFixed(2) + "," + y(r[1]).toFixed(2);}).join(" ");
+        line("polyline", {points:points,class:"viz-series"});
+        chart.appendChild(svg);
+        var endpoints = make("div", "viz-endpoints"); endpoints.appendChild(make("span", "", rows[0][0] + " · " + fmt(rows[0][1]))); endpoints.appendChild(make("span", "", rows[rows.length - 1][0] + " · " + fmt(rows[rows.length - 1][1]))); chart.appendChild(endpoints);
+      } else {
+        var zero = 100 * -lo / (hi-lo);
+        rows.forEach(function (r) {
+          var row = make("div", "viz-actual-row"); row.appendChild(make("span", "", r[0]));
+          var track = make("div", "viz-actual-track"), base = make("i", "viz-baseline"), fill = make("i", "viz-actual-fill" + (r[1]<0 ? " negative" : ""));
+          track.setAttribute("aria-hidden","true"); base.style.left = zero + "%";
+          fill.style.left = 100*(Math.min(0,r[1])-lo)/(hi-lo) + "%"; fill.style.width = 100*Math.abs(r[1])/(hi-lo) + "%";
+          track.append(base,fill); row.appendChild(track); row.appendChild(make("strong", "", fmt(r[1]))); chart.appendChild(row);
+        });
+      }
+    }
+    render();
+    if (typeof MutationObserver !== "undefined") new MutationObserver(render).observe(body, {childList:true, subtree:true, characterData:true});
+  }
+
+  // Long guides gain a compact topic index; headings are not reordered or duplicated.
+  function guideIndex(main, dash) {
+    if (["assumptions","guide","manual","learn-guide","learn-accounts","learn-top3","links"].indexOf(page)<0) return;
+    var heads = Array.from(main.querySelectorAll("h2")).filter(function(h){return !h.closest(".viz");});
+    if(heads.length<4) return;
+    var nav = document.createElement("nav"); nav.className="viz-topics"; nav.setAttribute("aria-label","본문 바로가기");
+    var label = document.createElement("h2"); label.textContent="필요한 항목부터 읽기"; nav.appendChild(label);
+    var list = document.createElement("ol");
+    heads.forEach(function(h, i){
+      if (!h.id) { var id="viz-topic-"+(i+1); while(document.getElementById(id)) id+="x"; h.id=id; }
+      var li=document.createElement("li"), a=document.createElement("a"); a.href="#"+h.id; a.textContent=h.textContent.trim(); li.appendChild(a); list.appendChild(li);
+    }); nav.appendChild(list); main.insertBefore(nav,dash.nextSibling);
+  }
+
   function init() {
     var main = document.querySelector("main");
     if (!main || main.querySelector(".viz")) return;
@@ -209,6 +303,8 @@
         main.insertBefore(dash, block.nextSibling);
       } else main.insertBefore(dash, main.firstChild);
     }
+    guideIndex(main, dash);
+    resultChart();
     sourcePanel();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
